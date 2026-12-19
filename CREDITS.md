@@ -74,3 +74,4 @@ Everything else (the room shells, house outside, terrain, trees, town buildings,
 Models from [Kenney](https://kenney.nl), released under CC0 1.0. Thanks, Kenney! Each kit used is listed below as it's added.
 
 - [Car Kit](https://kenney.nl/assets/car-kit): `sedan-sports.glb` and its `colormap.png`, in `assets/models/kenney_car_kit/`. It's the car in the garage (`scripts/vehicles/car.gd`).
+- [Nature Kit](https://kenney.nl/assets/nature-kit): `tree_oak`, `tree_default`, `tree_detailed`, `tree_pineTallA`, `tree_pineTallB` and `tree_pineRoundA`, in `assets/models/kenney_nature_kit/`. They're the island's trees (`scripts/world/nature.gd`), recoloured to greens and browns.

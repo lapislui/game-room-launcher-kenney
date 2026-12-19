@@ -1,14 +1,30 @@
 class_name Nature
 extends Node3D
-## Trees, rocks, bushes and ferns scattered over the island. Low-poly trees
-## are built here (bark and leaf textures from Poly Haven); rocks, shrubs and
-## ferns are Poly Haven models. Everything is drawn with MultiMeshes in 60 m
+## Trees, rocks, bushes and ferns scattered over the island. Trees are
+## Kenney Nature Kit models (CC0), three of each kind; if those files are
+## missing, low-poly trees are built here instead. Rocks, shrubs and ferns
+## are Poly Haven models. Everything is drawn with MultiMeshes in 60 m
 ## chunks, so the island costs a few draw calls per chunk, and far chunks are
 ## skipped entirely. Graphics modes thin the instances out and pull the draw
 ## distance in (set_quality).
 
 const CHUNK := 60.0
 const TREE_SPACING := 5.5  # candidate grid for trees; noise decides which grow
+const TREE_DIR := "res://assets/models/kenney_nature_kit/"
+## Kenney's mint and teal palette, swapped for greens and browns that sit
+## with the photo-textured grass. Empty this to keep Kenney's own colours.
+const RECOLOUR := {
+	"leafsGreen": Color(0.33, 0.56, 0.2),
+	"leafsDark": Color(0.17, 0.38, 0.19),
+	"woodBark": Color(0.45, 0.31, 0.2),
+	"woodBarkDark": Color(0.33, 0.23, 0.15),
+}
+## Kenney trees per kind, and how tall they're drawn (metres, before the
+## per-tree size). Toy-sized in the files, so they're scaled up to this.
+const TREES := {
+	"broadleaf": [["tree_oak", 5.2], ["tree_default", 5.6], ["tree_detailed", 5.0]],
+	"pine": [["tree_pineTallA", 6.2], ["tree_pineTallB", 7.0], ["tree_pineRoundA", 5.4]],
+}
 
 var _chunks := {}  # Vector2i -> Node3D
 var _multimeshes: Array[MultiMeshInstance3D] = []
@@ -19,16 +35,22 @@ var _island: Island
 func build(island: Island) -> void:
 	name = "Nature"
 	_island = island
+	# kind -> its meshes (variants); each variant gets its own MultiMeshes.
 	var kinds := {
-		"broadleaf": _broadleaf_mesh(),
-		"pine": _pine_mesh(),
-		"rock": _model_mesh("rock_07"),
-		"shrub": _model_mesh("shrub_03"),
-		"fern": _model_mesh("fern_02"),
+		"broadleaf": _tree_meshes("broadleaf", _broadleaf_mesh),
+		"pine": _tree_meshes("pine", _pine_mesh),
+		"rock": [_model_mesh("rock_07")],
+		"shrub": [_model_mesh("shrub_03")],
+		"fern": [_model_mesh("fern_02")],
 	}
-	var spots := {}  # kind -> {chunk: [Transform3D]}
+	var spots := {}  # kind -> [variant -> {chunk: [Transform3D]}]
 	for kind in kinds:
-		spots[kind] = {}
+		spots[kind] = []
+		for variant in kinds[kind].size():
+			spots[kind].append({})
+	# Its own generator, so the variants don't move where things grow.
+	var pick := RandomNumberGenerator.new()
+	pick.seed = 7
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026
 	var forest := FastNoiseLite.new()
@@ -69,38 +91,45 @@ func build(island: Island) -> void:
 			var sink := 0.25 * size if kind == "rock" else 0.05
 			var xform := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), Vector3(px, y - sink, pz))
 			var key := Vector2i(floori(px / CHUNK), floori(pz / CHUNK))
-			if not spots[kind].has(key):
-				spots[kind][key] = []
-			spots[kind][key].append(xform)
+			var variant := pick.randi_range(0, kinds[kind].size() - 1) if kinds[kind].size() > 1 else 0
+			var bucket: Dictionary = spots[kind][variant]
+			if not bucket.has(key):
+				bucket[key] = []
+			bucket[key].append(xform)
 		x += TREE_SPACING
 
 	var collision := StaticBody3D.new()
 	collision.name = "TreeTrunks"
 	add_child(collision)
 	for kind in kinds:
-		for key in spots[kind]:
-			var list: Array = spots[kind][key]
-			list.shuffle()  # so "show the first N" thins evenly
-			var multimesh := MultiMesh.new()
-			multimesh.transform_format = MultiMesh.TRANSFORM_3D
-			multimesh.mesh = kinds[kind]
-			multimesh.instance_count = list.size()
-			for k in list.size():
-				multimesh.set_instance_transform(k, list[k])
-				if kind in ["broadleaf", "pine"]:
-					var t: Transform3D = list[k]
-					collision.add_child(Build.cylinder_shape(0.25 * t.basis.get_scale().x, 3.0, t.origin + Vector3(0, 1.5, 0)))
-				elif kind == "rock":
-					var t: Transform3D = list[k]
-					collision.add_child(Build.box_shape(Vector3(1.2, 1.0, 2.2) * t.basis.get_scale().x / 8.0, t.origin + Vector3(0, 0.5 * t.basis.get_scale().x / 8.0, 0)))
-			var node := MultiMeshInstance3D.new()
-			node.name = "%s_%d_%d" % [kind, key.x, key.y]
-			node.multimesh = multimesh
-			node.set_meta("kind", kind)
-			_chunk(key).add_child(node)
-			_multimeshes.append(node)
-			_instance_totals[node] = list.size()
+		for variant in kinds[kind].size():
+			_add_multimeshes(kind, variant, kinds[kind][variant], spots[kind][variant], collision)
 	set_quality("battery")
+
+
+func _add_multimeshes(kind: String, variant: int, mesh: Mesh, bucket: Dictionary, collision: StaticBody3D) -> void:
+	for key: Vector2i in bucket:
+		var list: Array = bucket[key]
+		list.shuffle()  # so "show the first N" thins evenly
+		var multimesh := MultiMesh.new()
+		multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		multimesh.mesh = mesh
+		multimesh.instance_count = list.size()
+		for k in list.size():
+			multimesh.set_instance_transform(k, list[k])
+			if kind in ["broadleaf", "pine"]:
+				var t: Transform3D = list[k]
+				collision.add_child(Build.cylinder_shape(0.25 * t.basis.get_scale().x, 3.0, t.origin + Vector3(0, 1.5, 0)))
+			elif kind == "rock":
+				var t: Transform3D = list[k]
+				collision.add_child(Build.box_shape(Vector3(1.2, 1.0, 2.2) * t.basis.get_scale().x / 8.0, t.origin + Vector3(0, 0.5 * t.basis.get_scale().x / 8.0, 0)))
+		var node := MultiMeshInstance3D.new()
+		node.name = "%s_%d_%d_%d" % [kind, key.x, key.y, variant]
+		node.multimesh = multimesh
+		node.set_meta("kind", kind)
+		_chunk(key).add_child(node)
+		_multimeshes.append(node)
+		_instance_totals[node] = list.size()
 
 
 ## density: share of instances drawn; distance: how far chunks are drawn.
@@ -143,6 +172,63 @@ func _slope(x: float, z: float) -> float:
 
 
 # ---------------------------------------------------------------- meshes
+
+## Kenney's flat colours come in marked fully metallic, which mirrors the sky
+## and turns the leaves blue: a matte copy, recoloured (RECOLOUR).
+static func _matte(source: Material) -> Material:
+	var mat := source as BaseMaterial3D
+	if mat == null:
+		return source
+	var copy := mat.duplicate() as BaseMaterial3D
+	copy.metallic = 0.0
+	copy.roughness = 0.9
+	if RECOLOUR.has(mat.resource_name):
+		copy.albedo_color = RECOLOUR[mat.resource_name]
+	return copy
+
+
+## The Kenney trees for a kind, scaled to their heights. Any that's missing is
+## left out; if none load, the built-in tree (fallback) is used.
+static func _tree_meshes(kind: String, fallback: Callable) -> Array:
+	var meshes := []
+	for spec: Array in TREES[kind]:
+		var path := TREE_DIR + "%s.glb" % spec[0]
+		if not ResourceLoader.exists(path):
+			push_warning("Nature: %s is missing." % path)
+			continue
+		var mesh := _scaled_model_mesh(path, spec[1])
+		if mesh:
+			meshes.append(mesh)
+	if meshes.is_empty():
+		meshes.append(fallback.call())
+	return meshes
+
+
+## The model's mesh, baked at a scale that makes it `height` metres tall,
+## standing on y = 0. Keeps the model's own materials.
+static func _scaled_model_mesh(path: String, height: float) -> Mesh:
+	var scene := load(path) as PackedScene
+	var root := scene.instantiate() if scene else null
+	if root == null:
+		push_warning("Nature: couldn't load %s." % path)
+		return null
+	var found := root.find_children("*", "MeshInstance3D", true, false)
+	if found.is_empty():
+		root.free()
+		return null
+	var source := found[0] as MeshInstance3D
+	var box := source.get_aabb()
+	var size := height / box.size.y
+	var xform := Transform3D(Basis().scaled(Vector3.ONE * size), Vector3(0, -box.position.y * size, 0))
+	var mesh := ArrayMesh.new()
+	for i in source.mesh.get_surface_count():
+		var tool := SurfaceTool.new()
+		tool.append_from(source.mesh, i, xform)
+		tool.set_material(_matte(source.mesh.surface_get_material(i)))
+		tool.commit(mesh)
+	root.free()
+	return mesh
+
 
 ## A rounded deciduous tree: trunk and three leafy blobs.
 func _broadleaf_mesh() -> ArrayMesh:
