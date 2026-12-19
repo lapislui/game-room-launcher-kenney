@@ -31,6 +31,7 @@ rm override.cfg
 2. Grep for secrets before every commit and export (see Security).
 3. Commit to `main`, push, check GitHub Actions is green.
 4. Windows export: `godot --headless --path . --export-release "Windows Desktop" build/GameRoomLauncher.exe` (`/build/` is gitignored). Grep the build for secrets too.
+   GitHub Actions (`.github/workflows/build.yml`) does this on every push to `main`: tests, Windows export, a credential scan of the `.exe`, and uploads it as the `GameRoomLauncher-windows` artifact (also runnable by hand: Actions → Test and build → Run workflow). A `v*` tag also attaches it to a release — only on Keval's say-so.
 
 Do not create release tags (e.g. v1.0.0) unless Keval explicitly asks.
 
