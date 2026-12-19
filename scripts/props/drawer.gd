@@ -13,9 +13,13 @@ var _closed_z := 0.0
 var _tween: Tween
 
 
-func setup(front_color: Color) -> void:
+## flat: plain colours (front_color is the front's colour) to match a Kenney
+## cabinet; otherwise wood textures, front_color tinting the front.
+func setup(front_color: Color, flat := false) -> void:
 	sync_to_physics = true
-	var wood := Materials.surface("drawer_wood")
+	var wood := Build.material(front_color.darkened(0.25), 1.0) if flat else Materials.surface("drawer_wood")
+	var front := Build.material(front_color, 1.0) if flat else Materials.surface("drawer_wood", front_color)
+	var metal := Build.material(Color(0.74, 0.82, 0.84), 0.6) if flat else Build.material(Color(0.85, 0.8, 0.65), 0.3, 0.8)
 	var w := SIZE.x
 	var h := SIZE.y
 	var d := SIZE.z
@@ -24,8 +28,7 @@ func setup(front_color: Color) -> void:
 	Build.add_box(self, Vector3(t, h, d), Vector3(-w / 2.0, 0, 0), wood)  # left
 	Build.add_box(self, Vector3(t, h, d), Vector3(w / 2.0, 0, 0), wood)  # right
 	Build.add_box(self, Vector3(w, h, t), Vector3(0, 0, -d / 2.0), wood)  # back
-	Build.add_box(self, Vector3(w + 0.04, h + 0.04, 0.03), Vector3(0, 0, d / 2.0), Materials.surface("drawer_wood", front_color))
-	var metal := Build.material(Color(0.85, 0.8, 0.65), 0.3, 0.8)
+	Build.add_box(self, Vector3(w + 0.04, h + 0.04, 0.03), Vector3(0, 0, d / 2.0), front)
 	Build.add_box(self, Vector3(0.2, 0.03, 0.03), Vector3(0, 0, d / 2.0 + 0.03), metal, false)
 
 
