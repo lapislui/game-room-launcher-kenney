@@ -83,13 +83,84 @@ static func textured(texture_set: String, tint := Color.WHITE, tile_metres := 1.
 	return mat
 
 
-## A CC0 model from assets/models/<name>/ (Poly Haven glTF, real-world metres).
+## Poly Haven models drawn as a Kenney Furniture Kit piece (CC0) instead:
+## [Kenney file, turn (radians) before fitting]. The Kenney piece is stretched
+## to exactly the Poly Haven model's box, so seats, collision and anything
+## standing on it stay where they were. The Poly Haven model is the fallback.
+const KENNEY_SWAPS := {
+	"sofa_02": ["loungeSofa", 0.0],
+	"modern_coffee_table_01": ["tableCoffee", PI / 2.0],  # Kenney's is long along x
+	"potted_plant_01": ["pottedPlant", 0.0],
+	"potted_plant_02": ["plantSmall2", 0.0],
+	"potted_plant_04": ["plantSmall1", 0.0],
+	"cardboard_box_01": ["cardboardBoxClosed", 0.0],
+}
+const KENNEY_FURNITURE := "res://assets/models/kenney_furniture/%s.glb"
+
+static var _poly_haven_bounds := {}  # model name -> AABB
+
+
+## A CC0 model by its Poly Haven name (real-world metres): the Poly Haven glTF
+## from assets/models/<name>/, or its Kenney stand-in (KENNEY_SWAPS).
 static func model(model_name: String, scale := 1.0) -> Node3D:
-	var scene: PackedScene = load("res://assets/models/%s/%s_1k.gltf" % [model_name, model_name])
-	var node := scene.instantiate() as Node3D
+	var node := _kenney_swap(model_name)
+	if node == null:
+		node = poly_haven_model(model_name)
 	node.name = model_name.to_pascal_case()
 	node.scale = Vector3.ONE * scale
 	return node
+
+
+static func poly_haven_model(model_name: String) -> Node3D:
+	var scene: PackedScene = load("res://assets/models/%s/%s_1k.gltf" % [model_name, model_name])
+	return scene.instantiate() as Node3D
+
+
+## The Kenney piece for model_name, fitted into the Poly Haven model's box;
+## null if there's no swap or its file is missing.
+static func _kenney_swap(model_name: String) -> Node3D:
+	if not KENNEY_SWAPS.has(model_name):
+		return null
+	var spec: Array = KENNEY_SWAPS[model_name]
+	var path := KENNEY_FURNITURE % spec[0]
+	if not ResourceLoader.exists(path):
+		push_warning("Materials: %s is missing, using Poly Haven's %s." % [path, model_name])
+		return null
+	if not _poly_haven_bounds.has(model_name):
+		var original := poly_haven_model(model_name)
+		_poly_haven_bounds[model_name] = mesh_bounds(original)
+		original.free()
+	var target: AABB = _poly_haven_bounds[model_name]
+	# holder (scaled by the caller) > fit (stretch, move) > turned (yaw) > piece
+	var piece := (load(path) as PackedScene).instantiate() as Node3D
+	var turned := Node3D.new()
+	turned.rotation.y = spec[1]
+	turned.add_child(piece)
+	var own: AABB = Transform3D(Basis(Vector3.UP, spec[1])) * mesh_bounds(piece)
+	var stretch := target.size / own.size
+	var fit := Node3D.new()
+	fit.scale = stretch
+	fit.position = target.position - own.position * stretch
+	fit.add_child(turned)
+	var holder := Node3D.new()
+	holder.add_child(fit)
+	return holder
+
+
+## Every mesh under root, as one box in root's space.
+static func mesh_bounds(root: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var xform := Transform3D()
+		var node: Node = mesh
+		while node != root:
+			xform = (node as Node3D).transform * xform
+			node = node.get_parent()
+		var part := xform * mesh.get_aabb()
+		box = part if first else box.merge(part)
+		first = false
+	return box
 
 
 ## Recolours a model (multiplies every surface's albedo), e.g. brown leather to black.

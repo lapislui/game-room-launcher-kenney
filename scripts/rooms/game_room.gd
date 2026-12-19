@@ -300,7 +300,9 @@ func _build_seating() -> void:
 	sofa.rotation.y = PI  # facing the TV
 	add_child(sofa)
 
-	var table := Build.model_body("CoffeeTable", Materials.model("modern_coffee_table_01"), Vector3(0.6, 0.39, 1.2))
+	var table_look := Materials.model("modern_coffee_table_01")
+	Materials.tint_model(table_look, Color(0.32, 0.3, 0.34))  # the Kenney table is cream: dark, like the sofa
+	var table := Build.model_body("CoffeeTable", table_look, Vector3(0.6, 0.39, 1.2))
 	table.position = Vector3(0, 0, -2.25)
 	table.rotation.y = PI / 2.0  # long side along the sofa
 	add_child(table)
