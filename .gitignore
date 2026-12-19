@@ -10,3 +10,6 @@
 # OS junk
 .DS_Store
 Thumbs.db
+
+# Kenney zips unpacked locally
+assets_incoming/

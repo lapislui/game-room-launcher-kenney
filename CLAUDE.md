@@ -1,0 +1,58 @@
+# CLAUDE.md — Game Room Launcher (Kenney edition)
+
+Godot 4.8 GDScript project: a walkable 3D game room + island world that launches the user's installed PC games. Owner: Keval (lapislui).
+
+- Active repo: https://github.com/lapislui/game-room-launcher-kenney — all new work goes here.
+- Old repo: https://github.com/lapislui/game-room-launcher — frozen, do not push.
+
+## Setup
+
+- Godot 4.8 on PATH (also tested on 4.7.1). On Windows use Git Bash for the scripts.
+- SteamGridDB covers need `SGDB_API_KEY` in the environment, or the key in the in-game settings (saved to `user://settings.json`). The key is never stored in repo files.
+
+## Tests
+
+Run the suite with strict warnings, and always remove the override afterwards:
+
+```bash
+cp tests/strict_warnings.cfg override.cfg
+GODOT=godot timeout 580 tests/run_tests.sh
+rm override.cfg
+```
+
+- `tests/mock_sgdb.py` serves fake SteamGridDB on port 8765 (`cover_art_test.gd`).
+- `tests/mock_synvy.py` serves fake Synvy on port 8766, enabled with `MOCK_SYNVY` (`synvy_test.gd`).
+- `smoke_test.gd` loads every scene and script.
+- Tests never call the real SteamGridDB or Synvy servers.
+
+## Workflow
+
+1. Make the change, run the tests above.
+2. Grep for secrets before every commit and export (see Security).
+3. Commit to `main`, push, check GitHub Actions is green.
+4. Windows export: `godot --headless --path . --export-release "Windows Desktop" build/GameRoomLauncher.exe` (`/build/` is gitignored). Grep the build for secrets too.
+
+Do not create release tags (e.g. v1.0.0) unless Keval explicitly asks.
+
+## Models
+
+Procedural meshes built in code — candidates to swap for Kenney models:
+`build.gd`, `car.gd`, `collectibles.gd`, `fishing.gd`, `led_strip.gd`, `wildlife.gd`, `world.gd`.
+
+Scripts that already load imported models (Poly Haven CC0):
+`bedroom.gd`, `game_room.gd`, `nature.gd`, `house_exterior.gd`, `town.gd`, `garden_bench.gd`, `chair.gd`, `console.gd`, `jerrycan.gd`, `radio.gd`, `ceiling_fan.gd`, `garage_door.gd`, `furniture.gd`.
+
+Kenney packs are unzipped by hand into `assets_incoming/` (gitignored). Suggested order: Mini Characters, Car Kit, City, Nature, Furniture, Survival. Copy only the models actually used into `assets/`, keep a fallback to the procedural mesh if a model is missing, and credit each pack in `CREDITS.md`.
+
+## Security and licensing rules
+
+- Never commit, export or write down a real API key, token or password — not in code, docs, tests, notes or this file.
+- Synvy (https://synvy.vercel.app/): store only the session token in `user://synvy_session.cfg`, never the password.
+- CC0 assets only, each credited in `CREDITS.md`. No assets, names or logos from other games. Check the license of any model Keval supplies. No re-uploaded "All-in-1" Kenney bundles from third-party sites.
+- Treat downloaded archives as untrusted: unzip each into its own empty folder.
+
+## Open items
+
+- Swap procedural meshes for Kenney models (list above).
+- Keval to test on his laptop: Synvy sign-in, task assign, tray notifications.
+- v1.0.0 tag — only on explicit approval.
