@@ -28,10 +28,11 @@ rm override.cfg
 ## Workflow
 
 1. Make the change, run the tests above.
-2. Grep for secrets before every commit and export (see Security).
+2. Grep for secrets before every commit and export (see Security):
+   `git grep -nIE 'ghp_[A-Za-z0-9]{36}|github_pat_|sk-[A-Za-z0-9_-]{32,}|AKIA[0-9A-Z]{16}|xox[abp]-|PRIVATE KEY-----'`
 3. Commit to `main`, push, check GitHub Actions is green.
 4. Windows export: `godot --headless --path . --export-release "Windows Desktop" build/GameRoomLauncher.exe` (`/build/` is gitignored). Grep the build for secrets too.
-   GitHub Actions (`.github/workflows/build.yml`) does this on every push to `main`: tests, Windows export, a credential scan of the `.exe`, and uploads it as the `GameRoomLauncher-windows` artifact (also runnable by hand: Actions → Test and build → Run workflow). A `v*` tag also attaches it to a release — only on Keval's say-so.
+   GitHub Actions (`.github/workflows/build.yml`) does this on every push to `main`: tests, Windows export, a credential scan of the `.exe` (tokens/API keys, plus a private key only when a base64 body follows its header — the bare `BEGIN ... PRIVATE KEY` headers are in every Godot executable and are not a leak; the scan never prints what it matched), and uploads it as the `GameRoomLauncher-windows` artifact (also runnable by hand: Actions → Test and build → Run workflow). A `v*` tag also attaches it to a release — only on Keval's say-so.
 
 Do not create release tags (e.g. v1.0.0) unless Keval explicitly asks.
 
@@ -51,7 +52,7 @@ In progress: house furniture. `Materials.model(name)` swaps Poly Haven models fo
 Scripts that already load imported models (Poly Haven CC0):
 `bedroom.gd`, `game_room.gd`, `nature.gd` (fallbacks only), `house_exterior.gd`, `town.gd` (fallbacks only), `garden_bench.gd`, `chair.gd`, `console.gd`, `jerrycan.gd`, `radio.gd`, `ceiling_fan.gd`, `garage_door.gd`, `furniture.gd`.
 
-Kenney packs are unzipped by hand into `assets_incoming/` (gitignored). Suggested order: Mini Characters, Car Kit, City, Nature, Furniture, Survival. Copy only the models actually used into `assets/`, keep a fallback to the procedural mesh if a model is missing, and credit each pack in `CREDITS.md`.
+Kenney packs are unzipped by hand into `assets_incoming/` (gitignored). Unpacked so far: Car Kit, City Kit Commercial / Industrial / Roads / Suburban, Furniture Kit, Mini Characters, Nature Kit, Survival Kit. Industrial and Suburban are not used yet. Kenney Furniture pieces go in `assets/models/kenney_furniture/`. Copy only the models actually used into `assets/`, keep a fallback to the procedural mesh if a model is missing, and credit each pack in `CREDITS.md`.
 
 ## Security and licensing rules
 
@@ -62,6 +63,7 @@ Kenney packs are unzipped by hand into `assets_incoming/` (gitignored). Suggeste
 
 ## Open items
 
-- Swap procedural meshes for Kenney models (list above).
+- House furniture: bedroom next (add entries to `Materials.KENNEY_SWAPS`), then the rest of the house.
+- Collectibles and wildlife are still procedural — no Kenney kit covers them yet.
 - Keval to test on his laptop: Synvy sign-in, task assign, tray notifications.
 - v1.0.0 tag — only on explicit approval.
