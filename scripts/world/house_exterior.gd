@@ -262,7 +262,7 @@ func _build_garage(root: Node3D) -> void:
 
 	# The car, nose to the door; a jerrycan by the bench; old tyres in the corner.
 	car = Car.new()
-	car.position = Vector3(g.get_center().x, 0.5, g.get_center().y + 0.2)
+	car.position = Vector3(g.get_center().x, car.ride_height(), g.get_center().y + 0.2)
 	garage.add_child(car)
 	var can: Pickable = JerrycanScript.new()
 	can.position = Vector3(g.get_center().x + 1.4, 0.05, z0 + 0.55)

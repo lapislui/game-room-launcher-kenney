@@ -37,7 +37,10 @@ Do not create release tags (e.g. v1.0.0) unless Keval explicitly asks.
 ## Models
 
 Procedural meshes built in code — candidates to swap for Kenney models:
-`build.gd`, `car.gd`, `collectibles.gd`, `fishing.gd`, `led_strip.gd`, `wildlife.gd`, `world.gd`.
+`scripts/world/world.gd`, `scripts/world/collectibles.gd`, `scripts/world/wildlife.gd`, `scripts/items/fishing.gd`.
+Staying procedural: `scripts/build.gd` (geometry helpers), `scripts/props/led_strip.gd` (a glowing bar).
+
+Done: `scripts/vehicles/car.gd` uses Kenney Car Kit `sedan-sports.glb` (scale 1.3, so the roof rack stays below the 1.6 m eye height), with the box-built car as the fallback.
 
 Scripts that already load imported models (Poly Haven CC0):
 `bedroom.gd`, `game_room.gd`, `nature.gd`, `house_exterior.gd`, `town.gd`, `garden_bench.gd`, `chair.gd`, `console.gd`, `jerrycan.gd`, `radio.gd`, `ceiling_fan.gd`, `garage_door.gd`, `furniture.gd`.

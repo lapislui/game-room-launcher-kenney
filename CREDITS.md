@@ -72,3 +72,5 @@ Everything else (the room shells, house outside, terrain, trees, town buildings,
 ## Kenney
 
 Models from [Kenney](https://kenney.nl), released under CC0 1.0. Thanks, Kenney! Each kit used is listed below as it's added.
+
+- [Car Kit](https://kenney.nl/assets/car-kit): `sedan-sports.glb` and its `colormap.png`, in `assets/models/kenney_car_kit/`. It's the car in the garage (`scripts/vehicles/car.gd`).

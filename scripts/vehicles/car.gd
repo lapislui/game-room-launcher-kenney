@@ -32,6 +32,13 @@ const CRASH_SPEED := 7.0  # m/s lost in one step: a crash that dents the car
 const REPAIR_AMOUNT := 0.5
 const PAINT := Color(0.42, 0.08, 0.72)
 const GLOW := Color(0.1, 0.9, 1.0)
+## The body and wheels: the sports sedan from Kenney's Car Kit (CC0), scaled
+## up from toy size. If the file is missing the car is built from boxes in
+## code instead (_build_body), so the game still runs.
+const MODEL_PATH := "res://assets/models/kenney_car_kit/sedan-sports.glb"
+const MODEL_SCALE := 1.3  # roof stays below eye height, so the rack is in reach
+const WHEEL_Y := -0.05  # height of the wheel hubs, in the car's own space
+const WHEEL_REST := 0.14
 
 var fuel := 28.0
 ## 1 = like new. Dents from crashes take top speed and power away.
@@ -61,6 +68,19 @@ var _radio: AudioStreamPlayer3D
 var _upside_down_time := 0.0
 var _wheels: Array[VehicleWheel3D] = []
 var _dash_timer := 0.0
+## True when the body is the Kenney model, false for the built-in fallback.
+var uses_model := false
+# Size and shape, measured from the model (or the fallback's constants).
+var _width := WIDTH
+var _front := LENGTH / 2.0
+var _back := -LENGTH / 2.0
+var _roof := 0.8
+var _lamp_y := 0.14
+var _cabin_lift := 0.0  # seats, dash and eyes sit higher in the taller model
+var _shell: Node3D  # the model's body, see-through from the driver's seat
+var _cockpit_frame: Node3D  # roof, pillars and doors seen from the driver's seat
+## One per wheel: position, radius, front (steers), mesh (the tyre to show).
+var _wheel_specs: Array[Dictionary] = []
 
 
 func _init() -> void:
@@ -72,7 +92,8 @@ func _init() -> void:
 	can_sleep = true
 	add_to_group("interactable")
 	add_to_group("car")
-	_build_body()
+	if not _build_model_body():
+		_build_body()
 	_build_wheels()
 	_build_cabin()
 	_build_lights()
@@ -302,6 +323,7 @@ func enter(player: Node) -> void:
 	cockpit_camera.rotation = Vector3(0, PI, 0)
 	follow_camera.global_position = global_transform * Vector3(0, 2.1, -6.2)
 	(follow_camera if chase_camera else cockpit_camera).current = true
+	_update_shell()
 	_engine.play()
 	Sfx.play_at(self, "door_close", -4.0, 1.4)
 	player.enter_car(self)
@@ -320,6 +342,7 @@ func try_exit() -> bool:
 	_engine.stop()
 	cockpit_camera.current = false
 	follow_camera.current = false
+	_update_shell()
 	player.leave_car(self, exit_point())
 	Sfx.play_at(self, "door_close", -4.0, 1.4)
 	exited.emit(player)
@@ -330,7 +353,7 @@ func try_exit() -> bool:
 func exit_point() -> Vector3:
 	var space := get_world_3d().direct_space_state
 	for side in [1.0, -1.0]:
-		var spot := global_transform * Vector3(side * (WIDTH / 2.0 + 0.8), -0.3, -0.2)
+		var spot := global_transform * Vector3(side * (_width / 2.0 + 0.8), -0.3, -0.2)
 		var query := PhysicsShapeQueryParameters3D.new()
 		var capsule := CapsuleShape3D.new()
 		capsule.radius = 0.35
@@ -351,6 +374,7 @@ func seat_position() -> Vector3:
 func toggle_camera() -> void:
 	chase_camera = not chase_camera
 	(follow_camera if chase_camera else cockpit_camera).current = true
+	_update_shell()
 	if chase_camera:
 		follow_camera.global_position = global_transform * Vector3(0, 2.1, -6.2)
 
@@ -432,8 +456,151 @@ func _release_taken_cargo() -> void:
 			_leaving.erase(item)
 
 
+## Height of the roof rack's bars, in the car's own space.
+func rack_height() -> float:
+	return _roof - 0.03
+
+
+## How high above the ground the car's origin sits on its wheels: where to put it down.
+func ride_height() -> float:
+	var radius: float = _wheel_specs[0].radius if not _wheel_specs.is_empty() else 0.34
+	return -WHEEL_Y + WHEEL_REST + radius - 0.09  # settled on its springs
+
+
 # ---------------------------------------------------------------- build
 
+## The Kenney sedan: its wheels are taken off and put on the VehicleWheel3Ds
+## (so they spin and steer), and the car's size is measured from the body.
+## Returns false, building nothing, if the model can't be loaded.
+func _build_model_body() -> bool:
+	if not ResourceLoader.exists(MODEL_PATH):
+		push_warning("Car: %s is missing, using the built-in car." % MODEL_PATH)
+		return false
+	var scene := load(MODEL_PATH) as PackedScene
+	var model := scene.instantiate() as Node3D if scene else null
+	if model == null:
+		push_warning("Car: couldn't load %s, using the built-in car." % MODEL_PATH)
+		return false
+	var tyres: Array[MeshInstance3D] = []
+	for child in model.get_children():
+		if child is MeshInstance3D and String(child.name).begins_with("wheel-"):
+			tyres.append(child as MeshInstance3D)
+	if tyres.size() != 4:
+		push_warning("Car: %s doesn't have four wheels, using the built-in car." % MODEL_PATH)
+		model.free()
+		return false
+	uses_model = true
+	var hub_y := (tyres[0].transform * tyres[0].get_aabb().get_center()).y
+	var offset := Vector3(0, WHEEL_Y - hub_y * MODEL_SCALE, 0)
+	for tyre in tyres:
+		var aabb := tyre.get_aabb()
+		var hub := offset + tyre.transform * aabb.get_center() * MODEL_SCALE
+		tyre.owner = null
+		model.remove_child(tyre)
+		var sized := tyre.basis.scaled(Vector3.ONE * MODEL_SCALE)
+		tyre.transform = Transform3D(sized, -(sized * aabb.get_center()))  # centred on the hub
+		_wheel_specs.append({position = hub, radius = aabb.size.y / 2.0 * MODEL_SCALE, front = hub.z > 0.0, mesh = tyre})
+	model.name = "Body"
+	model.scale = Vector3.ONE * MODEL_SCALE
+	model.position = offset
+	add_child(model)
+
+	var box := _mesh_bounds(model, model.transform)
+	_width = box.size.x
+	_front = box.end.z
+	_back = box.position.z
+	_roof = box.end.y
+	_lamp_y = box.position.y + box.size.y * 0.3
+	_cabin_lift = clampf(_roof - 0.85, 0.0, 0.4)
+	# Collision: body and cabin boxes, from just above the wheel hubs, so the
+	# suspension rays never hit the car itself.
+	var waist := box.position.y + box.size.y * 0.5
+	add_child(Build.box_shape(Vector3(_width, waist, _front - _back - 0.1), Vector3(0, waist / 2.0, box.get_center().z)))
+	add_child(Build.box_shape(Vector3(_width - 0.3, _roof - waist, (_front - _back) * 0.45),
+		Vector3(0, (waist + _roof) / 2.0, box.get_center().z - 0.2)))
+	_build_roof_rack(_roof, (_front - _back) * 0.35, (_front + _back) / 2.0 - 0.3)
+	_shell = model
+	_build_cockpit_frame(waist)
+	return true
+
+
+## The model's windows are painted on, so from the driver's seat the body is
+## hidden (it still casts its shadow) and this simple frame stands in for it.
+func _build_cockpit_frame(belt: float) -> void:
+	_cockpit_frame = Node3D.new()
+	_cockpit_frame.name = "CockpitFrame"
+	_cockpit_frame.visible = false
+	add_child(_cockpit_frame)
+	var paint := Build.material(Color(0.86, 0.3, 0.2), 0.45)  # the model's red
+	var trim := Build.material(Color(0.05, 0.05, 0.06), 0.6)
+	var half := _width / 2.0
+	var roof := _roof - 0.06
+	# Windscreen base, roof front and back, rear window base: shares of the length.
+	var screen := _front * 0.5
+	var roof_front := _front * 0.05
+	var roof_back := _back * 0.6
+	var rear := _back * 0.8
+	_cockpit_frame.add_child(Build.box_mesh(Vector3(_width - 0.3, 0.04, roof_front - roof_back), paint,
+		Vector3(0, roof, (roof_front + roof_back) / 2.0)))
+	_cockpit_frame.add_child(Build.box_mesh(Vector3(_width - 0.2, 0.04, _front - screen), paint,
+		Vector3(0, belt - 0.02, (_front + screen) / 2.0)))  # the bonnet, out ahead
+	_cockpit_frame.add_child(Build.box_mesh(Vector3(_width - 0.3, 0.04, screen - rear), trim, Vector3(0, -0.1, (screen + rear) / 2.0)))  # floor
+	for side in [-1.0, 1.0]:
+		_cockpit_frame.add_child(_strut(Vector3(side * (half - 0.2), belt, screen), Vector3(side * (half - 0.25), roof, roof_front), 0.07, trim))
+		_cockpit_frame.add_child(_strut(Vector3(side * (half - 0.2), belt, rear), Vector3(side * (half - 0.25), roof, roof_back), 0.1, trim))
+		_cockpit_frame.add_child(Build.box_mesh(Vector3(0.06, belt + 0.25, screen - rear), paint,
+			Vector3(side * (half - 0.12), (belt - 0.25) / 2.0, (screen + rear) / 2.0)))  # door, up to the window line
+
+
+## A bar from a to b (pillars).
+static func _strut(a: Vector3, b: Vector3, thickness: float, mat: Material) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(thickness, thickness, a.distance_to(b))
+	mesh.material = mat
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.transform = Transform3D(Basis.looking_at(b - a, Vector3.UP), (a + b) / 2.0)
+	return node
+
+
+## Body hidden only while you look out from the driver's seat.
+func _update_shell() -> void:
+	if _shell == null:
+		return
+	var inside := driver != null and not chase_camera
+	_cockpit_frame.visible = inside
+	var cast := GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if inside else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for node in _shell.find_children("*", "GeometryInstance3D", true, false):
+		(node as GeometryInstance3D).cast_shadow = cast
+
+
+## Every mesh under node, as one box in the car's space.
+static func _mesh_bounds(node: Node, xform: Transform3D) -> AABB:
+	var box := AABB()
+	var first := true
+	if node is MeshInstance3D:
+		box = xform * (node as MeshInstance3D).get_aabb()
+		first = false
+	for child in node.get_children():
+		if child is Node3D:
+			var inner := _mesh_bounds(child, xform * (child as Node3D).transform)
+			if inner.size != Vector3.ZERO:
+				box = inner if first else box.merge(inner)
+				first = false
+	return box
+
+
+## A roof rack: things put on it in build mode ride along.
+func _build_roof_rack(height: float, length := 1.7, middle := -0.45) -> void:
+	var rack := Build.material(Color(0.1, 0.1, 0.11), 0.4, 0.7)
+	var bar_x := minf(0.68, _width / 2.0 - 0.25)
+	for x in [-bar_x, bar_x]:
+		add_child(Build.box_mesh(Vector3(0.04, 0.04, length), rack, Vector3(x, height - 0.03, middle)))
+	for k in [-1.0, 0.0, 1.0]:
+		add_child(Build.box_mesh(Vector3(bar_x * 2.0 + 0.04, 0.03, 0.04), rack, Vector3(0, height - 0.03, middle + k * (length / 2.0 - 0.05))))
+
+
+## The fallback car, built from boxes: used only if the model is missing.
 func _build_body() -> void:
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = PAINT
@@ -471,25 +638,32 @@ func _build_body() -> void:
 	# wheel mounts, so the suspension rays never hit the car itself.
 	add_child(Build.box_shape(Vector3(WIDTH, 0.42, LENGTH - 0.25), Vector3(0, 0.21, 0)))
 	add_child(Build.box_shape(Vector3(WIDTH - 0.3, 0.5, 1.9), Vector3(0, 0.5, -0.45)))
-	# A roof rack: things put on it in build mode ride along.
-	var rack := Build.material(Color(0.1, 0.1, 0.11), 0.4, 0.7)
-	for x in [-0.68, 0.68]:
-		add_child(Build.box_mesh(Vector3(0.04, 0.04, 1.7), rack, Vector3(x, 0.77, -0.45)))
-	for z in [-1.2, -0.45, 0.3]:
-		add_child(Build.box_mesh(Vector3(1.4, 0.03, 0.04), rack, Vector3(0, 0.77, z)))
+	_build_roof_rack(0.8)
 
 
 func _build_wheels() -> void:
-	var tyre := Build.material(Color(0.03, 0.03, 0.03), 0.9)
-	var rim := Materials.surface("metal", Color(0.75, 0.75, 0.8))
-	for spec in [[-1.0, 1.0, true], [1.0, 1.0, true], [-1.0, -1.0, false], [1.0, -1.0, false]]:
+	if _wheel_specs.is_empty():  # the fallback car: plain cylinders
+		var tyre := Build.material(Color(0.03, 0.03, 0.03), 0.9)
+		var rim := Materials.surface("metal", Color(0.75, 0.75, 0.8))
+		for corner in [[-1.0, 1.0], [1.0, 1.0], [-1.0, -1.0], [1.0, -1.0]]:
+			var look := Node3D.new()
+			var tread := Build.cylinder_mesh(0.34, 0.24, tyre)
+			tread.rotation.z = PI / 2.0
+			look.add_child(tread)
+			var hub := Build.cylinder_mesh(0.22, 0.25, rim)
+			hub.rotation.z = PI / 2.0
+			look.add_child(hub)
+			_wheel_specs.append({position = Vector3(corner[0] * (WIDTH / 2.0 - 0.17), WHEEL_Y, corner[1] * 1.38),
+				radius = 0.34, front = corner[1] > 0.0, mesh = look})
+	for spec in _wheel_specs:
 		var wheel := VehicleWheel3D.new()
-		wheel.name = "Wheel%s%s" % ["Front" if spec[1] > 0 else "Rear", "Left" if spec[0] > 0 else "Right"]
-		wheel.position = Vector3(spec[0] * (WIDTH / 2.0 - 0.17), -0.05, spec[1] * 1.38)
-		wheel.use_as_steering = spec[2]
-		wheel.use_as_traction = not spec[2] or true  # all-wheel drive: easier on the hills
-		wheel.wheel_radius = 0.34
-		wheel.wheel_rest_length = 0.14
+		var at: Vector3 = spec.position
+		wheel.name = "Wheel%s%s" % ["Front" if spec.front else "Rear", "Left" if at.x > 0.0 else "Right"]
+		wheel.position = at
+		wheel.use_as_steering = spec.front
+		wheel.use_as_traction = true  # all-wheel drive: easier on the hills
+		wheel.wheel_radius = spec.radius
+		wheel.wheel_rest_length = WHEEL_REST
 		wheel.suspension_travel = 0.16
 		wheel.suspension_stiffness = 45.0
 		wheel.suspension_max_force = 9000.0
@@ -497,12 +671,7 @@ func _build_wheels() -> void:
 		wheel.damping_relaxation = 3.4
 		wheel.wheel_friction_slip = 3.6
 		wheel.wheel_roll_influence = 0.06
-		var tread := Build.cylinder_mesh(0.34, 0.24, tyre)
-		tread.rotation.z = PI / 2.0
-		wheel.add_child(tread)
-		var hub := Build.cylinder_mesh(0.22, 0.25, rim)
-		hub.rotation.z = PI / 2.0
-		wheel.add_child(hub)
+		wheel.add_child(spec.mesh as Node3D)
 		add_child(wheel)
 		_wheels.append(wheel)
 
@@ -510,12 +679,13 @@ func _build_wheels() -> void:
 func _build_cabin() -> void:
 	var trim := Build.material(Color(0.06, 0.06, 0.07), 0.6)
 	var seat := Materials.surface("leather", Color(0.15, 0.13, 0.13))
+	var lift := Vector3(0, _cabin_lift, 0)
 	for x in [-0.38, 0.38]:
-		add_child(Build.box_mesh(Vector3(0.5, 0.12, 0.5), seat, Vector3(x, 0.02, -0.25)))
-		add_child(Build.box_mesh(Vector3(0.5, 0.6, 0.12), seat, Vector3(x, 0.32, -0.55), Vector3(-0.2, 0, 0)))
-	add_child(Build.box_mesh(Vector3(WIDTH - 0.3, 0.22, 0.4), trim, Vector3(0, 0.33, 0.75)))  # dashboard
+		add_child(Build.box_mesh(Vector3(0.5, 0.12, 0.5), seat, Vector3(x, 0.02, -0.25) + lift))
+		add_child(Build.box_mesh(Vector3(0.5, 0.6, 0.12), seat, Vector3(x, 0.32, -0.55) + lift, Vector3(-0.2, 0, 0)))
+	add_child(Build.box_mesh(Vector3(_width - 0.3, 0.22, 0.4), trim, Vector3(0, 0.33, 0.75) + lift))  # dashboard
 	_steering_wheel = Node3D.new()
-	_steering_wheel.position = Vector3(-0.38, 0.38, 0.45)
+	_steering_wheel.position = Vector3(-0.38, 0.38, 0.45) + lift
 	_steering_wheel.rotation.x = -0.35
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.15
@@ -534,13 +704,13 @@ func _build_cabin() -> void:
 	_dash_label.pixel_size = 0.0012
 	_dash_label.modulate = Color(0.3, 1.0, 1.0)
 	_dash_label.shaded = false
-	_dash_label.position = Vector3(0.05, 0.5, 0.66)  # middle of the dash, clear of the wheel
+	_dash_label.position = Vector3(0.05, 0.5, 0.66) + lift  # middle of the dash, clear of the wheel
 	_dash_label.rotation = Vector3(-0.5, PI, 0)
 	add_child(_dash_label)
 
 	cockpit_camera = Camera3D.new()
 	cockpit_camera.name = "CockpitCamera"
-	cockpit_camera.position = Vector3(-0.38, 0.62, -0.28)
+	cockpit_camera.position = Vector3(-0.38, 0.62, -0.28) + lift
 	cockpit_camera.rotation = Vector3(0, PI, 0)  # cameras look down -z; the car faces +z
 	cockpit_camera.fov = 78.0
 	cockpit_camera.near = 0.05
@@ -556,9 +726,10 @@ func _build_lights() -> void:
 	_headlight_glow = Build.glow_material(Color(0.95, 0.97, 1.0), 0.3)
 	_brake_glow = Build.glow_material(Color(1.0, 0.05, 0.08), 1.2)
 	for x in [-1.0, 1.0]:
-		add_child(Build.box_mesh(Vector3(0.42, 0.07, 0.05), _headlight_glow, Vector3(x * 0.6, 0.14, LENGTH / 2.0 - 0.12)))
+		if not uses_model:  # the model has its own lamps
+			add_child(Build.box_mesh(Vector3(0.42, 0.07, 0.05), _headlight_glow, Vector3(x * 0.6, _lamp_y, _front - 0.12)))
 		var beam := SpotLight3D.new()
-		beam.position = Vector3(x * 0.6, 0.14, LENGTH / 2.0)
+		beam.position = Vector3(x * 0.6, _lamp_y, _front)
 		beam.rotation = Vector3(-0.06, PI, 0)  # spots shine down -z
 		beam.light_color = Color(1.0, 0.96, 0.88)
 		beam.light_energy = 6.0
@@ -568,9 +739,10 @@ func _build_lights() -> void:
 		beam.visible = false
 		add_child(beam)
 		_headlights.append(beam)
-	add_child(Build.box_mesh(Vector3(WIDTH - 0.3, 0.05, 0.04), _brake_glow, Vector3(0, 0.2, -LENGTH / 2.0 + 0.11)))
+	if not uses_model:
+		add_child(Build.box_mesh(Vector3(_width - 0.3, 0.05, 0.04), _brake_glow, Vector3(0, _lamp_y + 0.06, _back + 0.11)))
 	# Neon underglow.
-	add_child(Build.box_mesh(Vector3(WIDTH - 0.4, 0.02, LENGTH - 1.4), Build.glow_material(GLOW, 4.0), Vector3(0, -0.27, 0)))
+	add_child(Build.box_mesh(Vector3(_width - 0.4, 0.02, _front - _back - 1.4), Build.glow_material(GLOW, 4.0), Vector3(0, -0.27, (_front + _back) / 2.0)))
 	var under := OmniLight3D.new()
 	under.name = "Underglow"
 	under.position = Vector3(0, -0.3, 0)

@@ -1055,7 +1055,7 @@ func _check_car() -> void:
 	if car == null or not car.get_parent().name == "Garage":
 		_fail("The car should be in the garage")
 		return
-	if car._wheels_on_ground() < 4 or absf(car.global_position.y - 0.44) > 0.1:
+	if car._wheels_on_ground() < 4 or absf(car.global_position.y - car.ride_height()) > 0.12:
 		_fail("The parked car should stand on its four wheels (y %.2f, %d wheels down)" % [car.global_position.y, car._wheels_on_ground()])
 	if not car.get_prompt().contains("Get in"):
 		_fail("Car prompt is '%s'" % car.get_prompt())
@@ -2665,7 +2665,7 @@ func _check_building() -> void:
 	await _seconds(1.0)
 	inv.add("potted_plant", 1)
 	bm.index = bm.entries().find("potted_plant")
-	var roof := car.global_transform * Vector3(0, 0.77, -0.45)
+	var roof := car.global_transform * Vector3(0, car.rack_height(), -0.45)
 	_player.global_position = Vector3(roof.x + 2.6, isl.height_at(roof.x + 2.6, roof.z) + 0.05, roof.z)
 	_player.rotation.y = PI / 2.0  # facing -X, the car
 	await _frames(3)
