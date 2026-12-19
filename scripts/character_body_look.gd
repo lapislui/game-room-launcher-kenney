@@ -86,31 +86,37 @@ func hold(kind: String) -> void:
 	held = kind
 	if kind.is_empty() or fore_r == null:
 		return
-	_prop = Node3D.new()
-	_prop.name = "Holding"
-	_prop.position = Vector3(-0.1 if kind == "book" else 0.0, -0.3, -0.05)
+	_prop = prop_for(kind)
+	fore_r.add_child(_prop)
+
+
+## Something held in the right hand: a book, a tablet or a cup of tea.
+static func prop_for(kind: String) -> Node3D:
+	var prop := Node3D.new()
+	prop.name = "Holding"
+	prop.position = Vector3(-0.1 if kind == "book" else 0.0, -0.3, -0.05)
 	if kind == "book":
 		var cover := Build.material(Color(0.62, 0.17, 0.2), 0.7)
 		var book := Build.box_mesh(Vector3(0.22, 0.03, 0.16), cover)
 		book.rotation.x = -0.9
-		_prop.add_child(book)
+		prop.add_child(book)
 		var pages := Build.box_mesh(Vector3(0.2, 0.032, 0.14), Build.material(Color(0.95, 0.92, 0.84), 0.9))
 		pages.rotation.x = -0.9
 		pages.position = Vector3(0, 0.006, 0)
-		_prop.add_child(pages)
+		prop.add_child(pages)
 	elif kind == "tablet":
 		var slab := Build.box_mesh(Vector3(0.24, 0.015, 0.17), Build.material(Color(0.1, 0.1, 0.13), 0.3))
 		slab.rotation.x = -0.9
-		_prop.add_child(slab)
+		prop.add_child(slab)
 		var screen := Build.box_mesh(Vector3(0.21, 0.004, 0.14), Build.glow_material(Color(0.35, 0.85, 1.0), 1.4))
 		screen.rotation.x = -0.9
 		screen.position = Vector3(0, 0.009, 0.006)
-		_prop.add_child(screen)
-		_prop.position.x = -0.1
+		prop.add_child(screen)
+		prop.position.x = -0.1
 	else:
-		_prop.add_child(Build.cylinder_mesh(0.04, 0.09, Build.material(Color(0.92, 0.9, 0.86), 0.4), Vector3(0, 0.02, -0.03)))
-		_prop.add_child(Build.cylinder_mesh(0.032, 0.005, Build.material(Color(0.45, 0.25, 0.1), 0.2), Vector3(0, 0.064, -0.03)))
-	fore_r.add_child(_prop)
+		prop.add_child(Build.cylinder_mesh(0.04, 0.09, Build.material(Color(0.92, 0.9, 0.86), 0.4), Vector3(0, 0.02, -0.03)))
+		prop.add_child(Build.cylinder_mesh(0.032, 0.005, Build.material(Color(0.45, 0.25, 0.1), 0.2), Vector3(0, 0.064, -0.03)))
+	return prop
 
 
 static func _joint(parent: Node3D, at: Vector3) -> Node3D:

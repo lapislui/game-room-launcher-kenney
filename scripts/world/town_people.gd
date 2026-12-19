@@ -22,6 +22,13 @@ const PEOPLE := [
 		["Been on this island sixty years. Never seen it this busy.", "There's a shell under one of these benches, I'd bet my hat on it.", "Fog rolls in some days. Thick as soup.", "Get some sleep, young one. The bed does wonders."]],
 ]
 
+## Each person's Kenney Mini Characters model, picked to match their look
+## above (hair, shirt and skin colours). Change one here to re-cast them.
+const MODELS := {
+	"Asha": "female-a", "Ravi": "male-f", "Meera": "female-f",
+	"Tom": "male-e", "Lina": "female-b", "Old Joe": "male-b",
+}
+
 ## Where a messenger stands to knock: on the porch, outside the front door.
 const DOOR_POINT := Vector2(HouseExterior.FRONT_DOOR_X, HouseExterior.GAME_Z1 + 1.4)
 ## The house and garage, with a margin: routes go round this.
@@ -52,7 +59,7 @@ func build() -> void:
 	for k in PEOPLE.size():
 		var spec: Array = PEOPLE[k]
 		var person := Townsperson.new()
-		person.setup(spec[0], spec[4], spec[2], spec[1], spots, main)
+		person.setup(spec[0], spec[4], spec[2], spec[1], spots, main, MODELS.get(spec[0], ""))
 		person.set_meta("night_owl", spec[3])
 		add_child(person)
 		var start := spots[(k * 3) % spots.size()]

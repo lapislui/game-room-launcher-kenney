@@ -63,7 +63,9 @@ var _greet_cool := 0.0
 var _you_were_indoors := true
 
 
-func setup(who: String, said: Array, colours: Array, hair_style: int, walk_spots: Array[Vector2], owner_main: Node) -> void:
+## model: a Kenney Mini Characters id ("female-a"); empty, or its file
+## missing, and they're built from boxes in their colours instead.
+func setup(who: String, said: Array, colours: Array, hair_style: int, walk_spots: Array[Vector2], owner_main: Node, model := "") -> void:
 	sync_to_physics = false  # moved by hand each frame
 	person_name = who
 	name = who.replace(" ", "")
@@ -71,7 +73,9 @@ func setup(who: String, said: Array, colours: Array, hair_style: int, walk_spots
 	spots = walk_spots
 	main = owner_main
 	island = main.world.island
-	look = CharacterLook.new().build(colours[0], colours[1], colours[2], colours[3], hair_style)
+	look = MiniCharacterLook.create(model) if not model.is_empty() else null
+	if look == null:
+		look = CharacterLook.new().build(colours[0], colours[1], colours[2], colours[3], hair_style)
 	add_child(look)
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()

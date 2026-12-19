@@ -79,3 +79,4 @@ Models from [Kenney](https://kenney.nl), released under CC0 1.0. Thanks, Kenney!
 - [City Kit (Roads)](https://kenney.nl/assets/city-kit-roads), in `assets/models/kenney_city_roads/`: the street lamps (`light-curved`) and the dumpster at the fuel station, with the kit's `colormap.png`.
 - [Furniture Kit](https://kenney.nl/assets/furniture-kit), in `assets/models/kenney_furniture/`: the town's benches (`bench`) and bins (`trashcan`).
 - [Survival Kit](https://kenney.nl/assets/survival-kit), in `assets/models/kenney_survival/`: the barrels by the fuel station's kiosk (`barrel`) and the fish you catch (`fish`, `fish-large`, recoloured per kind), with the kit's `colormap.png`.
+- [Mini Characters](https://kenney.nl/assets/mini-characters), in `assets/models/kenney_mini_characters/`: the townspeople (`character-female-a`, `-female-b`, `-female-f`, `-male-b`, `-male-e`, `-male-f`) and their animations, with the kit's `colormap.png`.
