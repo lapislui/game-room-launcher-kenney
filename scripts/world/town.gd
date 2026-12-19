@@ -24,6 +24,19 @@ const MODEL_SCALE := 8.0  # a Kenney floor is 0.4 units: 3.2 m floors
 ## The kit's palette with only the window glass lit, warm: added on top of a
 ## building at night, so exactly its painted windows glow.
 const NIGHT_WINDOWS := "res://assets/models/kenney_city_commercial/Textures/windows_night.png"
+## Street furniture, also Kenney (CC0): lamps from City Kit Roads, benches and
+## bins from the Furniture Kit, a barrel from the Survival Kit. Each falls back
+## to the old one if its file is missing.
+const LAMP_MODEL := "res://assets/models/kenney_city_roads/light-curved.glb"
+const LAMP_SCALE := 6.8  # 4.6 m tall
+const BENCH_MODEL := "res://assets/models/kenney_furniture/bench.glb"
+const BENCH_SCALE := Vector3(2.9, 2.0, 2.4)  # a 1.16 m bench for two, seat at knee height
+const BIN_MODEL := "res://assets/models/kenney_furniture/trashcan.glb"
+const BIN_SCALE := 2.3
+const DUMPSTER_MODEL := "res://assets/models/kenney_city_roads/dumpster.glb"
+const DUMPSTER_SCALE := 6.0
+const BARREL_MODEL := "res://assets/models/kenney_survival/barrel.glb"
+const BARREL_SCALE := 1.6
 const ROAD_Z := 26.0  # the road through town runs along here
 const LAMP_SPACING := 22.0
 ## The fuel station's forecourt, south of the road at the west end of town.
@@ -129,7 +142,7 @@ func _build_building(spec: Array) -> void:
 	var model_path := MODEL_DIR + "%s.glb" % spec[6]
 	if ResourceLoader.exists(model_path):
 		_kenney_building(building, model_path)
-		_neon_sign(building, title, color, Vector3(0, 3.5, size.z / 2.0 + 0.08))
+		_neon_sign(building, title, color, Vector3(0, 4.1, size.z / 2.0 + 0.12))  # over the models' awnings
 		return
 	push_warning("Town: %s is missing, %s is a box." % [model_path, title])
 	var walls := Materials.surface(spec[3])
@@ -220,12 +233,21 @@ func _build_pavements() -> void:
 		var x := x0 + 8.0 + k * 13.0
 		for side in [-1.0, 1.0]:
 			var z: float = ROAD_Z + side * (Island.ROAD_HALF_WIDTH + 1.9)
-			var bench := Build.model_body("TownBench", Materials.model("painted_wooden_bench"), Vector3(1.16, 0.45, 0.5))
+			var bench_look := kenney_model(BENCH_MODEL, BENCH_SCALE)
+			var bench: StaticBody3D
+			if bench_look:
+				# The Kenney bench sits from x 0 to its width, z -1 to 0: centre it. It faces +z.
+				bench_look.position = Vector3(-0.58, 0, 0.24)
+				bench = Build.model_body("TownBench", bench_look, Vector3(1.16, 0.45, 0.48))
+				bench.rotation.y = 0.0 if side < 0 else PI
+			else:
+				bench = Build.model_body("TownBench", Materials.model("painted_wooden_bench"), Vector3(1.16, 0.45, 0.5))
+				bench.rotation.y = 0.0 if side < 0 else PI
 			bench.position = Vector3(x, Island.FLAT + 0.13, z)
-			bench.rotation.y = 0.0 if side < 0 else PI
 			root.add_child(bench)
-		var bin := Build.model_body("TownBin", Materials.model("metal_trash_can"), Vector3(0.6, 0.98, 0.55))
-		bin.position = Vector3(x + 2.0, Island.FLAT + 0.2, ROAD_Z - Island.ROAD_HALF_WIDTH - 1.8)
+		var bin_look := kenney_model(BIN_MODEL, Vector3.ONE * BIN_SCALE)
+		var bin := Build.model_body("TownBin", bin_look if bin_look else Materials.model("metal_trash_can"), Vector3(0.5, 0.98, 0.54))
+		bin.position = Vector3(x + 2.0, Island.FLAT + 0.13 if bin_look else Island.FLAT + 0.2, ROAD_Z - Island.ROAD_HALF_WIDTH - 1.8)
 		root.add_child(bin)
 
 
@@ -300,6 +322,18 @@ func _build_fuel_station() -> void:
 	kiosk.add_child(Build.box_shape(Vector3(6.0, 3.0, 3.0), Vector3(0, 1.5, 0)))
 	kiosk.add_child(Build.box_mesh(Vector3(3.6, 1.5, 0.04), Build.material(Color(0.04, 0.05, 0.07), 0.08), Vector3(0.6, 1.4, -1.52)))
 	_night_glow(kiosk, Build.box_mesh(Vector3(3.6, 1.5, 0.04), Build.glow_material(Color(1.0, 0.85, 0.6), 0.45), Vector3(0.6, 1.4, -1.525)))
+	# Round the side of the kiosk: a dumpster and a couple of oil barrels.
+	var dumpster := kenney_model(DUMPSTER_MODEL, Vector3.ONE * DUMPSTER_SCALE)
+	if dumpster:
+		var body := Build.model_body("Dumpster", dumpster, Vector3(1.65, 1.26, 2.22))
+		body.position = Vector3(r.get_center().x + 4.4, y, r.end.y + 1.5)
+		station.add_child(body)
+	for k in 2:
+		var barrel := kenney_model(BARREL_MODEL, Vector3.ONE * BARREL_SCALE)
+		if barrel:
+			var body := Build.model_body("Barrel", barrel, Vector3(0.6, 0.9, 0.6))
+			body.position = Vector3(r.get_center().x - 3.6 - k * 0.75, y, r.end.y + 0.6 + k * 0.3)
+			station.add_child(body)
 
 
 # ---------------------------------------------------------------- lamps
@@ -307,6 +341,7 @@ func _build_fuel_station() -> void:
 func _build_lamps() -> void:
 	# Along the road from the gate to town, then both sides through town.
 	var spots: Array[Vector3] = []
+	var spot_roads: Array[Vector2] = []  # the road centre each lamp leans over
 	var travelled := 0.0
 	for k in Island.ROAD.size() - 1:
 		var a: Vector2 = Island.ROAD[k]
@@ -321,17 +356,43 @@ func _build_lamps() -> void:
 			var by_driveway := p.distance_to(Vector2(HouseExterior.GARAGE.get_center().x, 27.0)) < 7.0
 			if travelled + t > 14.0 and not by_driveway:
 				spots.append(Vector3(p.x, 0, p.y))
+				spot_roads.append(a + dir * t)
 			t += LAMP_SPACING
 		travelled += length
-	for spot in spots:
-		_street_lamp(Vector3(spot.x, _island.height_at(spot.x, spot.z), spot.z))
+	for k in spots.size():
+		var spot := spots[k]
+		_street_lamp(Vector3(spot.x, _island.height_at(spot.x, spot.z), spot.z), spot_roads[k])
 
 
-func _street_lamp(pos: Vector3) -> void:
+## A Kenney model, scaled; null if the file is missing (callers fall back).
+static func kenney_model(path: String, scale: Vector3) -> Node3D:
+	if not ResourceLoader.exists(path):
+		push_warning("Town: %s is missing, using the built-in one." % path)
+		return null
+	var scene := load(path) as PackedScene
+	var node := scene.instantiate() as Node3D if scene else null
+	if node:
+		node.scale = scale
+	return node
+
+
+## A street lamp at pos, its arm reaching out over the road (towards `road`).
+func _street_lamp(pos: Vector3, road: Vector2) -> void:
 	var lamp := StaticBody3D.new()
 	lamp.name = "StreetLamp"
 	lamp.position = pos
 	root.add_child(lamp)
+	var look := kenney_model(LAMP_MODEL, Vector3.ONE * LAMP_SCALE)
+	if look:
+		var out := road - Vector2(pos.x, pos.z)
+		lamp.rotation.y = atan2(-out.x, -out.y)  # the model's arm points down -z
+		lamp.add_child(look)
+		lamp.add_child(Build.cylinder_shape(0.18, 4.6, Vector3(0, 2.3, 0)))
+		var head := Vector3(0, 4.35, -1.3)  # under the end of the arm
+		var glow := Build.box_mesh(Vector3(0.3, 0.03, 0.3), Build.glow_material(Color(1.0, 0.85, 0.6), 3.0), head + Vector3(0, -0.04, 0))
+		_night_glow(lamp, glow)
+		_lamp_light(lamp, head + Vector3(0, -0.25, 0))
+		return
 	var metal := Materials.surface("metal", Color(0.2, 0.2, 0.22))
 	lamp.add_child(Build.cylinder_mesh(0.07, 4.6, metal, Vector3(0, 2.3, 0)))
 	lamp.add_child(Build.cylinder_shape(0.1, 4.6, Vector3(0, 2.3, 0)))
@@ -341,8 +402,12 @@ func _street_lamp(pos: Vector3) -> void:
 	lamp.add_child(Build.box_mesh(Vector3(0.4, 0.03, 0.22), bulb_off, Vector3(0, 4.55, 0)))
 	var glow := Build.box_mesh(Vector3(0.4, 0.03, 0.22), bulb_on, Vector3(0, 4.548, 0))
 	_night_glow(lamp, glow)
+	_lamp_light(lamp, Vector3(0, 4.3, 0))
+
+
+func _lamp_light(lamp: Node3D, at: Vector3) -> void:
 	var light := OmniLight3D.new()
-	light.position = Vector3(0, 4.3, 0)
+	light.position = at
 	light.light_color = Color(1.0, 0.8, 0.55)
 	light.light_energy = 1.6
 	light.omni_range = 11.0
