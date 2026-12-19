@@ -1,6 +1,8 @@
 # Game Room Launcher
 
-[![Test and build](https://github.com/lapislui/game-room-launcher/actions/workflows/build.yml/badge.svg)](https://github.com/lapislui/game-room-launcher/actions/workflows/build.yml)
+[![Test and build](https://github.com/lapislui/game-room-launcher-kenney/actions/workflows/build.yml/badge.svg)](https://github.com/lapislui/game-room-launcher-kenney/actions/workflows/build.yml)
+
+> **New Kenney models supported, models credited to Kenney.** This repo continues [game-room-launcher](https://github.com/lapislui/game-room-launcher) with its full history. Kenney's CC0 kits (https://kenney.nl) are replacing the models that were built in code. Every kit used is listed in [CREDITS.md](CREDITS.md).
 
 A game launcher you walk around in. Your installed PC games are real-size game cases in a 3D gamer's room built in Godot 4.8: your most recently played stand face-out on wall ledges by the TV, the rest spine-out in bookcases. Pick one up, turn it over, carry it to the console and drop it in, and the game starts. The launcher knows when a game is running, however you started it, and can close it for you. The room is meant to be handled like Phasmophobia or Nomad Drive: doors, drawers, light switches, a flashlight, a TV and a remote, a radio, chairs and a bed to sit in, things to pick up and throw. Step out of the front door and the house sits on an island, with a yard and garage, a road into a small town, woods and hills, the sea, and a sun and moon going round. There's a sports car in the garage.
 
@@ -24,7 +26,7 @@ A game launcher you walk around in. Your installed PC games are real-size game c
 
 ## Download
 
-Every push to `main` is tested and built by GitHub Actions. Grab `GameRoomLauncher.exe` from the latest run's artifacts on the [Actions tab](https://github.com/lapislui/game-room-launcher/actions), or from [Releases](https://github.com/lapislui/game-room-launcher/releases) for tagged versions. It is a single file with the game embedded; no install, no Godot needed. Windows SmartScreen will warn about an unknown publisher the first time (the build is not code-signed): More info > Run anyway.
+Every push to `main` is tested and built by GitHub Actions. Grab `GameRoomLauncher.exe` from the latest run's artifacts on the [Actions tab](https://github.com/lapislui/game-room-launcher-kenney/actions), or from [Releases](https://github.com/lapislui/game-room-launcher/releases) for tagged versions. It is a single file with the game embedded; no install, no Godot needed. Windows SmartScreen will warn about an unknown publisher the first time (the build is not code-signed): More info > Run anyway.
 
 ## Run from source
 

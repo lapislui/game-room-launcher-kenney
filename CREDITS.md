@@ -68,3 +68,7 @@ Every texture and model in `assets/` comes from [Poly Haven](https://polyhaven.c
 - [old_tyre](https://polyhaven.com/a/old_tyre)
 
 Everything else (the room shells, house outside, terrain, trees, town buildings, the car, the fuel pumps, shelves, TV, arcade, LED strips, sounds and radio music) is built in code. The sea's ripples are generated noise.
+
+## Kenney
+
+Models from [Kenney](https://kenney.nl), released under CC0 1.0. Thanks, Kenney! Each kit used is listed below as it's added.
