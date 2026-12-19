@@ -104,6 +104,34 @@ static func object_icon(node: Node) -> Texture2D:
 	return icon("generic")
 
 
+## A caught fish: Kenney Survival Kit's fish (CC0), the bigger one for bream
+## and snapper, coloured per kind; the glowfin glows. Null if the file is
+## missing (the fish is then built from a sphere and a fin).
+static func _kenney_fish(id: String, colour: Color) -> Node3D:
+	var big := id in ["bream", "snapper"]
+	var path := "res://assets/models/kenney_survival/%s.glb" % ("fish-large" if big else "fish")
+	if not ResourceLoader.exists(path):
+		return null
+	var fish := (load(path) as PackedScene).instantiate() as Node3D
+	fish.rotation.y = PI / 2.0  # the model swims along x; items face along z
+	fish.scale = Vector3.ONE * (1.0 if big else 1.2)
+	for mesh: MeshInstance3D in fish.find_children("*", "MeshInstance3D", true, false):
+		var source := mesh.mesh.surface_get_material(0) as BaseMaterial3D
+		if source == null:
+			continue
+		var tinted := source.duplicate() as BaseMaterial3D
+		tinted.albedo_texture = null  # the kit's fish is a brown trout: plain colour per kind instead
+		tinted.albedo_color = colour
+		tinted.metallic = 0.3
+		tinted.roughness = 0.35
+		if id == "glowfin":
+			tinted.emission_enabled = true
+			tinted.emission = colour
+			tinted.emission_energy_multiplier = 1.5
+		mesh.material_override = tinted
+	return fish
+
+
 ## A small model for the item: shown in your hand, on stall shelves, and for
 ## dropped stacks. Placeables use their real look, scaled down.
 static func model(id: String) -> Node3D:
@@ -116,6 +144,10 @@ static func model(id: String) -> Node3D:
 		"sardine", "bream", "mackerel", "snapper", "glowfin":
 			var colour: Color = {"sardine": Color(0.62, 0.7, 0.78), "bream": Color(0.88, 0.7, 0.28), "mackerel": Color(0.24, 0.5, 0.69),
 				"snapper": Color(0.89, 0.34, 0.3), "glowfin": Color(0.25, 0.84, 0.84)}[id]
+			var kenney := _kenney_fish(id, colour)
+			if kenney:
+				root.add_child(kenney)
+				return root
 			var mat := Build.material(colour, 0.35, 0.3)
 			if id == "glowfin":
 				mat = Build.glow_material(colour, 1.5)
