@@ -1,9 +1,8 @@
 class_name Nature
 extends Node3D
-## Trees, rocks, bushes and ferns scattered over the island. Trees are
-## Kenney Nature Kit models (CC0), three of each kind; if those files are
-## missing, low-poly trees are built here instead. Rocks, shrubs and ferns
-## are Poly Haven models. Everything is drawn with MultiMeshes in 60 m
+## Trees, rocks, bushes and ferns scattered over the island: Kenney Nature
+## Kit models (CC0), three of each kind. If those files are missing, trees
+## are built here instead and rocks, shrubs and ferns are Poly Haven models. Everything is drawn with MultiMeshes in 60 m
 ## chunks, so the island costs a few draw calls per chunk, and far chunks are
 ## skipped entirely. Graphics modes thin the instances out and pull the draw
 ## distance in (set_quality).
@@ -18,12 +17,20 @@ const RECOLOUR := {
 	"leafsDark": Color(0.17, 0.38, 0.19),
 	"woodBark": Color(0.45, 0.31, 0.2),
 	"woodBarkDark": Color(0.33, 0.23, 0.15),
+	"stone": Color(0.42, 0.42, 0.4),
+	"grass": Color(0.3, 0.5, 0.19),
 }
-## Kenney trees per kind, and how tall they're drawn (metres, before the
-## per-tree size). Toy-sized in the files, so they're scaled up to this.
-const TREES := {
-	"broadleaf": [["tree_oak", 5.2], ["tree_default", 5.6], ["tree_detailed", 5.0]],
-	"pine": [["tree_pineTallA", 6.2], ["tree_pineTallB", 7.0], ["tree_pineRoundA", 5.4]],
+## Kenney models per kind: [file, size, fit]. They're toy-sized in the files,
+## so each is baked to `size` metres, measured along `fit`: "y" tall, "z" long
+## or "w" across (wider of x and z), before the per-instance size. Rocks,
+## shrubs and ferns use the sizes of the Poly Haven models they replace, so
+## the per-instance sizes below mean the same thing for either.
+const MODELS := {
+	"broadleaf": [["tree_oak", 5.2, "y"], ["tree_default", 5.6, "y"], ["tree_detailed", 5.0, "y"]],
+	"pine": [["tree_pineTallA", 6.2, "y"], ["tree_pineTallB", 7.0, "y"], ["tree_pineRoundA", 5.4, "y"]],
+	"rock": [["stone_largeA", 0.32, "z"], ["stone_largeB", 0.32, "z"], ["stone_largeC", 0.32, "z"]],
+	"shrub": [["plant_bush", 0.4, "y"], ["plant_bushLarge", 0.4, "y"], ["plant_bushDetailed", 0.4, "y"]],
+	"fern": [["grass_large", 0.95, "w"], ["grass_leafsLarge", 0.95, "w"], ["plant_bushSmall", 0.95, "w"]],
 }
 
 var _chunks := {}  # Vector2i -> Node3D
@@ -37,11 +44,11 @@ func build(island: Island) -> void:
 	_island = island
 	# kind -> its meshes (variants); each variant gets its own MultiMeshes.
 	var kinds := {
-		"broadleaf": _tree_meshes("broadleaf", _broadleaf_mesh),
-		"pine": _tree_meshes("pine", _pine_mesh),
-		"rock": [_model_mesh("rock_07")],
-		"shrub": [_model_mesh("shrub_03")],
-		"fern": [_model_mesh("fern_02")],
+		"broadleaf": _kenney_meshes("broadleaf", _broadleaf_mesh),
+		"pine": _kenney_meshes("pine", _pine_mesh),
+		"rock": _kenney_meshes("rock", _model_mesh.bind("rock_07")),
+		"shrub": _kenney_meshes("shrub", _model_mesh.bind("shrub_03")),
+		"fern": _kenney_meshes("fern", _model_mesh.bind("fern_02")),
 	}
 	var spots := {}  # kind -> [variant -> {chunk: [Transform3D]}]
 	for kind in kinds:
@@ -88,7 +95,7 @@ func build(island: Island) -> void:
 				size = rng.randf_range(0.9, 1.4)
 			if kind.is_empty():
 				continue
-			var sink := 0.25 * size if kind == "rock" else 0.05
+			var sink := 0.02 * size if kind == "rock" else 0.05  # rocks settle in a little
 			var xform := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), Vector3(px, y - sink, pz))
 			var key := Vector2i(floori(px / CHUNK), floori(pz / CHUNK))
 			var variant := pick.randi_range(0, kinds[kind].size() - 1) if kinds[kind].size() > 1 else 0
@@ -120,9 +127,12 @@ func _add_multimeshes(kind: String, variant: int, mesh: Mesh, bucket: Dictionary
 			if kind in ["broadleaf", "pine"]:
 				var t: Transform3D = list[k]
 				collision.add_child(Build.cylinder_shape(0.25 * t.basis.get_scale().x, 3.0, t.origin + Vector3(0, 1.5, 0)))
-			elif kind == "rock":
+			elif kind == "rock":  # a box round the rock, turned with it
 				var t: Transform3D = list[k]
-				collision.add_child(Build.box_shape(Vector3(1.2, 1.0, 2.2) * t.basis.get_scale().x / 8.0, t.origin + Vector3(0, 0.5 * t.basis.get_scale().x / 8.0, 0)))
+				var box := mesh.get_aabb()
+				var shape := Build.box_shape(box.size * t.basis.get_scale() * Vector3(0.85, 1.0, 0.85))
+				shape.transform = Transform3D(t.basis.orthonormalized(), t.origin + t.basis * box.get_center())
+				collision.add_child(shape)
 		var node := MultiMeshInstance3D.new()
 		node.name = "%s_%d_%d_%d" % [kind, key.x, key.y, variant]
 		node.multimesh = multimesh
@@ -187,16 +197,16 @@ static func _matte(source: Material) -> Material:
 	return copy
 
 
-## The Kenney trees for a kind, scaled to their heights. Any that's missing is
-## left out; if none load, the built-in tree (fallback) is used.
-static func _tree_meshes(kind: String, fallback: Callable) -> Array:
+## The Kenney models for a kind, scaled (MODELS). Any that's missing is left
+## out; if none load, fallback's mesh (built-in tree or Poly Haven model) is used.
+static func _kenney_meshes(kind: String, fallback: Callable) -> Array:
 	var meshes := []
-	for spec: Array in TREES[kind]:
+	for spec: Array in MODELS[kind]:
 		var path := TREE_DIR + "%s.glb" % spec[0]
 		if not ResourceLoader.exists(path):
 			push_warning("Nature: %s is missing." % path)
 			continue
-		var mesh := _scaled_model_mesh(path, spec[1])
+		var mesh := _scaled_model_mesh(path, spec[1], spec[2])
 		if mesh:
 			meshes.append(mesh)
 	if meshes.is_empty():
@@ -204,9 +214,9 @@ static func _tree_meshes(kind: String, fallback: Callable) -> Array:
 	return meshes
 
 
-## The model's mesh, baked at a scale that makes it `height` metres tall,
-## standing on y = 0. Keeps the model's own materials.
-static func _scaled_model_mesh(path: String, height: float) -> Mesh:
+## The model's mesh, baked at a scale that makes it `length` metres along
+## `fit` (see MODELS), standing on y = 0. Keeps the model's own materials.
+static func _scaled_model_mesh(path: String, length: float, fit: String) -> Mesh:
 	var scene := load(path) as PackedScene
 	var root := scene.instantiate() if scene else null
 	if root == null:
@@ -218,13 +228,24 @@ static func _scaled_model_mesh(path: String, height: float) -> Mesh:
 		return null
 	var source := found[0] as MeshInstance3D
 	var box := source.get_aabb()
-	var size := height / box.size.y
+	var span: float = {"y": box.size.y, "z": box.size.z}.get(fit, maxf(box.size.x, box.size.z))
+	var size := length / span
 	var xform := Transform3D(Basis().scaled(Vector3.ONE * size), Vector3(0, -box.position.y * size, 0))
+	# A few faces carry Kenney's plain white "_defaultMat": they get the main colour.
+	var main: Material = null
+	for i in source.mesh.get_surface_count():
+		var candidate := source.mesh.surface_get_material(i)
+		if candidate and candidate.resource_name != "_defaultMat":
+			main = candidate
+			break
 	var mesh := ArrayMesh.new()
 	for i in source.mesh.get_surface_count():
 		var tool := SurfaceTool.new()
 		tool.append_from(source.mesh, i, xform)
-		tool.set_material(_matte(source.mesh.surface_get_material(i)))
+		var mat := source.mesh.surface_get_material(i)
+		if main and (mat == null or mat.resource_name == "_defaultMat"):
+			mat = main
+		tool.set_material(_matte(mat))
 		tool.commit(mesh)
 	root.free()
 	return mesh

@@ -41,10 +41,10 @@ Procedural meshes built in code — candidates to swap for Kenney models:
 Staying procedural: `scripts/build.gd` (geometry helpers), `scripts/props/led_strip.gd` (a glowing bar).
 
 Done: `scripts/vehicles/car.gd` uses Kenney Car Kit `sedan-sports.glb` (scale 1.3, so the roof rack stays below the 1.6 m eye height), with the box-built car as the fallback.
-Done: `scripts/world/nature.gd` trees are Kenney Nature Kit (3 broadleaf + 3 pine variants, own RNG so the layout is unchanged), made matte (they import as metallic = 1) and recoloured via `RECOLOUR`. Rocks, shrubs and ferns are still Poly Haven. Built-in trees are the fallback.
+Done: `scripts/world/nature.gd` trees, rocks, shrubs and ferns are Kenney Nature Kit (3 variants each, listed in `MODELS`; own RNG so the layout is unchanged), made matte (they import as metallic = 1) and recoloured via `RECOLOUR`. Fallbacks: built-in trees and the Poly Haven rock/shrub/fern. Rocks now sit on the ground with turned box collision (before, all 13 were buried out of sight).
 
 Scripts that already load imported models (Poly Haven CC0):
-`bedroom.gd`, `game_room.gd`, `nature.gd`, `house_exterior.gd`, `town.gd`, `garden_bench.gd`, `chair.gd`, `console.gd`, `jerrycan.gd`, `radio.gd`, `ceiling_fan.gd`, `garage_door.gd`, `furniture.gd`.
+`bedroom.gd`, `game_room.gd`, `nature.gd` (fallbacks only), `house_exterior.gd`, `town.gd`, `garden_bench.gd`, `chair.gd`, `console.gd`, `jerrycan.gd`, `radio.gd`, `ceiling_fan.gd`, `garage_door.gd`, `furniture.gd`.
 
 Kenney packs are unzipped by hand into `assets_incoming/` (gitignored). Suggested order: Mini Characters, Car Kit, City, Nature, Furniture, Survival. Copy only the models actually used into `assets/`, keep a fallback to the procedural mesh if a model is missing, and credit each pack in `CREDITS.md`.
 
