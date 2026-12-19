@@ -50,11 +50,22 @@ jobs:
       # anything that looks like a real credential ended up inside the .exe.
       - name: Check the build for secrets
         run: |
-          patterns='ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|sk-[A-Za-z0-9_-]{32,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|xox[abp]-[A-Za-z0-9-]{20,}|"(api_key|sgdb_api_key|session_token)"[[:space:]]*:[[:space:]]*"[A-Za-z0-9]{20,}"'
-          if grep -aoE "$patterns" build/GameRoomLauncher.exe | head -5; then
-            echo "::error::Something that looks like a credential is inside the build"
-            exit 1
+          exe=build/GameRoomLauncher.exe
+          # Tokens and API keys, one line each.
+          tokens='ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|sk-[A-Za-z0-9_-]{32,}|AKIA[0-9A-Z]{16}|xox[abp]-[A-Za-z0-9-]{20,}|"(api_key|sgdb_api_key|session_token)"[[:space:]]*:[[:space:]]*"[A-Za-z0-9]{20,}"'
+          # A private key: the header *with a key body after it*. The bare
+          # headers are in every Godot build (the engine's TLS code looks for them).
+          key='-----BEGIN [A-Z ]*PRIVATE KEY-----\r?\n[A-Za-z0-9+/=]{40,}'
+          found=0
+          if grep -qaE "$tokens" "$exe"; then
+            echo "::error::A token or API key is inside the build"
+            found=1
           fi
+          if grep -qaPz -- "$key" "$exe"; then
+            echo "::error::A private key is inside the build"
+            found=1
+          fi
+          if [ "$found" = 1 ]; then exit 1; fi
           echo "No credentials found in the build"
 
       - uses: actions/upload-artifact@v4
