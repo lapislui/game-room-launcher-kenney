@@ -3,17 +3,27 @@ extends RefCounted
 ## The road from the house to town, and the town: a square of shops round the
 ## road with lit windows and neon signs, pavements, street lamps, benches and
 ## bins. Lamps and windows light up at night.
+##
+## The buildings are Kenney City Kit (Commercial) models (CC0), all at one
+## scale so the floors line up; their painted windows glow at night. If a
+## model is missing, that building is a textured box with windows instead.
 
 const BUILDINGS := [
-	# name, centre (x, z), size (w, h, d), surface, sign colour, faces road (+1 = south side faces north)
-	["ARCADE", Vector2(100.0, 12.0), Vector3(12.0, 7.0, 10.0), "town_concrete", Color(0.8, 0.25, 1.0), 1.0],
-	["GAME SHOP", Vector2(115.0, 13.0), Vector3(10.0, 6.0, 8.0), "town_brick", Color(0.2, 0.85, 1.0), 1.0],
-	["CAFE", Vector2(129.0, 13.5), Vector3(10.0, 5.0, 7.0), "town_plaster", Color(1.0, 0.65, 0.25), 1.0],
-	["PIXEL MART", Vector2(143.0, 12.0), Vector3(10.0, 6.0, 10.0), "town_brick", Color(0.3, 1.0, 0.45), 1.0],
-	["APARTMENTS", Vector2(104.0, 41.0), Vector3(14.0, 12.0, 10.0), "town_concrete", Color(0.95, 0.95, 1.0), -1.0],
-	["WORKSHOP", Vector2(122.0, 40.0), Vector3(12.0, 6.0, 10.0), "town_plaster", Color(1.0, 0.35, 0.3), -1.0],
-	["DINER", Vector2(139.0, 40.0), Vector3(10.0, 5.0, 9.0), "town_brick", Color(1.0, 0.3, 0.55), -1.0],
+	# name, centre (x, z), size (w, h, d), surface, sign colour, faces road (+1 = south side faces north), Kenney model
+	# Sizes are the models' at MODEL_SCALE; shop fronts stay on the lines they always were.
+	["ARCADE", Vector2(100.0, 12.97), Vector3(13.12, 7.14, 8.06), "town_concrete", Color(0.8, 0.25, 1.0), 1.0, "building-e"],
+	["GAME SHOP", Vector2(115.0, 12.97), Vector3(7.07, 10.34, 8.06), "town_brick", Color(0.2, 0.85, 1.0), 1.0, "building-h"],
+	["CAFE", Vector2(129.0, 12.64), Vector3(7.07, 7.14, 8.72), "town_plaster", Color(1.0, 0.65, 0.25), 1.0, "building-c"],
+	["PIXEL MART", Vector2(143.0, 13.31), Vector3(7.76, 13.54, 7.38), "town_brick", Color(0.3, 1.0, 0.45), 1.0, "building-g"],
+	["APARTMENTS", Vector2(104.0, 41.36), Vector3(16.67, 13.54, 10.72), "town_concrete", Color(0.95, 0.95, 1.0), -1.0, "building-j"],
+	["WORKSHOP", Vector2(122.0, 38.77), Vector3(16.67, 11.76, 7.54), "town_plaster", Color(1.0, 0.35, 0.3), -1.0, "building-k"],
+	["DINER", Vector2(139.0, 39.26), Vector3(7.07, 10.34, 7.52), "town_brick", Color(1.0, 0.3, 0.55), -1.0, "building-a"],
 ]
+const MODEL_DIR := "res://assets/models/kenney_city_commercial/"
+const MODEL_SCALE := 8.0  # a Kenney floor is 0.4 units: 3.2 m floors
+## The kit's palette with only the window glass lit, warm: added on top of a
+## building at night, so exactly its painted windows glow.
+const NIGHT_WINDOWS := "res://assets/models/kenney_city_commercial/Textures/windows_night.png"
 const ROAD_Z := 26.0  # the road through town runs along here
 const LAMP_SPACING := 22.0
 ## The fuel station's forecourt, south of the road at the west end of town.
@@ -114,9 +124,16 @@ func _build_building(spec: Array) -> void:
 	building.position = Vector3(c.x, Island.FLAT, c.y)
 	building.rotation.y = 0.0 if facing > 0 else PI  # front (+z) faces the road
 	root.add_child(building)
+	building.add_child(Build.box_shape(size, Vector3(0, size.y / 2.0, 0)))
+	var color: Color = spec[4]
+	var model_path := MODEL_DIR + "%s.glb" % spec[6]
+	if ResourceLoader.exists(model_path):
+		_kenney_building(building, model_path)
+		_neon_sign(building, title, color, Vector3(0, 3.5, size.z / 2.0 + 0.08))
+		return
+	push_warning("Town: %s is missing, %s is a box." % [model_path, title])
 	var walls := Materials.surface(spec[3])
 	building.add_child(Build.box_mesh(size, walls, Vector3(0, size.y / 2.0, 0)))
-	building.add_child(Build.box_shape(size, Vector3(0, size.y / 2.0, 0)))
 	var trim := Materials.surface("siding_dark")
 	building.add_child(Build.box_mesh(Vector3(size.x + 0.3, 0.4, size.z + 0.3), trim, Vector3(0, size.y + 0.2, 0)))
 	building.add_child(Build.box_mesh(Vector3(size.x - 0.2, 0.02, size.z - 0.2), Materials.surface("roof"), Vector3(0, size.y + 0.41, 0)))
@@ -139,20 +156,49 @@ func _build_building(spec: Array) -> void:
 			building.add_child(Build.box_mesh(pane, glass, Vector3(x, y, front)))
 			if (w + f) % 3 != 1:  # not every flat has the lights on
 				_night_glow(building, Build.box_mesh(pane, lit, Vector3(x, y, front + 0.005)))
-	# Neon sign over the door.
+	_neon_sign(building, title, color, Vector3(0, minf(3.4, size.y - 0.8), front + 0.08))
+	# Awning.
+	building.add_child(Build.box_mesh(Vector3(size.x - 1.0, 0.08, 1.2), Build.material(color.darkened(0.4), 0.7), Vector3(0, 2.75, front + 0.6)))
+
+
+## The Kenney model, turned so its shop front (-z in the file) faces the
+## building's front (+z), and a copy that lights its windows at night.
+func _kenney_building(building: Node3D, path: String) -> void:
+	var scene := load(path) as PackedScene
+	var model := scene.instantiate() as Node3D
+	model.rotation.y = PI
+	model.scale = Vector3.ONE * MODEL_SCALE
+	building.add_child(model)
+	if not ResourceLoader.exists(NIGHT_WINDOWS):
+		return
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	glow.albedo_texture = load(NIGHT_WINDOWS)
+	glow.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	var lit := scene.instantiate() as Node3D
+	lit.name = "NightWindows"
+	lit.rotation.y = PI
+	lit.scale = Vector3.ONE * MODEL_SCALE
+	for mesh: MeshInstance3D in lit.find_children("*", "MeshInstance3D", true, false):
+		mesh.material_override = glow
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lit.visible = false
+	building.add_child(lit)
+	night_lights.append(lit)
+
+
+func _neon_sign(building: Node3D, title: String, color: Color, at: Vector3) -> void:
 	var shop_sign := Label3D.new()
 	shop_sign.text = title
 	shop_sign.font_size = 160
 	shop_sign.pixel_size = 0.006
 	shop_sign.outline_size = 18
-	var color: Color = spec[4]
 	shop_sign.modulate = Color(color.r * 1.3, color.g * 1.3, color.b * 1.3)
 	shop_sign.outline_modulate = Color(color.r, color.g, color.b, 0.45)
 	shop_sign.shaded = false
-	shop_sign.position = Vector3(0, minf(3.4, size.y - 0.8), front + 0.08)
+	shop_sign.position = at
 	building.add_child(shop_sign)
-	# Awning.
-	building.add_child(Build.box_mesh(Vector3(size.x - 1.0, 0.08, 1.2), Build.material(color.darkened(0.4), 0.7), Vector3(0, 2.75, front + 0.6)))
 
 
 func _night_glow(building: Node3D, mesh: MeshInstance3D) -> void:
