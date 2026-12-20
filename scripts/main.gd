@@ -109,6 +109,7 @@ var tv: StaticBody3D
 var console: StaticBody3D
 
 var _env: Environment
+var effects: Effects
 var _lights_on := {MAIN_LIGHTS: true, BEDROOM_LIGHTS: true}
 
 var _games_root: Node3D
@@ -169,6 +170,8 @@ func _ready() -> void:
 	_build_hud()
 	_build_dialogs()
 	_build_life()
+	effects = Effects.new(self)
+	add_child(effects)
 
 	library = GameLibrary.new(library_path)
 	if not library.load_games():
@@ -1230,6 +1233,8 @@ func apply_graphics() -> void:
 		day_night.sun.directional_shadow_max_distance = {"battery": 35.0, "balanced": 70.0, "high": 120.0}[mode]
 		day_night.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if battery else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 		RenderingServer.directional_shadow_atlas_set_size(1024 if battery else (2048 if mode == "balanced" else 4096), true)
+	if effects:
+		effects.set_quality(mode)
 	_apply_light_quality()
 	_update_power()
 
@@ -1747,6 +1752,8 @@ func _launch_case(case_body: Node) -> void:
 	if error.is_empty():
 		library.mark_played(case_body.exe_path)
 		show_toast("Starting %s..." % case_body.game_name)
+		if effects:
+			effects.burst(console.global_position + Vector3(0, 0.15, 0), case_body.case_color, 40)
 		goals.note("launch")
 		tv.now_playing(case_body.game_name, case_body.case_color, case_body.cover_texture)
 		_pending_launch = case_body.exe_path

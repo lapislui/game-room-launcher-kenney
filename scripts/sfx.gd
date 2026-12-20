@@ -22,6 +22,7 @@ static func play_at(node: Node3D, sound: String, volume_db := 0.0, pitch := 1.0)
 	player.pitch_scale = pitch * randf_range(0.94, 1.06)  # never quite the same twice
 	player.unit_size = 3.0
 	player.max_distance = 25.0
+	player.bus = Effects.world_bus()
 	node.add_child(player)
 	player.finished.connect(player.queue_free)
 	player.play()

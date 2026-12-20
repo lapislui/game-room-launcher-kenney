@@ -52,6 +52,13 @@ Size: about 95 GDScript files, about 18,600 lines. 10 Kenney model folders and 2
 - **Moving about:** crouch, crawl, slide, vault, climb, ladders, lean, swim and dive, paraglider, and sleep from 22:00.
 - **Life:** fishing (glowfin at night), 30 shells and gems with a bedroom shelf, morning post and mailbox deliveries, weather that matters, wildlife, six townspeople with routes, chat and reminders, a journal of goals and achievements, photo mode, and "tidy up" (H), where everything floats home.
 - **Planner and desktop:** to-dos and alarms on the real clock, heads-ups 10 minutes before, a townsperson who brings the reminder, a tray menu, notifications with Snooze and Dismiss, hide-to-tray, single instance.
+- **Feel and atmosphere** (`scripts/fx/effects.gd`, plus camera code in `player.gd` and `car.gd`):
+  - In every mode: the field of view widens when you sprint, slide or drive fast; hard landings and crashes shake the camera; there's road rumble in the cockpit; and there's a soft vignette that deepens underwater.
+  - Colour grading by time of day: warm at golden hour, cooler and deeper at night.
+  - Sound: effects and ambience run through a "World" bus with room echo indoors (bigger in the garage), muffling underwater (500 Hz) and in the cockpit. Music stays on its own bus.
+  - Sparkle bursts when you find a shell or gem and when a game goes into the console. The focused game case glows and breathes.
+  - Balanced and High only: volumetric fog outdoors (sunbeams, dawn and dusk haze, thicker in fog), kept out of the rooms by negative fog volumes, and dust motes in both rooms.
+  - Head bob off (Settings) turns all camera motion off too.
 - **Comfort:** three graphics modes (Battery saver is the default and caps at 30 fps). The game stops drawing while minimised or while a game runs. Controller support with Xbox, PlayStation and generic prompts. Full save and load.
 
 ## 5. Code map
@@ -78,6 +85,7 @@ scripts/player.gd           First-person controller and everything the player do
 scripts/character_body_look.gd, mini_character_look.gd   Bodies: yours (built) and townspeople (Kenney)
 scripts/game_*.gd, cover_art.gd, launcher_settings.gd    Library, launcher, monitor, scanner, covers, settings
 scripts/save_game.gd, planner.gd, goals.gd, dream_tidy.gd, photo_mode.gd, sfx.gd, audio/
+scripts/fx/effects.gd       World audio bus (reverb/muffle), vignette, grading, fog, dust, sparkles
 shaders/                    terrain, sea, dream haze
 tests/                      smoke_test.gd, cover_art_test.gd, synvy_test.gd, mock_sgdb.py, mock_synvy.py,
                             run_tests.sh, strict_warnings.cfg

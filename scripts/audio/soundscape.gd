@@ -48,6 +48,7 @@ func _ready() -> void:
 		stream.loop = true
 		player.stream = stream
 		player.volume_db = -80.0
+		player.bus = Effects.world_bus()
 		add_child(player)
 		_ambient[sound] = player
 		_levels[sound] = 0.0
