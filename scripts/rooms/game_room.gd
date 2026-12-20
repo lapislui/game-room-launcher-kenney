@@ -18,6 +18,7 @@ const SPAWN := Vector3(0.0, 0.05, 3.0)
 ## Front door in the south wall, out to the porch and the island.
 const FRONT_DOOR_X := -3.85
 const FRONT_DOOR_WIDTH := 1.0
+const DESK_WOOD := Color(0.13, 0.12, 0.14)  # the Kenney desk, near-black like the old top
 const LIGHTS := "main_lights"
 
 const TVScript := preload("res://scripts/props/tv.gd")
@@ -286,11 +287,25 @@ func _build_tv_wall() -> void:
 	Build.add_box(pad, Vector3(0.03, 0.008, 0.015), Vector3(0, 0.022, -0.02), Build.glow_material(ACCENT_2, 2.0), false)
 	add_child(pad)
 
+	# A toy racer (Kenney Toy Car Kit, CC0) between the console and the
+	# soundbar: pick it up, throw it. Left out if the model is missing.
+	var toy_look := Materials.kenney_model("res://assets/models/kenney_toy_car/vehicle-racer.glb", AABB(Vector3(-0.055, 0, -0.09), Vector3(0.11, 0.09, 0.18)), 0.0, true)
+	if toy_look:
+		var toy := Pickable.new()
+		toy.name = "ToyCar"
+		toy.display_name = "toy car"
+		toy.mass = 0.1
+		toy.position = Vector3(-0.22, top + 0.002, wall_z + 0.36)
+		toy.rotation.y = PI / 2.0 + 0.35  # nose towards the room, turned a little
+		toy.add_child(toy_look)
+		toy.add_child(Build.box_shape(Vector3(0.11, 0.09, 0.18), Vector3(0, 0.045, 0)))
+		add_child(toy)
+
 
 # ---------------------------------------------------------------- seating
 
 func _build_seating() -> void:
-	Furniture.rug(self, Vector3(0, 0, -1.9), Vector2(3.4, 2.6), Materials.surface("velvet", Color(0.5, 0.16, 0.72)), Color(0.05, 0.03, 0.08))
+	Furniture.rug(self, Vector3(0, 0, -1.9), Vector2(3.4, 2.6), Materials.surface("velvet", Color(0.5, 0.16, 0.72)), Color(0.05, 0.03, 0.08), Color(0.42, 0.14, 0.6))
 
 	var sofa: StaticBody3D = ChairScript.new()
 	sofa.name = "Sofa"
@@ -340,11 +355,21 @@ func _build_pc_corner() -> void:
 	desk.name = "PCDesk"
 	desk.position = Vector3(west + 0.4, 0, desk_z)
 	desk.rotation.y = PI / 2.0  # front (+Z) faces east, into the room
+	# Kenney's desk (its drawer at the front), stained near-black; boxes if missing.
+	var desk_look := Materials.kenney_furniture("desk", AABB(Vector3(-0.75, 0, -0.35), Vector3(1.5, 0.76, 0.7)))
 	var top_mat := Materials.surface("black_wood")
 	var legs := Materials.surface("metal")
-	Build.add_box(desk, Vector3(1.5, 0.04, 0.7), Vector3(0, 0.74, 0), top_mat)
-	for x in [-0.72, 0.72]:
-		Build.add_box(desk, Vector3(0.05, 0.72, 0.65), Vector3(x, 0.36, 0), legs)
+	if desk_look:
+		desk_look.name = "Desk"
+		Materials.kenney_colours(desk_look, {"wood": DESK_WOOD})
+		desk.add_child(desk_look)
+	var solid_parts := [[Vector3(1.5, 0.04, 0.7), Vector3(0, 0.74, 0), top_mat],
+		[Vector3(0.05, 0.72, 0.65), Vector3(-0.72, 0.36, 0), legs], [Vector3(0.05, 0.72, 0.65), Vector3(0.72, 0.36, 0), legs]]
+	for part: Array in solid_parts:
+		if desk_look:
+			desk.add_child(Build.box_shape(part[0], part[1]))
+		else:
+			Build.add_box(desk, part[0], part[1], part[2])
 	add_child(desk)
 	var desk_glow: MeshInstance3D = LedStripScript.new()
 	desk_glow.name = "DeskGlow"
@@ -359,8 +384,8 @@ func _build_pc_corner() -> void:
 	pc_monitor.position = Vector3(west + 0.25, 0.76, desk_z)
 	pc_monitor.rotation.y = PI / 2.0
 	add_child(pc_monitor)
-	add_child(_rotated_box(Vector3(0.44, 0.02, 0.14), Color(0.06, 0.06, 0.07), Vector3(west + 0.55, 0.77, desk_z), PI / 2.0))  # keyboard
-	add_child(_rotated_box(Vector3(0.06, 0.03, 0.1), Color(0.06, 0.06, 0.07), Vector3(west + 0.55, 0.775, desk_z + 0.35), PI / 2.0))  # mouse
+	add_child(_desk_gadget("computerKeyboard", Vector3(0.44, 0.02, 0.14), Vector3(west + 0.55, 0.77, desk_z)))
+	add_child(_desk_gadget("computerMouse", Vector3(0.06, 0.03, 0.1), Vector3(west + 0.55, 0.775, desk_z + 0.35)))
 
 	# PC tower under the desk with a glowing side panel.
 	var tower := StaticBody3D.new()
@@ -409,6 +434,19 @@ func _build_pc_corner() -> void:
 	desk_light.omni_range = 2.6
 	desk_light.add_to_group(LIGHTS)
 	add_child(desk_light)
+
+
+## Kenney's keyboard or mouse (CC0) at the box's size and spot, turned to face
+## the chair; a dark box if the model is missing.
+func _desk_gadget(piece: String, size: Vector3, pos: Vector3) -> Node3D:
+	var look := Materials.kenney_furniture(piece, AABB(Vector3(-size.x / 2.0, 0, -size.z / 2.0), Vector3(size.x, size.y, size.z)))
+	if look == null:
+		return _rotated_box(size, Color(0.06, 0.06, 0.07), pos, PI / 2.0)
+	look.name = piece.to_pascal_case()
+	Materials.kenney_colours(look, {"metalDark": Color(0.06, 0.06, 0.07), "metalMedium": Color(0.16, 0.16, 0.18)})
+	look.position = pos - Vector3(0, size.y / 2.0, 0)
+	look.rotation.y = PI / 2.0
+	return look
 
 
 func _rotated_box(size: Vector3, color: Color, pos: Vector3, yaw: float) -> MeshInstance3D:

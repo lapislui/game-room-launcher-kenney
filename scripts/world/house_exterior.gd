@@ -332,7 +332,11 @@ func _build_yard(root: Node3D) -> void:
 	synvy_bench.remove_from_group("bench")
 	synvy_bench.position = Vector3(GATE_X + 2.7, 0.0, GAME_Z1 + 0.45)
 	yard.add_child(synvy_bench)
-	var bin := Materials.model("metal_trash_can")
+	# Kenney's trashcan fitted to the bin's box (Poly Haven's model is wider
+	# than its collision, so it's the fallback rather than a KENNEY_SWAPS entry).
+	var bin := Materials.kenney_furniture("trashcan", AABB(Vector3(-0.3, 0, -0.275), Vector3(0.6, 0.98, 0.55)))
+	if bin == null:
+		bin = Materials.model("metal_trash_can")
 	var bin_body := Build.model_body("Bin", bin, Vector3(0.6, 0.98, 0.55))
 	bin_body.position = Vector3(GARAGE.position.x - 0.6, 0.07, GARAGE.end.y + 0.4)
 	yard.add_child(bin_body)

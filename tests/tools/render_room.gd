@@ -3,7 +3,9 @@ extends SceneTree
 ## display (Xvfb on Linux); headless can't render. From the project folder:
 ##   ROOM=bedroom OUT=/some/folder TAG=before xvfb-run -a -s "-screen 0 1280x720x24" \
 ##     godot --path . --rendering-driver opengl3 --resolution 1280x720 --script res://tests/tools/render_room.gd
-## ROOM: bedroom (default) or game_room. OPEN=1 opens the bedroom drawers first.
+## ROOM: bedroom (default), game_room, or items (ITEMS, comma-separated item
+## ids, lined up on the game room floor: placeables full size, other items'
+## hand models x3). OPEN=1 opens the bedroom drawers first.
 ## Writes OUT/TAG_<view>.png. Uses its own user:// files, never your save.
 
 const VIEWS := {
@@ -12,12 +14,18 @@ const VIEWS := {
 		"bed": [Vector3(0.2, 1.5, -1.6), Vector3(1.6, 0.4, 0.5)],
 		"stand": [Vector3(0.6, 1.2, -1.0), Vector3(2.2, 0.5, -0.7)],
 		"dresser": [Vector3(0.0, 1.4, 1.2), Vector3(0.4, 0.6, -2.3)],
+		"ceiling": [Vector3(-1.8, 1.2, 1.8), Vector3(0.0, 2.6, 0.0)],
+	},
+	"items": {
+		"row": [Vector3(0.0, 1.5, 2.0), Vector3(0.0, 0.3, -0.5)],
+		"high": [Vector3(0.0, 2.8, 1.8), Vector3(0.0, 0.0, -0.4)],
 	},
 	"game_room": {
 		"overview": [Vector3(3.5, 2.4, 3.5), Vector3(-1.0, 0.6, -1.5)],
 		"seating": [Vector3(0.0, 1.6, 1.5), Vector3(0.0, 0.5, -2.0)],
 		"pc_corner": [Vector3(-1.5, 1.5, 0.5), Vector3(-4.8, 0.8, -1.6)],
 		"back": [Vector3(-3.0, 2.0, -3.0), Vector3(3.0, 0.8, 3.0)],
+		"tv_stand": [Vector3(0.0, 1.2, -2.6), Vector3(0.0, 0.5, -4.4)],
 	},
 }
 
@@ -48,6 +56,17 @@ func _run() -> void:
 		quit(1)
 		return
 	var centre: Vector3 = main.bedroom.center if room == "bedroom" else (main.game_room as Node3D).global_position
+	if room == "items":
+		centre = (main.game_room as Node3D).global_position + Vector3(0, 0, 2.0)
+		var ids := OS.get_environment("ITEMS").split(",", false)
+		for i in ids.size():
+			var thing: Node3D = Placeable.create(ids[i])
+			if thing == null:
+				thing = ItemDB.model(ids[i])
+				thing.scale = Vector3.ONE * 3.0
+			main.add_child(thing)
+			thing.global_position = centre + Vector3((i - (ids.size() - 1) / 2.0) * 1.3, 0, 0)
+		await _frames(10)
 	if OS.get_environment("OPEN") != "":
 		for drawer: Node in main.bedroom.dresser_drawers + main.bedroom.nightstand_drawers:
 			drawer.call("use", null)

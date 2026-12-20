@@ -148,7 +148,10 @@ static func gradient_art(from: Color, to: Color) -> Texture2D:
 	return texture
 
 
-static func small_item(parent: Node3D, node_name: String, label: String, is_round: bool, size: Vector3, color: Color, xform: Transform3D) -> Pickable:
+## A small thing you can pick up. With model_path set it's drawn as that
+## Kenney model (CC0) fitted to `size`, keeping its proportions; the
+## collision is the box or cylinder either way.
+static func small_item(parent: Node3D, node_name: String, label: String, is_round: bool, size: Vector3, color: Color, xform: Transform3D, model_path := "") -> Pickable:
 	var item := Pickable.new()
 	item.name = node_name
 	item.display_name = label
@@ -156,11 +159,18 @@ static func small_item(parent: Node3D, node_name: String, label: String, is_roun
 	item.continuous_cd = true
 	item.transform = xform
 	var mat := Build.material(color, 0.5)
+	var look := Materials.kenney_model(model_path, AABB(-size / 2.0, size), 0.0, true) if model_path != "" else null
+	if look:
+		look.name = model_path.get_file().get_basename().to_pascal_case()
+		item.add_child(look)
 	if is_round:
-		item.add_child(Build.cylinder_mesh(size.x / 2.0, size.y, mat))
+		if look == null:
+			item.add_child(Build.cylinder_mesh(size.x / 2.0, size.y, mat))
 		item.add_child(Build.cylinder_shape(size.x / 2.0, size.y))
 	else:
-		Build.add_box(item, size, Vector3.ZERO, mat)
+		if look == null:
+			item.add_child(Build.box_mesh(size, mat))
+		item.add_child(Build.box_shape(size))
 	parent.add_child(item)
 	return item
 
@@ -171,12 +181,16 @@ static func lamp(parent: Node3D, pos: Vector3, light_group: String, floor_lamp :
 	lamp_root.name = "Lamp"
 	lamp_root.position = pos
 	var height := 1.5 if floor_lamp else 0.32
-	# The table lamp is Kenney's lampRoundTable, 45 cm tall, its shade glowing
-	# and casting no shadow (the light sits inside it). Floor lamp: built.
-	var look := null if floor_lamp else Materials.kenney_furniture("lampRoundTable", AABB(Vector3(-0.12, 0, -0.12), Vector3(0.24, 0.45, 0.24)), 0.0, true)
+	# Kenney's lampSquareFloor (1.65 m) or lampRoundTable (45 cm), the shade
+	# glowing and casting no shadow (the light sits inside it).
+	var look_height := 1.65 if floor_lamp else 0.45
+	var look_width := 0.3 if floor_lamp else 0.24
+	var look := Materials.kenney_furniture("lampSquareFloor" if floor_lamp else "lampRoundTable",
+			AABB(Vector3(-look_width / 2.0, 0, -look_width / 2.0), Vector3(look_width, look_height, look_width)), 0.0, true)
 	if look:
-		look.name = "LampRoundTable"
-		Materials.kenney_colours(look, {"lamp": KENNEY_LAMP_SHADE}, ["lamp"])
+		look.name = "LampSquareFloor" if floor_lamp else "LampRoundTable"
+		# The floor lamp's shade is a tall column: a dimmer glow, or it reads as a light tube.
+		Materials.kenney_colours(look, {"lamp": KENNEY_LAMP_SHADE}, ["lamp"], 0.25 if floor_lamp else 1.0)
 		Materials.no_shadows(look)
 		lamp_root.add_child(look)
 	else:
@@ -193,7 +207,7 @@ static func lamp(parent: Node3D, pos: Vector3, light_group: String, floor_lamp :
 	parent.add_child(lamp_root)
 
 
-## A lamp from cylinders: the floor lamp, and the table lamp's fallback.
+## A lamp from cylinders: the fallback if the Kenney lamp is missing.
 static func _build_lamp_look(lamp_root: Node3D, height: float, floor_lamp: bool) -> void:
 	var metal := Build.material(Color(0.15, 0.15, 0.16), 0.4, 0.6)
 	lamp_root.add_child(Build.cylinder_mesh(0.12 if floor_lamp else 0.07, 0.02, metal, Vector3(0, 0.01, 0)))
