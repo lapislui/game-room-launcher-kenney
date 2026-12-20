@@ -190,6 +190,9 @@ func collect(k: int) -> void:
 		return
 	taken[k] = true
 	_pieces[k].visible = false
+	var effects: Effects = main.get("effects")
+	if effects and _pieces[k].is_inside_tree():
+		effects.burst(_pieces[k].global_position, Color(0.55, 0.9, 1.0) if is_gem(k) else Color(1.0, 0.85, 0.6))
 	_refresh_display()
 	Sfx.play_at(main.player, "chime", -3.0, 1.5)
 	var what := "a glowing gem" if is_gem(k) else "a glowing seashell"

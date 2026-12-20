@@ -105,6 +105,12 @@ var head_bob := true  # head bob and the dip on landing (a setting)
 var _bob_phase := 0.0
 var _bob_amount := 0.0
 var _dip := 0.0
+## Camera feel (both follow the head bob setting, for motion comfort): the
+## view widens a little at a sprint or slide, and shakes on hard landings.
+const SPRINT_FOV_KICK := 6.0
+const SLIDE_FOV_KICK := 10.0
+var _fov_kick := 0.0
+var _shake := 0.0  # 0..1, fades out; the view shakes by its square
 var _was_on_floor := true
 var _fall_speed := 0.0
 ## Where footsteps land on the island's own ground (set by main).
@@ -897,6 +903,13 @@ func _landed(fall_speed: float) -> void:
 	_footstep_sound(clampf(-12.0 + fall_speed, -12.0, -2.0))
 	if fall_speed > 7.0:
 		Sfx.play_at(self, "thud", -6.0, 0.7)
+		add_shake(clampf((fall_speed - 6.0) * 0.08, 0.1, 0.6))
+
+
+## Shake the first-person view (0..1); bigger hits add more. Off with head bob.
+func add_shake(amount: float) -> void:
+	if head_bob:
+		_shake = clampf(_shake + amount, 0.0, 1.0)
 
 
 func _update_view(delta: float) -> void:
@@ -909,6 +922,10 @@ func _update_view(delta: float) -> void:
 	_bob_amount = move_toward(_bob_amount, target, delta * 0.15)
 	_dip = move_toward(_dip, 0.0, delta * (0.9 if _dip > 0.06 else 0.4))
 	camera.position = Vector3(sin(_bob_phase) * _bob_amount * 0.6, sin(_bob_phase * 2.0) * _bob_amount - _dip, 0)
+	_shake = move_toward(_shake, 0.0, delta * 1.8)
+	var jolt := _shake * _shake
+	var t := Time.get_ticks_msec() * 0.001
+	camera.rotation = Vector3(sin(t * 41.0) * 0.025, sin(t * 37.0 + 1.3) * 0.02, sin(t * 29.0 + 2.1) * 0.015) * jolt
 	# Lean: slide the head sideways (stopping short of walls) and tilt it.
 	if not gliding:
 		var side := 0.0
@@ -959,7 +976,14 @@ func _update_zoom(delta: float) -> void:
 	elif not input_locked and Input.is_action_pressed("zoom"):
 		target = 2.0
 	zoom = move_toward(zoom, target, delta * 14.0)
-	camera.fov = base_fov / zoom
+	var kick := 0.0
+	if head_bob and driving == null and is_on_floor():
+		if sliding:
+			kick = SLIDE_FOV_KICK
+		elif not crouching and Vector2(velocity.x, velocity.z).length() > WALK_SPEED + 0.5:
+			kick = SPRINT_FOV_KICK
+	_fov_kick = lerpf(_fov_kick, kick, clampf(delta * 5.0, 0.0, 1.0))
+	camera.fov = (base_fov + _fov_kick) / zoom
 
 
 func _animate_body(delta: float) -> void:

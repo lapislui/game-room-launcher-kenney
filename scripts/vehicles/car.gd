@@ -56,6 +56,8 @@ var throttle_input := 0.0
 
 var cockpit_camera: Camera3D
 var follow_camera: Camera3D
+var _speed_fov := 0.0  # extra field of view from speed
+var _jolt := 0.0  # 0..1 after a crash, fading
 var _cockpit_yaw := 0.0
 var _cockpit_pitch := 0.0
 var _headlights: Array[SpotLight3D] = []
@@ -172,6 +174,7 @@ func _process(delta: float) -> void:
 			_cockpit_yaw = clampf(_cockpit_yaw - look.x * turn, -1.8, 1.8)
 			_cockpit_pitch = clampf(_cockpit_pitch - look.y * turn, -1.0, 0.7)
 			cockpit_camera.rotation = Vector3(_cockpit_pitch, PI + _cockpit_yaw, 0)
+	_camera_feel(delta)
 	if chase_camera:
 		var behind := global_transform * Vector3(0, 2.1, -6.2)
 		follow_camera.global_position = follow_camera.global_position.lerp(behind, clampf(delta * 6.0, 0.0, 1.0))
@@ -199,6 +202,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		toggle_radio()
 
 
+## Speed you can feel: the view widens with speed, the cockpit hums with a
+## faint road rumble, and a crash knocks it. Follows the head bob setting.
+func _camera_feel(delta: float) -> void:
+	var calm := not bool(driver.get("head_bob"))
+	var share := 0.0 if calm else clampf(linear_velocity.length() / TOP_SPEED, 0.0, 1.0)
+	_speed_fov = lerpf(_speed_fov, share * 14.0, clampf(delta * 3.0, 0.0, 1.0))
+	cockpit_camera.fov = 78.0 + _speed_fov
+	follow_camera.fov = 70.0 + _speed_fov * 0.8
+	_jolt = move_toward(_jolt, 0.0, delta * 2.0)
+	if calm:
+		_jolt = 0.0
+	var t := Time.get_ticks_msec() * 0.001
+	var rumble := share * share * 0.004 + _jolt * _jolt * 0.03
+	if not chase_camera:
+		cockpit_camera.rotation = Vector3(_cockpit_pitch + sin(t * 53.0) * rumble, PI + _cockpit_yaw + sin(t * 47.0 + 1.1) * rumble * 0.6, sin(t * 31.0) * rumble * 0.5)
+
+
 ## A sudden stop at speed (hitting a wall or a tree) dents the car.
 func _check_crash() -> void:
 	var lost := (_last_velocity - linear_velocity).length()
@@ -210,6 +230,7 @@ func _check_crash() -> void:
 func damage(amount: float) -> void:
 	condition = clampf(condition - amount, 0.0, 1.0)
 	Sfx.play_at(self, "thud", 0.0, 0.6)
+	_jolt = clampf(_jolt + 0.3 + amount * 2.0, 0.0, 1.0)  # the view knocks with the hit
 
 
 func accepts_tool(tool_id: String) -> bool:
@@ -757,6 +778,7 @@ func _build_sound() -> void:
 	_engine = AudioStreamPlayer3D.new()
 	_engine.stream = Sfx.stream("engine")
 	_engine.unit_size = 6.0
+	_engine.bus = Effects.world_bus()
 	add_child(_engine)
 	_radio = AudioStreamPlayer3D.new()
 	_radio.stream = preload("res://scripts/props/radio.gd").make_tune()

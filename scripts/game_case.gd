@@ -22,6 +22,7 @@ var cover_texture: Texture2D = null
 var case_size := SIZE
 
 var _material: StandardMaterial3D
+var _pulse: Tween
 var _title: Label3D
 var _cover: MeshInstance3D
 
@@ -122,8 +123,17 @@ func set_cover(texture: Texture2D) -> void:
 
 
 func set_focused(focused: bool) -> void:
-	if _material:
-		_material.emission_enabled = focused
+	if _material == null:
+		return
+	_material.emission_enabled = focused
+	if _pulse:
+		_pulse.kill()
+		_pulse = null
+	_material.emission_energy_multiplier = 0.6
+	if focused:  # a slow glow, breathing, so the case you're looking at stands out
+		_pulse = create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+		_pulse.tween_property(_material, "emission_energy_multiplier", 1.5, 0.7)
+		_pulse.tween_property(_material, "emission_energy_multiplier", 0.6, 0.7)
 
 
 func get_prompt() -> String:
