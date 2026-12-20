@@ -38,21 +38,8 @@ Do not create release tags (e.g. v1.0.0) unless Keval explicitly asks.
 
 ## Models
 
-Procedural meshes built in code — candidates to swap for Kenney models:
-`scripts/world/collectibles.gd` (shells, gems), `scripts/world/wildlife.gd` (birds, rabbits, butterflies): no kit covers them yet. `scripts/world/world.gd` is terrain, sea and boundary (no models needed); `scripts/items/fishing.gd` only builds the float and line.
-Staying procedural: `scripts/build.gd` (geometry helpers), `scripts/props/led_strip.gd` (a glowing bar).
-
-Done: `scripts/vehicles/car.gd` uses Kenney Car Kit `sedan-sports.glb` (scale 1.3, so the roof rack stays below the 1.6 m eye height), with the box-built car as the fallback.
-Done: `scripts/world/nature.gd` trees, rocks, shrubs and ferns are Kenney Nature Kit (3 variants each, listed in `MODELS`; own RNG so the layout is unchanged), made matte (they import as metallic = 1) and recoloured via `RECOLOUR`. Fallbacks: built-in trees and the Poly Haven rock/shrub/fern. Rocks now sit on the ground with turned box collision (before, all 13 were buried out of sight).
-Done: `scripts/world/town.gd` buildings are Kenney City Kit Commercial (model per entry in `BUILDINGS`, `MODEL_SCALE` 8, fronts turned from -z to face the road; sizes in `BUILDINGS` are the scaled models', used by the map too). Night windows: an additive copy of each model textured with `Textures/windows_night.png`. Neon signs kept. Fallback: the textured box building. Street lamps (Roads `light-curved`, arm turned over the road), benches and bins (Furniture Kit), dumpster and barrels at the fuel station are Kenney too, each with the old one as fallback. Kept as built: the road ribbon (Kenney road tiles are grid-only), the fuel station canopy, pumps and kiosk (no kit has a fitting one).
-Done: caught fish (`ItemDB.model`, `_kenney_fish`) are Survival Kit `fish` / `fish-large` with a plain colour per kind (the kit's texture is a brown trout); glowfin glows. Fallback: sphere-and-fin fish.
-Done: townspeople are Kenney Mini Characters (`scripts/mini_character_look.gd`, a CharacterLook subclass playing the kit's clips; who is which model: `TownPeople.MODELS`). The kit has no wave/knock (interact-right stands in) and its sit is on the floor (lifted `SIT_LIFT`). Your own body stays CharacterLook (needs swim, climb, glide, crawl). Fallback: the box-built CharacterLook in each person's colours.
-In progress: house furniture. `Materials.model(name)` swaps Poly Haven models for Kenney Furniture Kit pieces listed in `Materials.KENNEY_SWAPS`, stretched to the Poly Haven model's exact box (so seats, collision and tops stay put; Poly Haven is the fallback). Done for the game room: sofa, coffee table (tinted dark), plants, cardboard box (the plants also change in the bedroom and wherever `Furniture.plant` is used). Kept Poly Haven (no good Kenney match): pendant lamp, throw pillows, dartboard, wall clock, desk lamp, rubber duck. Next: bedroom.
-
-Scripts that already load imported models (Poly Haven CC0):
-`bedroom.gd`, `game_room.gd`, `nature.gd` (fallbacks only), `house_exterior.gd`, `town.gd` (fallbacks only), `garden_bench.gd`, `chair.gd`, `console.gd`, `jerrycan.gd`, `radio.gd`, `ceiling_fan.gd`, `garage_door.gd`, `furniture.gd`.
-
-Kenney packs are unzipped by hand into `assets_incoming/` (gitignored). Unpacked so far: Car Kit, City Kit Commercial / Industrial / Roads / Suburban, Furniture Kit, Mini Characters, Nature Kit, Survival Kit. Industrial and Suburban are not used yet. Kenney Furniture pieces go in `assets/models/kenney_furniture/`. Copy only the models actually used into `assets/`, keep a fallback to the procedural mesh if a model is missing, and credit each pack in `CREDITS.md`.
+Swapping procedural / Poly Haven models for Kenney kits (CC0). Status, what's done and what's next: `docs/kenney-progress.md`. How to do a swap (tools, fallback, render check): the `kenney-swap` skill in `.claude/skills/`. Tools: `tests/tools/model_size.gd` (model boxes), `tests/tools/render_room.gd` (room screenshots under Xvfb).
+Rules: copy only used models into `assets/`, keep the old build as the fallback, credit each kit in `CREDITS.md`.
 
 ## Security and licensing rules
 
@@ -63,7 +50,6 @@ Kenney packs are unzipped by hand into `assets_incoming/` (gitignored). Unpacked
 
 ## Open items
 
-- House furniture: bedroom next (add entries to `Materials.KENNEY_SWAPS`), then the rest of the house.
-- Collectibles and wildlife are still procedural — no Kenney kit covers them yet.
+- Kenney swaps: next items in `docs/kenney-progress.md`.
 - Keval to test on his laptop: Synvy sign-in, task assign, tray notifications.
 - v1.0.0 tag — only on explicit approval.

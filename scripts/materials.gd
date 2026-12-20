@@ -122,29 +122,62 @@ static func _kenney_swap(model_name: String) -> Node3D:
 	if not KENNEY_SWAPS.has(model_name):
 		return null
 	var spec: Array = KENNEY_SWAPS[model_name]
-	var path := KENNEY_FURNITURE % spec[0]
-	if not ResourceLoader.exists(path):
-		push_warning("Materials: %s is missing, using Poly Haven's %s." % [path, model_name])
+	if not ResourceLoader.exists(KENNEY_FURNITURE % spec[0]):
+		push_warning("Materials: %s is missing, using Poly Haven's %s." % [KENNEY_FURNITURE % spec[0], model_name])
 		return null
 	if not _poly_haven_bounds.has(model_name):
 		var original := poly_haven_model(model_name)
 		_poly_haven_bounds[model_name] = mesh_bounds(original)
 		original.free()
-	var target: AABB = _poly_haven_bounds[model_name]
-	# holder (scaled by the caller) > fit (stretch, move) > turned (yaw) > piece
+	return kenney_furniture(spec[0], _poly_haven_bounds[model_name], spec[1])
+
+
+## A Kenney Furniture Kit piece (CC0) turned by yaw, then stretched to fill
+## `box` exactly (in the returned node's space). With keep_proportions it is
+## scaled evenly to box's height instead, centred on the box's footprint.
+## Null (with a warning) if the file is missing, so callers keep their own
+## build as the fallback.
+static func kenney_furniture(piece_name: String, box: AABB, yaw := 0.0, keep_proportions := false) -> Node3D:
+	var path := KENNEY_FURNITURE % piece_name
+	if not ResourceLoader.exists(path):
+		push_warning("Materials: %s is missing, using the built-in look." % path)
+		return null
+	# holder (placed by the caller) > fit (stretch, move) > turned (yaw) > piece
 	var piece := (load(path) as PackedScene).instantiate() as Node3D
 	var turned := Node3D.new()
-	turned.rotation.y = spec[1]
+	turned.rotation.y = yaw
 	turned.add_child(piece)
-	var own: AABB = Transform3D(Basis(Vector3.UP, spec[1])) * mesh_bounds(piece)
-	var stretch := target.size / own.size
+	var own: AABB = Transform3D(Basis(Vector3.UP, yaw)) * mesh_bounds(piece)
+	var stretch := box.size / own.size
+	var offset := box.position
+	if keep_proportions:
+		stretch = Vector3.ONE * (box.size.y / own.size.y)
+		offset += Vector3(box.size.x - own.size.x * stretch.x, 0, box.size.z - own.size.z * stretch.z) / 2.0
 	var fit := Node3D.new()
 	fit.scale = stretch
-	fit.position = target.position - own.position * stretch
+	fit.position = offset - own.position * stretch
 	fit.add_child(turned)
 	var holder := Node3D.new()
 	holder.add_child(fit)
 	return holder
+
+
+## Recolours a Kenney piece by material name (the kits name them: "wood",
+## "carpet", "metal", ...). Names in `glowing` also emit their colour.
+static func kenney_colours(node: Node, colours: Dictionary, glowing: Array[String] = []) -> void:
+	if node is MeshInstance3D:
+		var mesh_node := node as MeshInstance3D
+		for i in mesh_node.mesh.get_surface_count():
+			var source := mesh_node.get_active_material(i) as BaseMaterial3D
+			if source and colours.has(source.resource_name):
+				var copy := source.duplicate() as BaseMaterial3D
+				copy.albedo_color = colours[source.resource_name]
+				if source.resource_name in glowing:
+					copy.emission_enabled = true
+					copy.emission = copy.albedo_color
+				mesh_node.set_surface_override_material(i, copy)
+	for child in node.get_children():
+		kenney_colours(child, colours, glowing)
 
 
 ## Every mesh under root, as one box in root's space.

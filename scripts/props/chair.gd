@@ -80,7 +80,22 @@ func _build_beanbag(accent: Color) -> void:
 
 
 func _build_bed(accent: Color) -> void:
-	# Long side faces +Z, headboard at -X.
+	# Long side faces +Z, headboard at -X. Kenney's bedDouble has its
+	# headboard at -Z, so it's turned a quarter. Its blanket top lands at
+	# 0.55 m, where the seated eye height expects the mattress.
+	var look := Materials.kenney_furniture("bedDouble", AABB(Vector3(-1.04, 0, -0.725), Vector3(2.08, 0.8, 1.45)), PI / 2.0)
+	if look == null:
+		_build_box_bed(accent)
+		return
+	look.name = "BedDouble"
+	Materials.kenney_colours(look, {"wood": Furniture.KENNEY_WOOD, "carpet": accent.darkened(0.45), "carpetWhite": Color(0.92, 0.92, 0.9)})
+	add_child(look)
+	add_child(Build.box_shape(Vector3(2.08, 0.55, 1.45), Vector3(0, 0.275, 0)))
+	add_child(Build.box_shape(Vector3(0.1, 0.8, 1.45), Vector3(-0.99, 0.4, 0)))  # headboard
+
+
+## The bed built from boxes: the fallback if Kenney's bedDouble is missing.
+func _build_box_bed(accent: Color) -> void:
 	var wood := Materials.surface("furniture_wood")
 	var sheet := Materials.surface("linen")
 	var blanket := Materials.surface("blanket", accent)

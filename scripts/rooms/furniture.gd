@@ -5,6 +5,12 @@ extends RefCounted
 
 const DrawerScript := preload("res://scripts/props/drawer.gd")
 
+## Colours for the bedroom's Kenney Furniture Kit pieces (the kit's own
+## wood is a pale orange).
+const KENNEY_WOOD := Color(0.62, 0.38, 0.24)
+const KENNEY_DRAWER_FRONT := Color(0.48, 0.28, 0.17)
+const KENNEY_LAMP_SHADE := Color(1.0, 0.86, 0.62)
+
 
 ## A cabinet with working drawers (a dresser, or a nightstand with one drawer).
 ## Front faces +Z of `xform`. Returns the drawers, top one first.
@@ -17,19 +23,41 @@ static func drawer_unit(parent: Node3D, node_name: String, xform: Transform3D, d
 	var height := 0.17 + 0.25 * drawer_count
 	var frame := StaticBody3D.new()
 	frame.name = "Frame"
+	# Kenney's bedside cabinet as the shell, its own drawer and door hidden:
+	# our working drawers fill its front. Stretched to the built frame's box
+	# so the top (drawer_unit_top) stays where things are put on it.
+	var shell := Materials.kenney_furniture("cabinetBedDrawer", AABB(Vector3(-0.38, 0, -0.25), Vector3(0.76, height + 0.03, 0.5)))
+	var flat := shell != null
 	var mat := Materials.surface("furniture_wood")
-	Build.add_box(frame, Vector3(0.03, height, 0.5), Vector3(-0.365, height / 2.0, 0), mat)
-	Build.add_box(frame, Vector3(0.03, height, 0.5), Vector3(0.365, height / 2.0, 0), mat)
-	Build.add_box(frame, Vector3(0.76, 0.03, 0.5), Vector3(0, height + 0.015, 0), mat)
-	Build.add_box(frame, Vector3(0.76, 0.04, 0.5), Vector3(0, 0.02, 0), mat)
-	Build.add_box(frame, Vector3(0.76, height, 0.02), Vector3(0, height / 2.0, -0.24), mat)
+	var sides := [
+		[Vector3(0.03, height, 0.5), Vector3(-0.365, height / 2.0, 0)],
+		[Vector3(0.03, height, 0.5), Vector3(0.365, height / 2.0, 0)],
+		[Vector3(0.76, 0.03, 0.5), Vector3(0, height + 0.015, 0)],
+		[Vector3(0.76, 0.04, 0.5), Vector3(0, 0.02, 0)],
+		[Vector3(0.76, height, 0.02), Vector3(0, height / 2.0, -0.24)],
+	]
+	for side: Array in sides:
+		if flat:
+			frame.add_child(Build.box_shape(side[0], side[1]))
+		else:
+			Build.add_box(frame, side[0], side[1], mat)
+	if flat:
+		shell.name = "CabinetBedDrawer"
+		for part_name in ["door", "drawer"]:
+			for part: Node3D in shell.find_children(part_name, "Node3D", true, false):
+				part.visible = false
+		Materials.kenney_colours(shell, {"wood": KENNEY_WOOD})
+		frame.add_child(shell)
 	unit.add_child(frame)
 
 	var drawers: Array[AnimatableBody3D] = []
 	for i in drawer_count:
 		var drawer: AnimatableBody3D = DrawerScript.new()
 		drawer.name = "Drawer%d" % i
-		drawer.setup(Color(1.15, 1.08, 1.0))
+		if flat:
+			drawer.setup(KENNEY_DRAWER_FRONT, true)
+		else:
+			drawer.setup(Color(1.15, 1.08, 1.0))
 		drawer.position = Vector3(0, height - 0.15 - 0.25 * i, 0.02)
 		unit.add_child(drawer)
 		drawers.append(drawer)
@@ -58,10 +86,20 @@ static func plant(parent: Node3D, pos: Vector3, model_name := "potted_plant_01",
 	parent.add_child(plant_root)
 
 
-static func rug(parent: Node3D, center: Vector3, size: Vector2, mat: Material, border: Color) -> void:
+## A rug. With kenney_colour set it's Kenney's rugRectangle in that colour
+## (border in `border`); otherwise a box textured with `mat`.
+static func rug(parent: Node3D, center: Vector3, size: Vector2, mat: Material, border: Color, kenney_colour := Color(0, 0, 0, 0)) -> void:
 	var rug_root := Node3D.new()
 	rug_root.name = "Rug"
 	rug_root.position = center
+	if kenney_colour.a > 0.0:
+		var look := Materials.kenney_furniture("rugRectangle", AABB(Vector3(-size.x / 2.0, 0, -size.y / 2.0), Vector3(size.x, 0.014, size.y)))
+		if look:
+			look.name = "RugRectangle"
+			Materials.kenney_colours(look, {"carpet": kenney_colour, "carpetDarker": border})
+			rug_root.add_child(look)
+			parent.add_child(rug_root)
+			return
 	rug_root.add_child(Build.box_mesh(Vector3(size.x, 0.012, size.y), Build.material(border, 1.0), Vector3(0, 0.006, 0)))
 	rug_root.add_child(Build.box_mesh(Vector3(size.x - 0.2, 0.014, size.y - 0.2), mat, Vector3(0, 0.007, 0)))
 	parent.add_child(rug_root)
@@ -132,8 +170,32 @@ static func lamp(parent: Node3D, pos: Vector3, light_group: String, floor_lamp :
 	var lamp_root := StaticBody3D.new()
 	lamp_root.name = "Lamp"
 	lamp_root.position = pos
-	var metal := Build.material(Color(0.15, 0.15, 0.16), 0.4, 0.6)
 	var height := 1.5 if floor_lamp else 0.32
+	# The table lamp is Kenney's lampRoundTable, 45 cm tall, its shade glowing
+	# and casting no shadow (the light sits inside it). Floor lamp: built.
+	var look := null if floor_lamp else Materials.kenney_furniture("lampRoundTable", AABB(Vector3(-0.12, 0, -0.12), Vector3(0.24, 0.45, 0.24)), 0.0, true)
+	if look:
+		look.name = "LampRoundTable"
+		Materials.kenney_colours(look, {"lamp": KENNEY_LAMP_SHADE}, ["lamp"])
+		Materials.no_shadows(look)
+		lamp_root.add_child(look)
+	else:
+		_build_lamp_look(lamp_root, height, floor_lamp)
+	lamp_root.add_child(Build.cylinder_shape(0.12, height + 0.2, Vector3(0, (height + 0.2) / 2.0, 0)))
+	var light := OmniLight3D.new()
+	light.position = Vector3(0, height, 0)
+	light.light_color = Color(1.0, 0.78, 0.5)
+	light.light_energy = 1.1
+	light.omni_range = 4.0
+	light.shadow_enabled = true
+	light.add_to_group(light_group)
+	lamp_root.add_child(light)
+	parent.add_child(lamp_root)
+
+
+## A lamp from cylinders: the floor lamp, and the table lamp's fallback.
+static func _build_lamp_look(lamp_root: Node3D, height: float, floor_lamp: bool) -> void:
+	var metal := Build.material(Color(0.15, 0.15, 0.16), 0.4, 0.6)
 	lamp_root.add_child(Build.cylinder_mesh(0.12 if floor_lamp else 0.07, 0.02, metal, Vector3(0, 0.01, 0)))
 	lamp_root.add_child(Build.cylinder_mesh(0.012, height, metal, Vector3(0, height / 2.0, 0)))
 	var shade := CylinderMesh.new()
@@ -145,13 +207,3 @@ static func lamp(parent: Node3D, pos: Vector3, light_group: String, floor_lamp :
 	shade_mesh.mesh = shade
 	shade_mesh.position = Vector3(0, height + 0.05, 0)
 	lamp_root.add_child(shade_mesh)
-	lamp_root.add_child(Build.cylinder_shape(0.12, height + 0.2, Vector3(0, (height + 0.2) / 2.0, 0)))
-	var light := OmniLight3D.new()
-	light.position = Vector3(0, height, 0)
-	light.light_color = Color(1.0, 0.78, 0.5)
-	light.light_energy = 1.1
-	light.omni_range = 4.0
-	light.shadow_enabled = true
-	light.add_to_group(light_group)
-	lamp_root.add_child(light)
-	parent.add_child(lamp_root)

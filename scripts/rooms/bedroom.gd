@@ -117,7 +117,7 @@ func _build_furniture() -> void:
 	var east := c.x + SIZE.x / 2.0
 	var north := c.z - SIZE.z / 2.0
 
-	Furniture.rug(self, Vector3(c.x + 0.6, 0, c.z + 0.1), Vector2(2.4, 1.8), Materials.surface("bedroom_rug"), Color(0.4, 0.33, 0.26))
+	Furniture.rug(self, Vector3(c.x + 0.6, 0, c.z + 0.1), Vector2(2.4, 1.8), Materials.surface("bedroom_rug"), Color(0.4, 0.33, 0.26), Color(0.72, 0.6, 0.45))
 
 	# Bed against the east wall, headboard at the wall. You sit on its long
 	# side, which faces north (-Z) toward the dresser.
