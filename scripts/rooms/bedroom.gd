@@ -153,7 +153,7 @@ func _build_furniture() -> void:
 	dresser_drawers[1].contents.append(notebook)
 	var dresser_top := Furniture.drawer_unit_top(3)
 	Furniture.small_item(self, "Mug", "mug", true, Vector3(0.09, 0.11, 0.09), Color(0.9, 0.9, 0.85),
-			dresser_xform * Transform3D(Basis(), Vector3(0.2, dresser_top + 0.06, 0.05)))
+			dresser_xform * Transform3D(Basis(), Vector3(0.2, dresser_top + 0.06, 0.05)), Materials.KENNEY_FOOD % "mug")
 	Furniture.small_item(self, "Book", "book", false, Vector3(0.17, 0.04, 0.24), Color(0.6, 0.15, 0.2),
 			dresser_xform * Transform3D(Basis(Vector3.UP, 0.3), Vector3(-0.15, dresser_top + 0.025, 0.0)))
 

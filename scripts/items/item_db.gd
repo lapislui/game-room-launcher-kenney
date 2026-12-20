@@ -170,10 +170,18 @@ static func model(id: String) -> Node3D:
 			var paper := Build.material(Color(1.0, 0.96, 0.86) if id == "letter" else Color(1.0, 0.98, 0.94), 0.9)
 			root.add_child(Build.box_mesh(Vector3(0.16, 0.005, 0.11), paper, Vector3(0, 0.003, 0)))
 			root.add_child(Build.box_mesh(Vector3(0.03, 0.006, 0.03), Build.material(Color(0.85, 0.29, 0.29), 0.5), Vector3(0, 0.004, 0) if id == "letter" else Vector3(0.05, 0.004, -0.03)))
+		"planks", "stone":
+			# Kenney Retro Urban Kit (CC0): a stack of planks, a pile of bricks.
+			var size := Vector3(0.3, 0.05, 0.15) if id == "planks" else Vector3(0.2, 0.07, 0.19)
+			var pile := Materials.kenney_model("res://assets/models/kenney_retro_urban/%s.glb" % ("planks" if id == "planks" else "detail-bricks-type-a"),
+					AABB(Vector3(-size.x / 2.0, 0, -size.z / 2.0), size), 0.0, true)
+			root.add_child(pile if pile else Build.box_mesh(Vector3(0.12, 0.12, 0.12), Build.material(Color(0.6, 0.6, 0.65), 0.6), Vector3(0, 0.06, 0)))
 		"tomato":
-			root.add_child(Build.sphere_mesh(0.045, Build.material(Color(0.9, 0.22, 0.15), 0.35), Vector3(0, 0.045, 0)))
+			var tomato := Materials.kenney_model(Materials.KENNEY_FOOD % "tomato", AABB(Vector3(-0.045, 0, -0.045), Vector3(0.09, 0.08, 0.09)), 0.0, true)
+			root.add_child(tomato if tomato else Build.sphere_mesh(0.045, Build.material(Color(0.9, 0.22, 0.15), 0.35), Vector3(0, 0.045, 0)))
 		"lettuce":
-			root.add_child(Build.sphere_mesh(0.07, Build.material(Color(0.55, 0.85, 0.35), 0.8), Vector3(0, 0.06, 0)))
+			var cabbage := Materials.kenney_model(Materials.KENNEY_FOOD % "cabbage", AABB(Vector3(-0.07, 0, -0.07), Vector3(0.14, 0.12, 0.14)), 0.0, true)
+			root.add_child(cabbage if cabbage else Build.sphere_mesh(0.07, Build.material(Color(0.55, 0.85, 0.35), 0.8), Vector3(0, 0.06, 0)))
 		"sunflower":
 			root.add_child(Build.cylinder_mesh(0.08, 0.02, Build.material(Color(1.0, 0.78, 0.15), 0.7), Vector3(0, 0.08, 0)))
 			root.add_child(Build.cylinder_mesh(0.035, 0.03, Build.material(Color(0.35, 0.2, 0.1), 0.9), Vector3(0, 0.08, 0)))

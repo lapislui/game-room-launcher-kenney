@@ -94,8 +94,12 @@ const KENNEY_SWAPS := {
 	"potted_plant_02": ["plantSmall2", 0.0],
 	"potted_plant_04": ["plantSmall1", 0.0],
 	"cardboard_box_01": ["cardboardBoxClosed", 0.0],
+	"ceiling_fan": ["ceilingFan", 0.0],
+	"boombox": ["radio", 0.0],
+	"painted_wooden_bench": ["bench", 0.0],
 }
 const KENNEY_FURNITURE := "res://assets/models/kenney_furniture/%s.glb"
+const KENNEY_FOOD := "res://assets/models/kenney_food/%s.glb"
 
 static var _poly_haven_bounds := {}  # model name -> AABB
 
@@ -138,7 +142,11 @@ static func _kenney_swap(model_name: String) -> Node3D:
 ## Null (with a warning) if the file is missing, so callers keep their own
 ## build as the fallback.
 static func kenney_furniture(piece_name: String, box: AABB, yaw := 0.0, keep_proportions := false) -> Node3D:
-	var path := KENNEY_FURNITURE % piece_name
+	return kenney_model(KENNEY_FURNITURE % piece_name, box, yaw, keep_proportions)
+
+
+## kenney_furniture for a model from any kit, by its res:// path.
+static func kenney_model(path: String, box: AABB, yaw := 0.0, keep_proportions := false) -> Node3D:
 	if not ResourceLoader.exists(path):
 		push_warning("Materials: %s is missing, using the built-in look." % path)
 		return null
@@ -163,8 +171,8 @@ static func kenney_furniture(piece_name: String, box: AABB, yaw := 0.0, keep_pro
 
 
 ## Recolours a Kenney piece by material name (the kits name them: "wood",
-## "carpet", "metal", ...). Names in `glowing` also emit their colour.
-static func kenney_colours(node: Node, colours: Dictionary, glowing: Array[String] = []) -> void:
+## "carpet", "metal", ...). Names in `glowing` also emit their colour, at glow_energy.
+static func kenney_colours(node: Node, colours: Dictionary, glowing: Array[String] = [], glow_energy := 1.0) -> void:
 	if node is MeshInstance3D:
 		var mesh_node := node as MeshInstance3D
 		for i in mesh_node.mesh.get_surface_count():
@@ -175,9 +183,10 @@ static func kenney_colours(node: Node, colours: Dictionary, glowing: Array[Strin
 				if source.resource_name in glowing:
 					copy.emission_enabled = true
 					copy.emission = copy.albedo_color
+					copy.emission_energy_multiplier = glow_energy
 				mesh_node.set_surface_override_material(i, copy)
 	for child in node.get_children():
-		kenney_colours(child, colours, glowing)
+		kenney_colours(child, colours, glowing, glow_energy)
 
 
 ## Every mesh under root, as one box in root's space.
