@@ -63,6 +63,14 @@ func build(island: Island) -> void:
 	var forest := FastNoiseLite.new()
 	forest.seed = 11
 	forest.frequency = 0.02
+	# Half-widths of each model, so nothing grows inside something else.
+	var radii := {}  # kind -> [variant -> metres at size 1]
+	for kind: String in kinds:
+		radii[kind] = []
+		for mesh: Mesh in kinds[kind]:
+			var box := mesh.get_aabb()
+			radii[kind].append(maxf(box.size.x, box.size.z) / 2.0)
+	var placed := {}  # Vector2i (8 m cell) -> [[Vector2, radius, kind]]
 	var x := Island.ORIGIN.x
 	while x < Island.ORIGIN.x + Island.SIZE:
 		var z := Island.ORIGIN.y
@@ -99,6 +107,10 @@ func build(island: Island) -> void:
 			var xform := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), Vector3(px, y - sink, pz))
 			var key := Vector2i(floori(px / CHUNK), floori(pz / CHUNK))
 			var variant := pick.randi_range(0, kinds[kind].size() - 1) if kinds[kind].size() > 1 else 0
+			var radius: float = radii[kind][variant] * size
+			if _crowded(placed, Vector2(px, pz), radius, kind):
+				continue
+			_place(placed, Vector2(px, pz), radius, kind)
 			var bucket: Dictionary = spots[kind][variant]
 			if not bucket.has(key):
 				bucket[key] = []
@@ -112,6 +124,35 @@ func build(island: Island) -> void:
 		for variant in kinds[kind].size():
 			_add_multimeshes(kind, variant, kinds[kind][variant], spots[kind][variant], collision)
 	set_quality("battery")
+
+
+## How close two things may grow, as a share of their radii added up. Ferns
+## are low and fill gaps (only rocks keep them off); crowns may touch a little.
+static func min_gap(kind_a: String, kind_b: String) -> float:
+	if kind_a == "fern" or kind_b == "fern":
+		return 0.9 if (kind_a == "rock" or kind_b == "rock") else 0.0
+	var trees := ["broadleaf", "pine"]
+	if kind_a in trees and kind_b in trees:
+		return 0.8
+	return 0.95
+
+
+static func _crowded(placed: Dictionary, p: Vector2, radius: float, kind: String) -> bool:
+	var cell := Vector2i(floori(p.x / 8.0), floori(p.y / 8.0))
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			for other: Array in placed.get(cell + Vector2i(dx, dz), []):
+				var gap := min_gap(kind, other[2])
+				if gap > 0.0 and p.distance_to(other[0]) < (radius + float(other[1])) * gap:
+					return true
+	return false
+
+
+static func _place(placed: Dictionary, p: Vector2, radius: float, kind: String) -> void:
+	var cell := Vector2i(floori(p.x / 8.0), floori(p.y / 8.0))
+	if not placed.has(cell):
+		placed[cell] = []
+	placed[cell].append([p, radius, kind])
 
 
 func _add_multimeshes(kind: String, variant: int, mesh: Mesh, bucket: Dictionary, collision: StaticBody3D) -> void:

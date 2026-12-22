@@ -129,7 +129,7 @@ func _build_roofs(root: Node3D) -> void:
 		var roof_body := StaticBody3D.new()
 		roof_body.name = "HouseRoof"
 		roof_body.add_child(Build.box_shape(Vector3(rect.size.x, 0.32, rect.size.y), center + Vector3(0, 0.01, 0)))
-		root.add_child(roof_body)
+		root.add_child(roof_body, true)  # HouseRoof, HouseRoof2
 		root.add_child(Build.box_mesh(Vector3(rect.size.x - 0.1, 0.02, rect.size.y - 0.1), top, center + Vector3(0, 0.16, 0)))
 
 
