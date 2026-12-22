@@ -45,6 +45,8 @@ func _run() -> void:
 static func ignored(body: Node) -> bool:
 	if body is CharacterBody3D or _has_person(body):
 		return true  # a person
+	if body.is_in_group("traffic"):
+		return true  # a car driving past: it keeps its distance by itself
 	return false
 
 

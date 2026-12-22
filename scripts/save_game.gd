@@ -77,7 +77,7 @@ func collect(main: Node) -> Dictionary:
 			"position": _vec(player.global_position),
 			"yaw": player.rotation.y,
 			"pitch": player.head.rotation.x,
-			"driving": player.driving != null,
+			"driving": player.driving != null and player.driving == car,  # a borrowed town car isn't saved
 			"flashlight": player.flashlight_on,
 		},
 		"doors": {},

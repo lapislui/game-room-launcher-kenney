@@ -55,6 +55,7 @@ var goals: Goals
 var planner: Planner
 var planner_path := "user://planner.json"
 var town_people: TownPeople
+var traffic: TownTraffic
 var fishing: Fishing
 var photo_mode: PhotoMode
 var journal_ui: JournalUI
@@ -479,8 +480,7 @@ func _build_world(bedroom_center: Vector3) -> void:
 	var house := HouseExterior.new(bedroom_center.x + Bedroom.WINDOW_LEFT, bedroom_center.x + Bedroom.WINDOW_RIGHT)
 	world.build(house)
 	car = house.car
-	car.entered.connect(func(_p: Node) -> void: _hint_label.text = Glyphs.drive_hint(DRIVE_HINT))
-	car.exited.connect(func(_p: Node) -> void: _hint_label.text = Glyphs.walk_hint(WALK_HINT))
+	watch_car(car)
 	nature = Nature.new()
 	world.add_child(nature)
 	nature.build(world.island)
@@ -901,10 +901,15 @@ func _build_menu() -> void:
 	general.name = "General"
 	general.add_theme_constant_override("separation", 12)
 	tabs.add_child(general)
+	var world_scroll := ScrollContainer.new()  # a long tab: it scrolls on small windows
+	world_scroll.name = "World"
+	world_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	world_scroll.custom_minimum_size = Vector2(0, 360)
+	tabs.add_child(world_scroll)
 	var world_box := VBoxContainer.new()
-	world_box.name = "World"
 	world_box.add_theme_constant_override("separation", 10)
-	tabs.add_child(world_box)
+	world_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	world_scroll.add_child(world_box)
 	_menu_controls["sensitivity"] = _menu_slider(general, "Mouse sensitivity", 0.2, 4.0, 0.05, "%.2fx")
 	_menu_controls["fov"] = _menu_slider(general, "Field of view", 50.0, 110.0, 1.0, "%d°")
 	_menu_controls["volume"] = _menu_slider(general, "Volume", 0.0, 1.0, 0.01, "%.0f%%", 100.0)
@@ -1151,6 +1156,10 @@ func _menu_slider(box: VBoxContainer, text: String, min_value: float, max_value:
 	return slider
 
 
+const WORLD_SLIDERS := ["npc_density", "curfew", "day_minutes", "npc_range", "npc_cap", "traffic_cars", "parked_cars", "traffic_range"]
+const WORLD_CHECKS := ["schedules", "npc_shadows", "house_lights", "traffic_lights"]
+
+
 ## The World tab: the town's people, their day, and how much of it is drawn.
 func _build_world_tab(box: VBoxContainer) -> void:
 	var note := Label.new()
@@ -1166,6 +1175,10 @@ func _build_world_tab(box: VBoxContainer) -> void:
 	_menu_controls["npc_cap"] = _menu_slider(box, "Most people drawn", 6.0, 40.0, 1.0, "%d")
 	_menu_controls["npc_shadows"] = _menu_check(box, "People cast shadows")
 	_menu_controls["house_lights"] = _menu_check(box, "Lit windows and porch lights at night")
+	_menu_controls["traffic_cars"] = _menu_slider(box, "Cars on the road (busiest)", 0.0, 20.0, 1.0, "%d")
+	_menu_controls["parked_cars"] = _menu_slider(box, "Parked cars to borrow", 0.0, 40.0, 1.0, "%d")
+	_menu_controls["traffic_range"] = _menu_slider(box, "Cars drawn within", 60.0, 300.0, 10.0, "%d m")
+	_menu_controls["traffic_lights"] = _menu_check(box, "Traffic lights (off: cars take turns)")
 	# The curfew reads as a clock time, not a number.
 	var curfew: HSlider = _menu_controls["curfew"]
 	var curfew_label := curfew.get_parent().get_child(2) as Label
@@ -1199,10 +1212,10 @@ func _open_menu() -> void:
 	_menu_controls["close_action"].select(LauncherSettings.CLOSE_ACTIONS.find(settings.close_action))
 	_menu_controls["notifications"].set_pressed_no_signal(settings.notifications)
 	_menu_controls["start_with_windows"].set_pressed_no_signal(settings.start_with_windows)
-	for key: String in ["npc_density", "curfew", "day_minutes", "npc_range", "npc_cap"]:
+	for key: String in WORLD_SLIDERS:
 		_menu_controls[key].set_value_no_signal(float(settings.world[key]))
 		_menu_controls[key].value_changed.emit(_menu_controls[key].value)
-	for key: String in ["schedules", "npc_shadows", "house_lights"]:
+	for key: String in WORLD_CHECKS:
 		_menu_controls[key].set_pressed_no_signal(bool(settings.world[key]))
 	_menu.get_meta("root").visible = true
 	_show_page(_pause_page)
@@ -1236,9 +1249,9 @@ func _read_menu() -> void:
 	settings.close_action = LauncherSettings.CLOSE_ACTIONS[maxi(0, _menu_controls["close_action"].selected)]
 	settings.notifications = _menu_controls["notifications"].button_pressed
 	settings.start_with_windows = _menu_controls["start_with_windows"].button_pressed
-	for key: String in ["npc_density", "curfew", "day_minutes", "npc_range", "npc_cap"]:
+	for key: String in WORLD_SLIDERS:
 		settings.world[key] = LauncherSettings._world_value(key, _menu_controls[key].value)
-	for key: String in ["schedules", "npc_shadows", "house_lights"]:
+	for key: String in WORLD_CHECKS:
 		settings.world[key] = _menu_controls[key].button_pressed
 	_apply_settings()
 
@@ -1259,11 +1272,20 @@ func _apply_settings() -> void:
 	apply_world()
 
 
+## The driving / walking hints follow you in and out of a car (yours, or one
+## you borrowed in town).
+func watch_car(vehicle: Car) -> void:
+	vehicle.entered.connect(func(_p: Node) -> void: _hint_label.text = Glyphs.drive_hint(DRIVE_HINT))
+	vehicle.exited.connect(func(_p: Node) -> void: _hint_label.text = Glyphs.walk_hint(WALK_HINT))
+
+
 ## The World tab's settings, onto the clock and the town.
 func apply_world() -> void:
 	DayNight.day_minutes = float(settings.world["day_minutes"])
 	if town_people:
 		town_people.apply_world(settings.world)
+	if traffic:
+		traffic.apply_world(settings.world)
 
 
 ## Battery saver turns off the screen-space effects, shadows and decorative
@@ -1329,6 +1351,8 @@ func _update_power() -> void:
 	RenderingServer.render_loop_enabled = not hidden
 	if town_people:
 		town_people.frozen = hidden  # a game's running: the town waits (and catches up after)
+	if traffic:
+		traffic.frozen = hidden
 	if hidden:
 		Engine.max_fps = HIDDEN_FPS
 	elif not _focused:
@@ -1402,6 +1426,11 @@ func _build_life() -> void:
 	town_people.build()
 	if settings:
 		town_people.apply_world(settings.world)
+	traffic = TownTraffic.new()
+	world.add_child(traffic)
+	traffic.build(self)
+	if settings:
+		traffic.apply_world(settings.world)
 	planner.travel_seconds = town_people.travel_seconds
 	planner.send_messenger.connect(town_people.send)
 	fishing = Fishing.new(self)

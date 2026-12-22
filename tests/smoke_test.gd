@@ -91,6 +91,7 @@ func _run() -> void:
 	await _check_more_moves()
 	await _check_life()
 	await _check_town_life()
+	await _check_traffic()
 	await _check_building()
 	await _check_desktop()
 	await _check_synvy()
@@ -2872,6 +2873,116 @@ func _check_town_life() -> void:
 	main._update_power()
 	main.day_night.set_hour(12.0)
 	await _seconds(0.7)
+	_player.global_position = start
+	_player.velocity = Vector3.ZERO
+	await _frames(3)
+
+
+func _check_traffic() -> void:
+	var main: Node = _main
+	var traffic: TownTraffic = main.traffic
+	var start := _player.global_position
+	if traffic == null or traffic.signals.is_empty() or TrafficLanes.parking_spots().size() < 20:
+		_fail("The town needs traffic, traffic lights and parking spots")
+		return
+	main.day_night.set_hour(8.5)  # rush hour
+	_player.global_position = Vector3(60.0, 0.2, 40.0)
+	_player.velocity = Vector3.ZERO
+	await _seconds(1.5)
+	if traffic.active_count() < 8:
+		_fail("At rush hour there should be cars on the road (%d)" % traffic.active_count())
+	var before := {}
+	for v in traffic.vehicles:
+		if v.in_use:
+			before[v.index] = v.pos
+	await _seconds(4.0)
+	var moved := 0
+	for v in traffic.vehicles:
+		if v.in_use and before.has(v.index) and v.pos.distance_to(before[v.index]) > 3.0:
+			moved += 1
+	if moved < before.size() / 2.0:
+		_fail("Most cars should be driving (%d of %d moved)" % [moved, before.size()])
+	var closest := INF
+	for v in traffic.vehicles:
+		for o in traffic.vehicles:
+			if v.index < o.index and v.in_use and o.in_use:
+				closest = minf(closest, v.pos.distance_to(o.pos))
+	if closest < 2.4:
+		_fail("Cars shouldn't drive into each other (closest %.1f m)" % closest)
+	# A red light holds a car at its line; one in the crossing never sits on red.
+	var red_ok := true
+	for v in traffic.vehicles:
+		if v.in_use and TrafficLanes.kinds[v.node] == "signal" and traffic.light_state(v.node, v.axis) == "red" \
+				and v.dist < v.stop_at - 6.0 and v.stop_at - v.dist < 12.0 and v.speed > 9.0:
+			red_ok = false
+	if not red_ok:
+		_fail("A car close to a red light should be braking")
+	# A car stops for you standing in its lane.
+	var car_ahead: TownTraffic.Vehicle = null
+	for v in traffic.vehicles:
+		if v.in_use and v.speed > 4.0 and v.stop_at - v.dist > 30.0:
+			car_ahead = v
+			break
+	if car_ahead:
+		var spot := car_ahead.pos + car_ahead.heading * 14.0
+		_player.global_position = Vector3(spot.x, 0.2, spot.y)
+		_player.velocity = Vector3.ZERO
+		await _seconds(3.0)
+		var gap := car_ahead.pos.distance_to(Vector2(_player.global_position.x, _player.global_position.z))
+		if car_ahead.in_use and (gap < 2.0 or car_ahead.speed > 1.0):
+			_fail("A car should stop short of you standing in its lane (%.1f m, %.1f m/s)" % [gap, car_ahead.speed])
+	# Settings: fewer cars, no parked ones.
+	main.settings.world["traffic_cars"] = 3
+	main.settings.world["parked_cars"] = 5
+	main.apply_world()
+	await _seconds(1.0)
+	if traffic.max_cars != 3 or traffic.parked.size() != 5:
+		_fail("Traffic settings should apply (%d cars max, %d parked)" % [traffic.max_cars, traffic.parked.size()])
+	# Borrow a parked car, drive it off, leave it far away: it goes back and its spot fills.
+	var pc: ParkedCar = traffic.parked[0]
+	_player.global_position = pc.global_position + pc.global_basis.x * 2.5 + Vector3(0, 0.3, 0)
+	_player.velocity = Vector3.ZERO
+	await _frames(3)
+	if not pc.get_prompt().contains("Borrow"):
+		_fail("A parked car should offer to be borrowed ('%s')" % pc.get_prompt())
+	var borrowed: Car = traffic.borrow(pc, _player)
+	await _frames(3)
+	if _player.driving != borrowed or not borrowed.borrowed or traffic.parked.size() != 4:
+		_fail("Borrowing should put you in the car (driving %s, parked %d)" % [str(_player.driving), traffic.parked.size()])
+	var save := SaveGame.new("user://smoke_traffic_save.json").collect(main)
+	if bool((save.get("player", {}) as Dictionary).get("driving", false)):
+		_fail("A save in a borrowed car shouldn't say you're driving your own")
+	borrowed.linear_velocity = Vector3.ZERO
+	borrowed.try_exit()
+	await _frames(3)
+	var away := Vector3.ZERO  # the far side of town
+	for spot: Vector3 in [Vector3(-25.0, 0.3, 60.0), Vector3(150.0, 0.3, 26.0), Vector3(95.0, 0.3, -50.0), Vector3(20.0, 0.3, 90.0)]:
+		if spot.distance_to(borrowed.global_position) > away.distance_to(borrowed.global_position):
+			away = spot
+	_player.global_position = away
+	_player.velocity = Vector3.ZERO
+	await _seconds(1.0)
+	if is_instance_valid(borrowed) and not borrowed.is_queued_for_deletion() and traffic.borrowed.has(borrowed):
+		_fail("A borrowed car left far behind should go back (driver %s, driving %s, %.0f m)" % [str(borrowed.driver), str(_player.driving), borrowed.global_position.distance_to(_player.global_position)])
+	if traffic.parked.size() != 5:
+		_fail("The borrowed car's spot should fill again (%d parked)" % traffic.parked.size())
+	# Hidden (a game running): the traffic freezes.
+	main.in_tray = true
+	main._update_power()
+	var frozen_at := {}
+	for v in traffic.vehicles:
+		if v.in_use:
+			frozen_at[v.index] = v.pos
+	await _seconds(1.0)
+	for v in traffic.vehicles:
+		if v.in_use and frozen_at.has(v.index) and v.pos != frozen_at[v.index]:
+			_fail("Frozen traffic shouldn't move")
+			break
+	main.in_tray = false
+	main._update_power()
+	main.settings.world = LauncherSettings.WORLD_DEFAULTS.duplicate()
+	main.apply_world()
+	main.day_night.set_hour(12.0)
 	_player.global_position = start
 	_player.velocity = Vector3.ZERO
 	await _frames(3)

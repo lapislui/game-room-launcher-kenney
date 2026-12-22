@@ -19,6 +19,10 @@ const VIEWS := {
 	"school": [Vector3(95.0, 18.0, 45.0), Vector3(112.0, 0.0, 72.0)],
 	"mainstreet": [Vector3(100.0, 2.2, 31.0), Vector3(135.0, 1.0, 24.0)],
 	"houses": [Vector3(-10.0, 6.0, 56.0), Vector3(10.0, 2.0, 70.0)],
+	"crossing": [Vector3(38.0, 7.0, 66.0), Vector3(50.0, 0.0, 56.0)],
+	"traffic": [Vector3(60.0, 2.0, 30.0), Vector3(30.0, 1.0, 25.0)],
+	"signal": [Vector3(39.0, 3.2, 21.0), Vector3(45.0, 3.4, 21.0)],
+	"parking": [Vector3(66.0, 6.0, -2.0), Vector3(80.0, 0.0, 5.0)],
 	"cafe": [],  # inside the café, the shop, the clinic and the police desk
 	"shop": [],
 	"clinic": [],

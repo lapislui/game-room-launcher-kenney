@@ -127,11 +127,17 @@ static func _give(player: Node, id: String, said: String) -> String:
 	return said
 
 
+## The nearest car (yours or a borrowed one) within reach of `person`.
 static func _car_near(person: Townsperson) -> Car:
-	var car: Car = person.main.car
-	if car == null or car.global_position.distance_to(person.global_position) > CAR_REACH:
-		return null
-	return car
+	var best: Car = null
+	var best_d := CAR_REACH
+	for node in person.get_tree().get_nodes_in_group("car"):
+		var car := node as Car
+		var d := car.global_position.distance_to(person.global_position) if car else INF
+		if d <= best_d:
+			best = car
+			best_d = d
+	return best
 
 
 ## The officer knows where everyone is: one of your friends each time you ask.

@@ -26,6 +26,18 @@ static func graph() -> AStar2D:
 	return _graph
 
 
+## The graph's points (crossings, corners and ends) and edges [a, b, pavement
+## offset], for the traffic lanes.
+static func graph_points() -> Array[Vector2]:
+	graph()
+	return _points
+
+
+static func graph_edges() -> Array:
+	graph()
+	return _edges
+
+
 static func node_count() -> int:
 	graph()
 	return _points.size()

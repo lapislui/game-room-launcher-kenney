@@ -4,12 +4,12 @@ extends RefCounted
 ## lane markings, every lot's Kenney building (CC0, City Kit Commercial /
 ## Industrial / Suburban) with its sign, the central park with its fountain
 ## and playground, the school's sports field, the harbour with its piers,
-## crane, boats and lighthouse, street lamps, traffic lights and street trees.
+## crane, boats and lighthouse, street lamps and street trees. (The working
+## traffic lights belong to TownTraffic.)
 ## A missing model leaves a plain box of the same size, so nothing goes missing.
 
 const NIGHT_WINDOWS := "res://assets/models/kenney_city_commercial/Textures/windows_night.png"
 const TREE_MODELS := ["res://assets/models/kenney_city_suburban/tree-large.glb", "res://assets/models/kenney_city_suburban/tree-small.glb"]
-const TRAFFIC_LIGHT := "res://assets/models/kenney_city_roads/traffic-light.glb"
 const ROAD_LIFT := 0.035  # streets sit this far over the ground, like Main Street
 const PAVEMENT_LIFT := 0.07
 const LAMP_SPACING := 28.0
@@ -37,7 +37,6 @@ func build(town: Town, island: Island) -> void:
 	_build_sports_field()
 	_build_harbour()
 	_build_street_lamps()
-	_build_traffic_lights()
 	_build_street_trees()
 
 
@@ -581,27 +580,18 @@ func _clear_for_lamp(p: Vector2) -> bool:
 	return true
 
 
-## Traffic lights on the corners of West Avenue's busiest crossings.
-func _build_traffic_lights() -> void:
-	var hw := TownPlan.STREET_HALF_WIDTH
-	for c: Vector2 in [Vector2(50.0, 26.0), Vector2(50.0, -2.0), Vector2(50.0, 56.0), Vector2(96.0, -56.0)]:
-		for corner in [Vector2(1, 1), Vector2(-1, -1)]:
-			var p: Vector2 = c + corner * (hw + 0.9)
-			var model := fitted_model(TRAFFIC_LIGHT, 6.8)
-			var body: StaticBody3D
-			if model:
-				body = Build.model_body("TrafficLight", model, Vector3(0.3, 3.5, 0.3))
-			else:
-				body = Build.static_box("TrafficLight", Vector3(0.2, 3.5, 0.2), Vector3.ZERO, Color(0.2, 0.2, 0.2))
-			body.position = Vector3(p.x, Island.FLAT + PAVEMENT_LIFT, p.y)
-			body.rotation.y = atan2(-corner.x, -corner.y)  # faces the crossing
-			root.add_child(body, true)
-
-
 ## Trees on the suburban pavements' garden side, between the houses' fronts and the street.
 func _build_street_trees() -> void:
-	var cut := street_pieces()
 	var k := 0
+	for p in street_tree_spots():
+		root.add_child(_tree(Vector3(p.x, Island.FLAT, p.y), k), true)
+		k += 1
+
+
+## Where the street trees stand (the parking pads keep clear of them).
+static func street_tree_spots() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var cut := street_pieces()
 	for piece: Array in cut["pieces"]:
 		var a: Vector2 = piece[0]
 		var b: Vector2 = piece[1]
@@ -614,12 +604,12 @@ func _build_street_trees() -> void:
 			for s in [-1.0, 1.0]:
 				var p: Vector2 = a + dir * t + Vector2(0, s * (TownPlan.STREET_HALF_WIDTH + TownPlan.PAVEMENT + 0.9))
 				if _clear_for_tree(p):
-					root.add_child(_tree(Vector3(p.x, Island.FLAT, p.y), k), true)
-					k += 1
+					out.append(p)
 			t += 13.0
+	return out
 
 
-func _clear_for_tree(p: Vector2) -> bool:
+static func _clear_for_tree(p: Vector2) -> bool:
 	if TownPlan.SPORTS_FIELD.grow(1.0).has_point(p) or p.distance_to(Island.CENTER) > TownPlan.LOT_RADIUS:
 		return false
 	for lot in TownPlan.lots():
