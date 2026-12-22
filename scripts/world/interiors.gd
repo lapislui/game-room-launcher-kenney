@@ -1,0 +1,269 @@
+class_name Interiors
+extends Node3D
+## Walk-in rooms in four buildings: the café, Pixel Mart, the clinic
+## (hospital) and the police front desk. Each building's solid collision box
+## is swapped for walls with a doorway in the middle of its front; inside are
+## a floor, a ceiling, a counter with its staff member behind it, and seats or
+## shelves. Stepping in hides the building's outside model (its walls face
+## outwards), stepping out shows it again.
+##
+## Built in world space under Town/Interiors; spots for people come from
+## info(key) without building anything.
+
+const KEYS := ["shop:CAFE", "shop:PIXEL MART", "lot:Hospital", "lot:PoliceStation"]
+const KIND := {"shop:CAFE": "cafe", "shop:PIXEL MART": "shop", "lot:Hospital": "clinic", "lot:PoliceStation": "police"}
+const WALL := 0.3
+const DOOR_WIDTH := 2.0
+const DOOR_HEIGHT := 2.6
+const ROOM_HEIGHT := 3.1
+const FLOOR_TOP := Island.FLAT + 0.12
+const SEAT_HEIGHT := 0.45
+
+var _town: Town
+var _hidden := {}  # key -> the building whose outside is hidden while you're in
+
+
+static func has(key: String) -> bool:
+	return KEYS.has(key)
+
+
+## Room geometry and spots, in world x/z:
+##   centre, front, right, half (inner half width, half depth),
+##   door (outside), inside (just in), staff, staff_face, seats [[pos, face]],
+##   browse [pos], rect (the room)
+static func info(key: String) -> Dictionary:
+	var f := TownPlaces.frame(key)
+	if f.is_empty():
+		return {}
+	var front: Vector2 = f["front"]
+	var right := Vector2(-front.y, front.x)
+	var centre: Vector2 = f["centre"]
+	var w2: float = float(f["width"]) / 2.0 - WALL
+	var d2: float = float(f["depth"]) / 2.0 - WALL
+	var at := func(u: float, v: float) -> Vector2: return centre + right * u + front * v
+	var out := {
+		"centre": centre, "front": front, "right": right, "half": Vector2(w2, d2),
+		"door": TownPlaces.door(key), "inside": at.call(0.0, d2 - 1.2),
+		"staff": at.call(-w2 * 0.25, -d2 + 1.0), "staff_face": front,
+		"counter": [-w2 * 0.25, -d2 + 1.9, minf(w2 * 1.1, 4.2)],  # u, v, length
+		"counter_at": at.call(-w2 * 0.25, -d2 + 1.9),
+		"rect": TownPlaces.rect_of(key).grow(-WALL), "kind": KIND[key],
+	}
+	var seats: Array = []
+	var browse: Array[Vector2] = []
+	match KIND[key]:
+		"cafe":
+			for u in [-w2 * 0.55, w2 * 0.5]:
+				for side in [-1.0, 1.0]:
+					seats.append([at.call(u + side * 0.75, d2 * 0.15), -right * side])
+		"shop":
+			for v in [-d2 * 0.1, d2 * 0.35]:
+				browse.append(at.call(-w2 + 1.1, v))
+				browse.append(at.call(w2 - 1.1, v))
+		"clinic", "police":
+			for k in 3:
+				seats.append([at.call(w2 - 0.7, d2 * 0.5 - k * 0.9), -right])
+	out["seats"] = seats
+	out["browse"] = browse
+	return out
+
+
+## Builds every room (the buildings' own builders leave their solid box out).
+func build(town: Town) -> void:
+	_town = town
+	name = "Interiors"
+	for key: String in KEYS:
+		var room := info(key)
+		if room.is_empty():
+			continue
+		var body := _building_body(key)
+		_build_room(key, room, body)
+
+
+func _building_body(key: String) -> Node3D:
+	if key.begins_with("shop:"):
+		return _town.root.get_node_or_null(key.substr(5).to_pascal_case().replace(" ", "")) as Node3D
+	return _town.root.get_node_or_null("Districts/" + key.substr(4)) as Node3D
+
+
+func _build_room(key: String, room: Dictionary, building: Node3D) -> void:
+	var f := TownPlaces.frame(key)
+	var node := Node3D.new()
+	node.name = key.substr(key.find(":") + 1).to_pascal_case().replace(" ", "")
+	add_child(node)
+	var centre: Vector2 = room["centre"]
+	var front: Vector2 = room["front"]
+	node.position = Vector3(centre.x, Island.FLAT, centre.y)
+	node.rotation.y = atan2(front.x, front.y)  # local +z = the front
+	var width: float = f["width"]
+	var depth: float = f["depth"]
+	var height: float = f["height"]
+	var kind: String = room["kind"]
+	var palette := {
+		"cafe": [Color(0.55, 0.36, 0.24), Color(0.93, 0.86, 0.74), Color(0.35, 0.22, 0.14)],
+		"shop": [Color(0.75, 0.76, 0.78), Color(0.95, 0.96, 0.98), Color(0.2, 0.55, 0.3)],
+		"clinic": [Color(0.82, 0.88, 0.9), Color(0.97, 0.98, 1.0), Color(0.3, 0.6, 0.75)],
+		"police": [Color(0.4, 0.42, 0.46), Color(0.85, 0.87, 0.92), Color(0.15, 0.25, 0.5)],
+	}
+	var floor_mat := Build.material(palette[kind][0], 0.7)
+	var wall_mat := Build.material(palette[kind][1], 0.9)
+	var trim_mat := Build.material(palette[kind][2], 0.6)
+
+	# The shell: walls round the edge of the building, a doorway in the front.
+	var walls := StaticBody3D.new()
+	walls.name = "Walls"
+	node.add_child(walls)
+	var hw := width / 2.0
+	var hd := depth / 2.0
+	var side_w := (width - DOOR_WIDTH) / 2.0
+	var shapes := [
+		[Vector3(width, height, WALL), Vector3(0, height / 2.0, -hd + WALL / 2.0)],  # back
+		[Vector3(WALL, height, depth), Vector3(-hw + WALL / 2.0, height / 2.0, 0)],
+		[Vector3(WALL, height, depth), Vector3(hw - WALL / 2.0, height / 2.0, 0)],
+		[Vector3(side_w, height, WALL), Vector3(-hw + side_w / 2.0, height / 2.0, hd - WALL / 2.0)],
+		[Vector3(side_w, height, WALL), Vector3(hw - side_w / 2.0, height / 2.0, hd - WALL / 2.0)],
+		[Vector3(DOOR_WIDTH, height - DOOR_HEIGHT, WALL), Vector3(0, DOOR_HEIGHT + (height - DOOR_HEIGHT) / 2.0, hd - WALL / 2.0)],
+		[Vector3(width, 0.3, depth), Vector3(0, ROOM_HEIGHT + 0.15, 0)],  # ceiling
+	]
+	for s: Array in shapes:
+		walls.add_child(Build.box_shape(s[0], s[1]))
+	# What you see from inside (the outside model is hidden then).
+	var inner := Node3D.new()
+	inner.name = "Room"
+	inner.visible = false  # only from inside: outside you see the building itself
+	node.add_child(inner)
+	inner.add_child(Build.box_mesh(Vector3(width - WALL, 0.12, depth - WALL), floor_mat, Vector3(0, 0.06, 0)))
+	var r_h := ROOM_HEIGHT
+	for s: Array in [
+		[Vector3(width, r_h, WALL), Vector3(0, r_h / 2.0, -hd + WALL / 2.0)],
+		[Vector3(WALL, r_h, depth), Vector3(-hw + WALL / 2.0, r_h / 2.0, 0)],
+		[Vector3(WALL, r_h, depth), Vector3(hw - WALL / 2.0, r_h / 2.0, 0)],
+		[Vector3(side_w, r_h, WALL), Vector3(-hw + side_w / 2.0, r_h / 2.0, hd - WALL / 2.0)],
+		[Vector3(side_w, r_h, WALL), Vector3(hw - side_w / 2.0, r_h / 2.0, hd - WALL / 2.0)],
+		[Vector3(DOOR_WIDTH, r_h - DOOR_HEIGHT, WALL), Vector3(0, DOOR_HEIGHT + (r_h - DOOR_HEIGHT) / 2.0, hd - WALL / 2.0)],
+		[Vector3(width, 0.2, depth), Vector3(0, r_h + 0.1, 0)],
+	]:
+		inner.add_child(Build.box_mesh(s[0], wall_mat, s[1]))
+	inner.add_child(Build.box_mesh(Vector3(width - 2 * WALL, 0.18, 0.04), trim_mat, Vector3(0, 0.21, -hd + WALL + 0.02)))  # skirting
+
+	# Counter, with the staff member behind it (TownPeople put them there).
+	var counter_at := _local(node, room["counter_at"])
+	var cw: float = room["counter"][2]
+	var desk := StaticBody3D.new()
+	desk.name = "Counter"
+	desk.position = Vector3(counter_at.x, 0.0, counter_at.z)
+	inner.add_child(desk)
+	desk.add_child(Build.box_mesh(Vector3(cw, 0.85, 0.6), trim_mat, Vector3(0, 0.545, 0)))
+	desk.add_child(Build.box_mesh(Vector3(cw + 0.1, 0.05, 0.7), Build.material((palette[kind][1] as Color).darkened(0.1), 0.4), Vector3(0, 0.995, 0)))
+	desk.add_child(Build.box_shape(Vector3(cw, 0.95, 0.6), Vector3(0, 0.595, 0)))
+
+	match kind:
+		"cafe":
+			var seats: Array = room["seats"]
+			for seat: Array in seats:
+				inner.add_child(_chair(node, seat[0], seat[1], trim_mat))
+			for k in range(0, seats.size() - 1, 2):
+				var a: Vector2 = seats[k][0]
+				var b: Vector2 = seats[k + 1][0]
+				inner.add_child(_table(_local(node, (a + b) / 2.0), floor_mat))
+		"shop":
+			for side in [-1.0, 1.0]:
+				var shelf := StaticBody3D.new()
+				shelf.name = "Shelf"
+				inner.add_child(shelf)
+				var x: float = side * (hw - WALL - 0.35)
+				shelf.add_child(Build.box_mesh(Vector3(0.6, 1.8, depth * 0.55), trim_mat, Vector3(x, 1.02, 0)))
+				shelf.add_child(Build.box_shape(Vector3(0.6, 1.8, depth * 0.55), Vector3(x, 1.02, 0)))
+				for level in 3:
+					for k in 6:
+						var colour := Color.from_hsv(fmod(k * 0.17 + level * 0.31 + side * 0.5 + 1.0, 1.0), 0.6, 0.9)
+						shelf.add_child(Build.box_mesh(Vector3(0.25, 0.28, 0.3), Build.material(colour, 0.6),
+							Vector3(x - side * 0.18, 0.57 + level * 0.55, -depth * 0.22 + k * depth * 0.09)))
+		"clinic", "police":
+			for seat: Array in room["seats"]:
+				inner.add_child(_chair(node, seat[0], seat[1], trim_mat))
+			var seat_x: float = _local(node, room["seats"][0][0]).x
+			if kind == "clinic":
+				var bed := StaticBody3D.new()
+				bed.name = "Bed"
+				bed.position = Vector3(-signf(seat_x) * (hw - WALL - 0.8), 0.0, 0.3)
+				bed.add_child(Build.box_mesh(Vector3(0.9, 0.55, 2.0), Build.material(Color(0.95, 0.97, 1.0), 0.6), Vector3(0, 0.4, 0)))
+				bed.add_child(Build.box_shape(Vector3(0.9, 0.67, 2.0), Vector3(0, 0.335, 0)))
+				inner.add_child(bed)
+			else:
+				inner.add_child(Build.box_mesh(Vector3(1.6, 1.0, 0.04), Build.material(Color(0.85, 0.75, 0.55), 0.9), Vector3(counter_at.x, 1.7, -hd + WALL + 0.03)))
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color(1.0, 0.88, 0.7) if kind == "cafe" else Color(0.95, 0.97, 1.0)
+	lamp.light_energy = 0.8 if kind == "clinic" else 1.1  # the clinic's white walls bounce plenty
+	lamp.omni_range = maxf(width, depth) * 0.8
+	lamp.position = Vector3(0, ROOM_HEIGHT - 0.3, 0)
+	lamp.shadow_enabled = false
+	inner.add_child(lamp)
+	for mesh: GeometryInstance3D in inner.find_children("*", "GeometryInstance3D", true, false):
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+	# Step in: hide the outside; step out: show it.
+	var zone := Area3D.new()
+	zone.name = "Inside"
+	zone.monitorable = false
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(width - 2 * WALL, ROOM_HEIGHT, depth - 2 * WALL - 0.4)
+	shape.shape = box
+	shape.position = Vector3(0, ROOM_HEIGHT / 2.0, -0.2)
+	zone.add_child(shape)
+	node.add_child(zone)
+	zone.body_entered.connect(func(b: Node3D) -> void: _entered(key, building, inner, b, true))
+	zone.body_exited.connect(func(b: Node3D) -> void: _entered(key, building, inner, b, false))
+
+
+## World x/z to this room node's local position (on the floor). Interiors
+## sits at the world origin, so the node's own transform is enough.
+static func _local(node: Node3D, p: Vector2) -> Vector3:
+	var local := node.transform.affine_inverse() * Vector3(p.x, Island.FLAT, p.y)
+	return Vector3(local.x, 0.12, local.z)
+
+
+## A chair whose sitter faces `face` (world x/z); its back is behind them.
+func _chair(node: Node3D, at: Vector2, face: Vector2, mat: Material) -> Node3D:
+	var chair := StaticBody3D.new()
+	chair.name = "Chair"
+	chair.position = _local(node, at)
+	chair.add_child(Build.box_mesh(Vector3(0.45, 0.06, 0.45), mat, Vector3(0, SEAT_HEIGHT - 0.03, 0)))
+	for x in [-0.18, 0.18]:
+		for z in [-0.18, 0.18]:
+			chair.add_child(Build.box_mesh(Vector3(0.05, SEAT_HEIGHT - 0.06, 0.05), mat, Vector3(x, (SEAT_HEIGHT - 0.06) / 2.0, z)))
+	chair.add_child(Build.box_mesh(Vector3(0.45, 0.5, 0.05), mat, Vector3(0, SEAT_HEIGHT + 0.25, 0.2)))
+	chair.add_child(Build.box_shape(Vector3(0.45, SEAT_HEIGHT, 0.45), Vector3(0, SEAT_HEIGHT / 2.0, 0)))
+	chair.rotation.y = atan2(-face.x, -face.y) - node.rotation.y  # sitter faces the chair's -z
+	return chair
+
+
+func _table(pos: Vector3, mat: Material) -> Node3D:
+	var table := StaticBody3D.new()
+	table.name = "Table"
+	table.position = pos
+	table.add_child(Build.box_mesh(Vector3(0.8, 0.05, 0.8), mat, Vector3(0, 0.75, 0)))
+	table.add_child(Build.box_mesh(Vector3(0.08, 0.72, 0.08), mat, Vector3(0, 0.36, 0)))
+	table.add_child(Build.box_shape(Vector3(0.8, 0.78, 0.8), Vector3(0, 0.39, 0)))
+	return table
+
+
+func _entered(key: String, building: Node3D, room: Node3D, body: Node3D, inside: bool) -> void:
+	if not body.is_in_group("player"):
+		return
+	room.visible = inside
+	if building == null:
+		return
+	if inside:
+		_hidden[key] = building
+	else:
+		_hidden.erase(key)
+	for mesh: VisualInstance3D in building.find_children("*", "VisualInstance3D", true, false):
+		if not mesh is Label3D:
+			mesh.visible = not inside
+
+
+## Is the player inside one of the rooms right now?
+func player_inside() -> bool:
+	return not _hidden.is_empty()

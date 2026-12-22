@@ -34,7 +34,23 @@ var start_with_windows := true
 ## Where Synvy (the task app) lives. The sign-in token is kept separately
 ## (user://synvy_session.cfg), never here.
 var synvy_url := "https://synvy.vercel.app"
+## The town (the World tab): see WORLD_DEFAULTS.
+var world := WORLD_DEFAULTS.duplicate()
 var last_error := ""
+
+## npc_density: share of people who go out on a given day (staff always work).
+## schedules: people follow their day (off: everyone just wanders about town).
+## curfew: when most people are home (owls later); 24-26 means after midnight.
+## day_minutes: real minutes per game day. npc_range / npc_cap: how near and
+## how many people are drawn and moving for real (the rest are simulated).
+const WORLD_DEFAULTS := {
+	"npc_density": 1.0, "schedules": true, "curfew": 22.0, "day_minutes": 24.0,
+	"npc_range": 80.0, "npc_cap": 24, "npc_shadows": true, "house_lights": true,
+}
+const WORLD_RANGES := {
+	"npc_density": [0.25, 1.0], "curfew": [20.0, 26.0], "day_minutes": [12.0, 120.0],
+	"npc_range": [40.0, 200.0], "npc_cap": [6, 40],
+}
 
 const GRAPHICS_MODES := ["battery", "balanced", "high"]
 const CLOSE_ACTIONS := ["ask", "tray", "quit"]
@@ -61,6 +77,7 @@ func load_settings() -> bool:
 	notifications = true
 	start_with_windows = true
 	synvy_url = "https://synvy.vercel.app"
+	world = WORLD_DEFAULTS.duplicate()
 	last_error = ""
 	if not FileAccess.file_exists(path):
 		return true
@@ -95,7 +112,25 @@ func load_settings() -> bool:
 	notifications = bool(data.get("notifications", true))
 	start_with_windows = bool(data.get("start_with_windows", true))
 	synvy_url = str(data.get("synvy_url", "https://synvy.vercel.app"))
+	var saved: Variant = data.get("world", {})
+	if saved is Dictionary:
+		for key: String in WORLD_DEFAULTS:
+			if (saved as Dictionary).has(key):
+				world[key] = _world_value(key, saved[key])
 	return true
+
+
+## A World setting read from the file, as the right type and in range.
+static func _world_value(key: String, value: Variant) -> Variant:
+	var default: Variant = WORLD_DEFAULTS[key]
+	if default is bool:
+		return bool(value)
+	var lo: float = WORLD_RANGES[key][0]
+	var hi: float = WORLD_RANGES[key][1]
+	var number := clampf(float(value), lo, hi)
+	if default is int:
+		return roundi(number)
+	return number
 
 
 func save_settings() -> bool:
@@ -120,6 +155,7 @@ func save_settings() -> bool:
 		"notifications": notifications,
 		"start_with_windows": start_with_windows,
 		"synvy_url": synvy_url,
+		"world": world,
 	}
 	file.store_string(JSON.stringify(data, "\t"))
 	file.close()

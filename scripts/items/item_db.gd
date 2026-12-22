@@ -23,6 +23,10 @@ const ITEMS := {
 	"seeds_sunflower": {"name": "Sunflower seeds", "kind": "tool", "stack": 32, "desc": "LMB on an empty planter to sow.", "crop": "sunflower"},
 	"tomato": {"name": "Tomato", "kind": "stack", "stack": 64, "desc": "Fresh from the garden. LMB to eat."},
 	"lettuce": {"name": "Lettuce", "kind": "stack", "stack": 64, "desc": "Crunchy. LMB to eat."},
+	# From the town's staff (StaffServices)
+	"coffee": {"name": "Coffee", "kind": "stack", "stack": 8, "desc": "From the café, still warm. LMB to drink."},
+	"snack": {"name": "Snack bar", "kind": "stack", "stack": 16, "desc": "From Pixel Mart. LMB to eat."},
+	"fish_plate": {"name": "Fish supper", "kind": "stack", "stack": 8, "desc": "Grilled fish from the diner. LMB to eat."},
 	"sunflower": {"name": "Sunflower", "kind": "stack", "stack": 64, "desc": "Bright and cheerful. LMB to eat the seeds."},
 	"watering_can": {"name": "Watering can", "kind": "tool", "stack": 1, "desc": "LMB on a planter to water it; on a rain barrel or the garden tap to fill it."},
 	# Road trip
@@ -197,6 +201,16 @@ static func model(id: String) -> Node3D:
 			root.add_child(Build.box_mesh(Vector3(0.22, 0.26, 0.12), Build.material(Color(1.0, 0.48, 0.24), 0.8), Vector3(0, 0.13, 0)))
 			root.add_child(Build.box_mesh(Vector3(0.23, 0.05, 0.13), Build.material(Color(1.0, 0.83, 0.3), 0.8), Vector3(0, 0.18, 0)))
 			root.add_child(Build.box_mesh(Vector3(0.18, 0.04, 0.02), Build.material(Color(0.23, 0.37, 0.85), 0.6), Vector3(0, 0.08, 0.065)))
+		"coffee":
+			root.add_child(Build.cylinder_mesh(0.04, 0.1, Build.material(Color(0.95, 0.93, 0.88), 0.4), Vector3(0, 0.05, 0)))
+			root.add_child(Build.cylinder_mesh(0.035, 0.005, Build.material(Color(0.35, 0.2, 0.1), 0.2), Vector3(0, 0.098, 0)))
+		"snack":
+			root.add_child(Build.box_mesh(Vector3(0.12, 0.025, 0.04), Build.material(Color(0.95, 0.45, 0.2), 0.5), Vector3(0, 0.0125, 0)))
+		"fish_plate":
+			root.add_child(Build.cylinder_mesh(0.1, 0.015, Build.material(Color(0.97, 0.97, 0.97), 0.3), Vector3(0, 0.0075, 0)))
+			var grilled := Build.sphere_mesh(0.04, Build.material(Color(0.75, 0.5, 0.25), 0.5), Vector3(0, 0.03, 0))
+			grilled.scale = Vector3(0.8, 0.5, 2.0)
+			root.add_child(grilled)
 		"lantern":
 			root.add_child(Build.box_mesh(Vector3(0.12, 0.03, 0.12), Build.material(Color(0.2, 0.2, 0.22), 0.5), Vector3(0, 0.015, 0)))
 			root.add_child(Build.cylinder_mesh(0.045, 0.14, Build.glow_material(Color(1.0, 0.82, 0.45), 2.5), Vector3(0, 0.1, 0)))

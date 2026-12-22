@@ -90,6 +90,7 @@ func _run() -> void:
 	await _check_dream_tidy()
 	await _check_more_moves()
 	await _check_life()
+	await _check_town_life()
 	await _check_building()
 	await _check_desktop()
 	await _check_synvy()
@@ -2363,8 +2364,8 @@ func _check_life() -> void:
 
 	# Townspeople and the planner.
 	var people: TownPeople = main.town_people
-	if people.people.size() != 6:
-		_fail("Six people should live in town")
+	if people.people.size() != Residents.count() or people.people.size() < 40:
+		_fail("Everyone in Residents should live in town (%d)" % people.people.size())
 	var asha: Townsperson = people.people[0]
 	_player.global_position = asha.global_position + Vector3(2.0, 0.1, 0)
 	_player.velocity = Vector3.ZERO
@@ -2725,6 +2726,157 @@ func _check_synvy() -> void:
 ## Build mode: things snap to the grid on the ground, onto walls and onto the
 ## car's roof rack (riding along); building pieces snap to the 2 m grid, cost
 ## materials and give them back; then the title screen and the pause screen.
+## The town's people: homes, routines, staff services, lights, interiors and
+## the World settings.
+func _check_town_life() -> void:
+	var main: Node = _main
+	var town: TownPeople = main.town_people
+	var lights: HouseLights = town.lights
+	var start := _player.global_position
+	if town.people.size() != Residents.count() or lights == null:
+		_fail("Everyone should be in town, with house lights (%d)" % town.people.size())
+		return
+	var homes := {}
+	for person in town.people:
+		if person.home_key.is_empty() or TownPlaces.door(person.home_key) == Vector2.ZERO:
+			_fail("%s should have a home with a door (%s)" % [person.person_name, person.home_key])
+		homes[person.home_key] = true
+	if homes.size() < 20:
+		_fail("People should be spread over the houses and flats (%d homes)" % homes.size())
+	# Night: everyone but the night owls (and anyone on an errand) is home, inside.
+	main.day_night.set_hour(23.5)
+	await _seconds(0.7)
+	var out_late: Array[String] = []
+	for person in town.people:
+		var owl: bool = Residents.spec(person.person_name)[4]
+		if not owl and not person.on_duty() and (person.plan_key != "home" or not person.indoors or person.visible):
+			out_late.append(person.person_name)
+	if not out_late.is_empty():
+		_fail("At 23:30 non-owls should be home indoors: %s" % str(out_late))
+	main.day_night.set_hour(3.0)
+	await _seconds(0.7)
+	var errands := {}  # a porch light stays on for someone still out on an errand
+	for person in town.people:
+		if person.on_duty():
+			errands[person.home_key] = true
+	for key: String in lights._houses:
+		if not lights.state_of(key).is_empty() or (lights.porch_on(key) and not errands.has(key)):
+			_fail("At 3:00 everyone's asleep: %s should be dark (%s)" % [key, lights.state_of(key)])
+			break
+	main.day_night.set_hour(20.5)
+	await _seconds(0.7)
+	var lit := 0
+	for key: String in lights._houses:
+		if lights.state_of(key) == "lit":
+			lit += 1
+	if lit < 8:
+		_fail("At 20:30 most homes should have lit windows (%d)" % lit)
+	# Morning: staff are at work.
+	main.day_night.set_hour(10.0)
+	await _seconds(0.7)
+	var absent: Array[String] = []
+	for person in town.people:
+		if Residents.spec(person.person_name)[3] == "staff" and Residents.is_open(person.work, 10.0) and not person.on_duty() and person.plan_key != "work":
+			absent.append("%s (%s)" % [person.person_name, person.plan_key])
+	if not absent.is_empty():
+		_fail("At 10:00 staff should be at work: %s" % str(absent))
+	# The mechanic fixes your car; the doctor gives you a spring in your step.
+	var mechanic: Townsperson = null
+	var doctor: Townsperson = null
+	for person in town.people:
+		if person.work == "mechanic":
+			mechanic = person
+		elif person.work == "doctor":
+			doctor = person
+	var car: Car = main.car
+	if mechanic == null or doctor == null or car == null:
+		_fail("The town needs a mechanic, a doctor and your car")
+	else:
+		_player.global_position = mechanic.global_position + Vector3(2.0, 0.2, 0)
+		_player.velocity = Vector3.ZERO
+		car.global_position = mechanic.global_position + Vector3(0, 0.6, 6.0)
+		car.condition = 0.3
+		await _frames(3)
+		if StaffServices.offer(mechanic).is_empty():
+			_fail("The mechanic should offer a repair on shift (%s, %s)" % [mechanic.plan_key, str(mechanic.plan)])
+		mechanic.use(_player)
+		if car.condition < 0.99 or not mechanic._bubble.text.contains("100%"):
+			_fail("The mechanic should fix the car (%.2f, '%s')" % [car.condition, mechanic._bubble.text])
+		_player.global_position = doctor.global_position + Vector3(1.5, 0.2, 0)
+		await _frames(2)
+		doctor.use(_player)
+		if _player.boost_until < Time.get_ticks_msec() / 1000.0 + 100.0:
+			_fail("A check-up from the doctor should give you a speed boost")
+		_player.boost_until = 0.0
+		main.day_night.set_hour(23.0)
+		await _seconds(0.7)
+		if not StaffServices.offer(mechanic).is_empty():
+			_fail("Off shift, the mechanic shouldn't offer anything")
+	# Interiors: in through the café door to the counter with nothing in the way.
+	var cafe := Interiors.info("shop:CAFE")
+	var door: Vector2 = cafe["door"]
+	var front: Vector2 = cafe["front"]
+	var inside: Vector2 = cafe["inside"]
+	var outside := door + front * 1.5
+	var space := (main as Node3D).get_world_3d().direct_space_state
+	var counter: Vector2 = cafe["counter_at"]
+	for path: Array in [[outside, inside], [inside, counter + front * 0.6]]:
+		var from: Vector2 = path[0]
+		var to: Vector2 = path[1]
+		var ray := PhysicsRayQueryParameters3D.create(Vector3(from.x, Island.FLAT + 1.0, from.y), Vector3(to.x, Island.FLAT + 1.0, to.y))
+		ray.exclude = [_player.get_rid()]
+		var hit := space.intersect_ray(ray)
+		if not hit.is_empty() and not hit["collider"] is Townsperson:
+			_fail("The way %s -> %s in the café should be clear (hit %s)" % [str(from), str(to), str(hit["collider"])])
+	_player.global_position = Vector3(inside.x, Interiors.FLOOR_TOP + 0.1, inside.y)
+	_player.velocity = Vector3.ZERO
+	await _frames(6)
+	if not main.world.town.interiors.player_inside():
+		_fail("Standing in the café should count as inside")
+	# The World settings: fewer people drawn, and the town waits while a game runs.
+	main.day_night.set_hour(12.0)
+	main.settings.world["npc_cap"] = 6
+	main.apply_world()
+	await _seconds(0.7)
+	var drawn := 0
+	for person in town.people:
+		if person.active:
+			drawn += 1
+	if drawn > 6:
+		_fail("'Most people drawn' at 6 should cap the people drawn (%d)" % drawn)
+	main.settings.world["day_minutes"] = 48.0
+	main.apply_world()
+	if not is_equal_approx(DayNight.day_minutes, 48.0):
+		_fail("The day length setting should reach the clock")
+	main.settings.world = LauncherSettings.WORLD_DEFAULTS.duplicate()
+	main.apply_world()
+	var reread := LauncherSettings.new("user://smoke_world_settings.json")
+	reread.world["curfew"] = 99.0
+	reread.world["npc_cap"] = 12
+	reread.save_settings()
+	reread.load_settings()
+	if not is_equal_approx(float(reread.world["curfew"]), 26.0) or int(reread.world["npc_cap"]) != 12:
+		_fail("World settings should save, load and stay in range (%s)" % str(reread.world))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://smoke_world_settings.json"))
+	main.in_tray = true  # hidden (like a game running): the power check freezes the town
+	main._update_power()
+	var someone: Townsperson = town.people[town.people.size() - 1]
+	var was := someone.global_position
+	main.day_night.set_hour(17.5)
+	await _seconds(0.7)
+	if someone.global_position != was:
+		_fail("While frozen (a game running) the town shouldn't move (%s: %s -> %s, frozen %s)" % [someone.person_name, str(was), str(someone.global_position), town.frozen])
+	if not town.frozen:
+		_fail("Hidden in the tray, the town should be frozen")
+	main.in_tray = false
+	main._update_power()
+	main.day_night.set_hour(12.0)
+	await _seconds(0.7)
+	_player.global_position = start
+	_player.velocity = Vector3.ZERO
+	await _frames(3)
+
+
 func _check_building() -> void:
 	var main: Node = _main
 	_player.stand_up()

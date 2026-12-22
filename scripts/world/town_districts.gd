@@ -180,7 +180,8 @@ func _build_lot(lot: Dictionary) -> void:
 	root.add_child(body)
 	# In the body's own space the model is unturned: w along x, d along z.
 	var local: Vector3 = TownPlan.SIZES[lot["key"]] * TownPlan.SCALE
-	body.add_child(Build.box_shape(local, Vector3(0, local.y / 2.0, 0)))
+	if not Interiors.has("lot:" + str(lot["id"])):  # those get walls and a room instead
+		body.add_child(Build.box_shape(local, Vector3(0, local.y / 2.0, 0)))
 	var model := fitted_model(lot["model"], TownPlan.SCALE)
 	if model == null:
 		body.add_child(Build.box_mesh(local, Materials.surface("town_concrete"), Vector3(0, local.y / 2.0, 0)))

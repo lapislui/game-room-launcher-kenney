@@ -30,7 +30,7 @@ func tick(seconds: float, game_hours := -1.0) -> void:
 	if game_hours < 0.0:
 		game_hours = 0.0
 		if day_night and not day_night.paused:
-			game_hours = seconds * 24.0 / (DayNight.DAY_MINUTES * 60.0)
+			game_hours = seconds * 24.0 / (DayNight.day_minutes * 60.0)
 	var daylight := day_night.daylight if day_night else 1.0
 	var night := day_night.is_night if day_night else false
 	var batteries: Array[Node] = []

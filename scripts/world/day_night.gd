@@ -1,14 +1,16 @@
 class_name DayNight
 extends Node3D
 ## The sun and moon going round, and the sky, outdoor light and fog following
-## them. One in-game day lasts DAY_MINUTES real minutes. Only the outside world
+## them. One in-game day lasts day_minutes real minutes (24 by default). Only the outside world
 ## is lit by the sun and moon (render layer 3, OUTSIDE): the rooms keep their
 ## own lamps and neon, and the house walls would let sunlight leak in otherwise.
 
 signal night_changed(is_night: bool)
 
 const OUTSIDE := 4  # render layer 3: terrain, house exterior, town, trees
-const DAY_MINUTES := 24.0  # one game hour per real minute
+const DAY_MINUTES := 24.0  # the default: one game hour per real minute
+## Real minutes per game day (the World settings' "Day length").
+static var day_minutes := DAY_MINUTES
 
 ## 0..24
 var hour := 17.0
@@ -63,7 +65,7 @@ func setup(environment: Environment) -> void:
 
 func _process(delta: float) -> void:
 	if not paused:
-		hour = fposmod(hour + delta * 24.0 / (DAY_MINUTES * 60.0), 24.0)
+		hour = fposmod(hour + delta * 24.0 / (day_minutes * 60.0), 24.0)
 	_refresh -= delta
 	if _refresh <= 0.0:
 		_refresh = 0.25
