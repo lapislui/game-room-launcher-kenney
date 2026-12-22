@@ -1276,9 +1276,9 @@ func surface_under() -> String:
 		if Island.road_distance(Vector2(spot.x, spot.z)) < Island.ROAD_HALF_WIDTH:
 			return "road"
 		return "sand" if spot.y < water_level + 1.3 else "grass"
-	if thing is Placeable or thing is Ladder:
+	if thing is Placeable or thing is Ladder or thing_name.begins_with("Pier"):
 		return "wood"
-	for word in ["Garage", "Porch", "Pavement", "Station", "Roof", "Kiosk", "Concrete", "Car"]:
+	for word in ["Garage", "Porch", "Pavement", "Station", "Roof", "Kiosk", "Concrete", "Car", "Quay", "Fountain"]:
 		if thing_name.contains(word):
 			return "stone"
 	if thing is VehicleBody3D:

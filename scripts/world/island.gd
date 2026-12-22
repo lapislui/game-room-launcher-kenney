@@ -4,7 +4,7 @@ extends RefCounted
 ## collision, and everything placed on it (trees, rocks, the road), so they
 ## all agree. Heights come from noise hills inside an island mask, sinking to
 ## the sea floor at the edge, and are pressed flat around the house plot, along
-## the road and under the town.
+## the roads and under the town's districts (TownPlan).
 
 const SEA_LEVEL := -1.6
 const FLAT := -0.06  # the plot, road and town: just under the house floor (y = 0)
@@ -18,10 +18,11 @@ const RADIUS := 150.0  # land out to here, beach, then the sea floor drops
 
 ## Flat areas (x0, z0, x1, z1) with how far the slope back to the hills runs.
 const PLOT := Rect2(-18.0, -15.0, 44.0, 35.0)  # house, yard, garage
-const TOWN := Rect2(74.0, 2.0, 76.0, 52.0)  # the fuel station is at its west end
+const TOWN := Rect2(74.0, 2.0, 76.0, 52.0)  # the old downtown; the fuel station is at its west end
 const FLAT_BLEND := 14.0
-## Road centre line, from in front of the house out to the town square.
-const ROAD := [Vector2(-9.0, 24.0), Vector2(15.0, 24.0), Vector2(45.0, 27.5), Vector2(75.0, 24.0), Vector2(100.0, 26.0), Vector2(146.0, 26.0)]
+## Main Street's centre line, from in front of the house through downtown to
+## Harbour Road. Straight east-west where other streets meet it (TownPlan).
+const ROAD := [Vector2(-31.5, 24.0), Vector2(-9.0, 24.0), Vector2(26.0, 24.0), Vector2(38.0, 26.0), Vector2(155.5, 26.0)]
 const ROAD_HALF_WIDTH := 3.5
 
 var verts_per_side: int
@@ -59,15 +60,20 @@ func height_at(x: float, z: float) -> float:
 	return lerpf(lerpf(a, b, tx), lerpf(c, d, tx), tz)
 
 
-## 0 on open land, 1 on the plot, road or town (and the blend in between).
+## 0 on open land, 1 on the plot, a road or the town (and the blend in between).
 static func flatness(x: float, z: float) -> float:
 	var p := Vector2(x, z)
-	var d := minf(_rect_distance(PLOT, p), _rect_distance(TOWN, p))
+	var d := minf(_rect_distance(PLOT, p), TownPlan.flat_distance(p))
 	d = minf(d, maxf(0.0, road_distance(p) - ROAD_HALF_WIDTH - 1.5))
 	return 1.0 - smoothstep(0.0, FLAT_BLEND, d)
 
 
+## Distance to the nearest road centre line: Main Street or any town street.
 static func road_distance(p: Vector2) -> float:
+	return minf(main_road_distance(p), TownPlan.street_distance(p))
+
+
+static func main_road_distance(p: Vector2) -> float:
 	var best := INF
 	for k in ROAD.size() - 1:
 		best = minf(best, _segment_distance(p, ROAD[k], ROAD[k + 1]))
@@ -85,6 +91,7 @@ func _raw_height(x: float, z: float) -> float:
 	var hills := 0.4 + maxf(0.0, _noise.get_noise_2d(x, z) + 0.15) * 20.0 + _detail.get_noise_2d(x, z) * 0.35
 	# Hills grow away from the house, so the plot sits in a gentle valley.
 	hills *= smoothstep(20.0, 70.0, Vector2(x, z).distance_to(Vector2(4.0, 2.0)))
+	hills = lerpf(hills, 0.4, TownPlan.shore_calm(Vector2(x, z)))
 	var h := lerpf(-9.0, hills, land)
 	# Beach: a gentle shelf around the shore.
 	return lerpf(h, FLAT, flatness(x, z))

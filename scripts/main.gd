@@ -783,6 +783,7 @@ func _build_hud() -> void:
 		var centre: Vector2 = spec[1]
 		var size: Vector3 = spec[2]
 		structures.append(Rect2(centre.x - size.x / 2.0, centre.y - size.z / 2.0, size.x, size.z))
+	structures.append_array(TownPlan.footprints())
 	map_hud.setup(player, world.island, structures, map_markers)
 
 	inventory_ui = InventoryUI.new()
@@ -1516,6 +1517,10 @@ func map_markers() -> Array:
 		["Town", Vector3(120.0, 0.0, Town.ROAD_Z), Color(1.0, 0.6, 0.85)],
 		["Fuel", Vector3(Town.STATION.get_center().x, 0.0, Town.STATION.get_center().y), Color(1.0, 0.4, 0.35)],
 		["Market", Vector3(SupplyStall.STALLS[1][1], 0.0, Town.ROAD_Z - 5.0), Color(0.55, 1.0, 0.5)],
+		["Park", Vector3(TownPlan.PARK.get_center().x, 0.0, TownPlan.PARK.get_center().y), Color(0.5, 0.95, 0.5)],
+		["Harbour", Vector3(TownPlan.QUAY.end.x, 0.0, TownPlan.PIERS[1]), Color(0.45, 0.8, 1.0)],
+		["Suburbs", Vector3(50.0, 0.0, 73.0), Color(1.0, 0.85, 0.6)],
+		["Factory", Vector3(80.0, 0.0, -70.0), Color(1.0, 0.7, 0.3)],
 	]
 	if car and player.driving != car:
 		markers.append(["Car", car.global_position, Color(0.75, 0.45, 1.0)])

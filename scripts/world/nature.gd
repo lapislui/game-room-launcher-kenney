@@ -8,7 +8,7 @@ extends Node3D
 ## distance in (set_quality).
 
 const CHUNK := 60.0
-const TREE_SPACING := 5.5  # candidate grid for trees; noise decides which grow
+const TREE_SPACING := 4.5  # candidate grid for trees; noise decides which grow
 const TREE_DIR := "res://assets/models/kenney_nature_kit/"
 ## Kenney's mint and teal palette, swapped for greens and browns that sit
 ## with the photo-textured grass. Empty this to keep Kenney's own colours.

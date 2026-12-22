@@ -11,7 +11,9 @@ extends SceneTree
 ## into one is reported.
 const STRUCTURE_NAMES := ["Terrain", "Sea", "Boundary", "Floor", "Wall", "Ceiling", "Roof", "Road", "Pavement",
 	"Ground", "Plot", "Lawn", "Path", "Driveway", "Stair", "Step", "Fence", "Trim", "Frame",
-	"GarageBack", "GarageWest", "GarageEast", "GarageFront"]
+	"GarageBack", "GarageWest", "GarageEast", "GarageFront", "SportsField", "Quay", "Pier"]
+## Single-mesh models whose crown or arm overhangs a slim collider on purpose.
+const OVERHANG_NAMES := ["Lamp", "Tree", "Crane", "Lighthouse", "TrafficLight"]
 ## People sit on benches and walk about: not props.
 
 
@@ -76,7 +78,7 @@ static func audit(scene_root: Node, min_overlap := 0.05) -> Array[String]:
 				var low := _clip_height(part, look.position.y, look.position.y + 2.0)
 				if low.size.y > 0.05:
 					visuals.append([body, low.grow(-0.1 * minf(low.size.x, low.size.z))])
-		if shapes.is_empty() or look.size == Vector3.ZERO or is_structure(body) or String(body.name).contains("Lamp"):
+		if shapes.is_empty() or look.size == Vector3.ZERO or is_structure(body) or _overhangs(body):
 			continue
 		var hit := merged(shapes)
 		# What you'd walk into: up to 2 m above its base (lamp arms and awnings overhang).
@@ -171,6 +173,13 @@ static func merged(boxes: Array[AABB]) -> AABB:
 	for box in boxes:
 		out = out.merge(box)
 	return out
+
+
+static func _overhangs(body: Node) -> bool:
+	for word: String in OVERHANG_NAMES:
+		if String(body.name).contains(word):
+			return true
+	return false
 
 
 static func _has_person(body: Node) -> bool:

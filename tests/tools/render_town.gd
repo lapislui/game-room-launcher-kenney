@@ -1,0 +1,73 @@
+extends SceneTree
+## Renders screenshots of the town from the air and from the street, for
+## checking the layout by eye. Needs a display (Xvfb on Linux). From the
+## project folder:
+##   OUT=/some/folder TAG=town [NIGHT=1] xvfb-run -a -s "-screen 0 1280x720x24" \
+##     godot --path . --rendering-driver opengl3 --resolution 1280x720 --script res://tests/tools/render_town.gd
+## VIEWS=name,name renders only those. Uses its own user:// files, never your save.
+
+const VIEWS := {
+	"island": [Vector3(40.0, 170.0, 190.0), Vector3(50.0, 0.0, 10.0)],
+	"overhead": [Vector3(55.0, 280.0, 11.0), Vector3(55.0, 0.0, 10.0)],
+	"downtown": [Vector3(30.0, 30.0, 45.0), Vector3(100.0, 0.0, 15.0)],
+	"civic": [Vector3(70.0, 35.0, 20.0), Vector3(100.0, 0.0, -35.0)],
+	"park": [Vector3(95.0, 12.0, -20.0), Vector3(118.0, 0.0, -40.0)],
+	"suburbs": [Vector3(10.0, 25.0, 45.0), Vector3(50.0, 0.0, 85.0)],
+	"street": [Vector3(52.0, 1.7, 62.0), Vector3(90.0, 1.5, 56.0)],
+	"industrial": [Vector3(40.0, 35.0, -40.0), Vector3(85.0, 0.0, -80.0)],
+	"harbour": [Vector3(140.0, 25.0, 30.0), Vector3(175.0, 0.0, -10.0)],
+	"school": [Vector3(95.0, 18.0, 45.0), Vector3(112.0, 0.0, 72.0)],
+}
+
+
+func _init() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var main: Node3D = load("res://scenes/main.tscn").instantiate()
+	main.library_path = "user://render_library.json"
+	main.settings_path = "user://render_settings.json"
+	main.save_path = "user://render_save.json"
+	main.planner_path = "user://render_planner.json"
+	main.show_main_menu = false
+	main.load_save_on_start = false
+	main.cover_api_url = "http://127.0.0.1:1/api/v2"  # never the real API
+	root.add_child(main)
+	main.synvy.base_url = "http://127.0.0.1:1"
+	main.weather.set_kind("clear", 100000.0, true)
+	if OS.get_environment("NIGHT") != "":
+		main.day_night.set_hour(22.0)
+	else:
+		main.day_night.set_hour(12.0)
+	for _i in 60:
+		await process_frame
+	# No fog, so the aerial views reach across the island.
+	for env_node: WorldEnvironment in main.find_children("*", "WorldEnvironment", true, false):
+		env_node.environment.fog_enabled = false
+		env_node.environment.volumetric_fog_enabled = false
+	var cam := Camera3D.new()
+	cam.fov = 70.0
+	cam.far = 2000.0
+	cam.cull_mask = 0xFFFFF
+	root.add_child(cam)
+	cam.current = true
+	var out := OS.get_environment("OUT")
+	if out == "":
+		out = OS.get_user_data_dir()
+	var tag := OS.get_environment("TAG")
+	if tag == "":
+		tag = "town"
+	var only := OS.get_environment("VIEWS").split(",", false)
+	for view: String in VIEWS:
+		if not only.is_empty() and not only.has(view):
+			continue
+		var spot: Array = VIEWS[view]
+		cam.look_at_from_position(spot[0], spot[1])
+		for _i in 10:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		var path := "%s/%s_%s.png" % [out, tag, view]
+		root.get_viewport().get_texture().get_image().save_png(path)
+		print("render_town: ", path)
+	quit()

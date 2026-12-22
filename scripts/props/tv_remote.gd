@@ -74,8 +74,8 @@ func use_held(player: Node) -> void:
 
 
 func begin_close_up(player: Node) -> void:
-	if close_up:
-		return
+	if close_up or holder == null:
+		return  # only while carried
 	close_up = true
 	freeze = true  # placed by hand each frame, not pulled by the carry spring
 	if player and player.has_method("set_remote_view"):
