@@ -497,6 +497,7 @@ func _check_radio_and_remote() -> void:
 	if radio.player.playing:
 		_fail("Radio did not stop")
 
+	_check_keybinds()
 	var remote := _main.get_node("Bedroom/TVRemote")
 	remote.press("next")
 	var first: String = _main.tv.current_title
@@ -533,11 +534,55 @@ func _check_radio_and_remote() -> void:
 	remote.click_at(from, (target - from).normalized())
 	if _main.tv.current_title == before:
 		_fail("Clicking > on the remote should change the channel")
+	# ...and the keyboard works the buttons too.
+	before = _main.tv.current_title
+	_player._unhandled_input(_key(KEY_D))
+	if _main.tv.current_title == before:
+		_fail("D with the remote up close should change the channel")
+	_player._unhandled_input(_key(KEY_A))
+	if _main.tv.current_title != before:
+		_fail("A with the remote up close should go back a channel")
+	var keys_to_buttons := {KEY_RIGHT: "next", KEY_LEFT: "prev", KEY_SPACE: "play", KEY_T: "play", KEY_X: "stop", KEY_F: "power", KEY_W: ""}
+	for keycode: Key in keys_to_buttons:
+		if _player.remote_key_for(_key(keycode)) != keys_to_buttons[keycode]:
+			_fail("%s on the remote should press '%s', pressed '%s'" % [OS.get_keycode_string(keycode), keys_to_buttons[keycode], _player.remote_key_for(_key(keycode))])
 	remote.use_held(_player)
 	if remote.close_up or _player.remote_view != null or _player.input_locked:
 		_fail("Right-click again should put the remote back down")
 	_player.release_held()
 	remote.return_home()
+
+
+## Every action can be done from the keyboard or mouse (laptop touchpads have
+## no middle button or wheel, so those have keys too).
+func _check_keybinds() -> void:
+	var pad_only := ["look_left", "look_right", "look_up", "look_down", "car_throttle", "car_brake"]  # mouse look, W/S drive
+	for action in InputMap.get_actions():
+		if String(action).begins_with("ui_") or pad_only.has(String(action)):
+			continue
+		var has_key := false
+		for event in InputMap.action_get_events(action):
+			has_key = has_key or event is InputEventKey or event is InputEventMouseButton
+		if not has_key:
+			_fail("Action '%s' has no key or mouse button" % action)
+	var wanted := {"place": KEY_T, "zoom": KEY_Y, "use_held": KEY_U, "hotbar_prev": KEY_BRACKETLEFT, "hotbar_next": KEY_BRACKETRIGHT}
+	for action: String in wanted:
+		if not _key(wanted[action]).is_action_pressed(action):
+			_fail("%s should be bound to %s" % [action, OS.get_keycode_string(wanted[action])])
+	for action: String in ["zoom", "use_held", "throw"]:
+		var mouse_bound := false
+		for event in InputMap.action_get_events(action):
+			mouse_bound = mouse_bound or event is InputEventMouseButton
+		if not mouse_bound:
+			_fail("%s should keep its mouse button" % action)
+
+
+func _key(keycode: Key) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.physical_keycode = keycode
+	event.keycode = keycode
+	event.pressed = true
+	return event
 
 
 ## E on the PC opens the library window; E on the arcade launches some game.
@@ -1348,11 +1393,11 @@ func _check_inventory() -> void:
 	if not _player.current_prompt().contains("Place planter box"):
 		_fail("The prompt while placing says '%s'" % _player.current_prompt())
 	var count_before: int = main.placed_root.get_child_count()
-	_player.use_equipped()
+	_player.on_action(_key(KEY_T))
 	await _frames(2)
 	var planter: Node = main.placed_root.get_child(main.placed_root.get_child_count() - 1)
 	if main.placed_root.get_child_count() != count_before + 1 or planter.get("item_id") != "planter" or inv.count_of("planter") != 1:
-		_fail("LMB should put the planter down and take one from the stack")
+		_fail("T should put the planter down and take one from the stack")
 		return
 	if planter.global_position.distance_to(spot) > 3.0 or absf(planter.global_position.y - main.world.island.height_at(planter.global_position.x, planter.global_position.z)) > 0.15:
 		_fail("The planter should sit on the ground in front of you (at %s)" % planter.global_position)

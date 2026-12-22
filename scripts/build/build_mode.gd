@@ -13,7 +13,7 @@ extends Node3D
 ## take it down and get the materials back.
 ##
 ## B toggles build mode (Tab switches Place / Build, F changes the material,
-## 1-9 or the wheel picks, LMB places, B or Esc leaves). Outside build mode,
+## 1-9, [ ] or the wheel picks, LMB or T places, B or Esc leaves). Outside build mode,
 ## selecting a placeable in the hotbar shows the same grid and ghost.
 
 signal changed
@@ -192,7 +192,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		pick(-1)
 	elif event.is_action_pressed("hotbar_next"):
 		pick(1)
-	elif event.is_action_pressed("throw"):
+	elif event.is_action_pressed("throw") or event.is_action_pressed("place"):
 		place()
 	else:
 		handled = false
@@ -487,5 +487,5 @@ func prompt() -> String:
 	if id.is_empty():
 		return "Nothing to place: get things from the stalls, or Tab for the Build tab" if active else ""
 	if valid:
-		return "[LMB]  Place %s      [R]  Rotate" % name_of(id).to_lower() if not is_structure(id) else "[LMB]  Build %s (%s)      [R]  Rotate" % [name_of(id).to_lower(), cost_text(id)]
+		return "[LMB / T]  Place %s      [R]  Rotate" % name_of(id).to_lower() if not is_structure(id) else "[LMB / T]  Build %s (%s)      [R]  Rotate" % [name_of(id).to_lower(), cost_text(id)]
 	return reason

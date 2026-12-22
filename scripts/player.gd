@@ -263,6 +263,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if climbing and event.is_action_pressed("interact"):
 		stop_climb()
 		return
+	on_action(event)
+
+
+## The walking keys, once the mouse is captured (the tests call this directly).
+func on_action(event: InputEvent) -> void:
 	if event.is_action_pressed("sleep") and is_on_bed():
 		sleep_requested.emit()
 	elif event.is_action_pressed("map"):
@@ -285,6 +290,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		pocket_held()
 	elif event.is_action_pressed("rotate_item") and builder and not builder.current_id().is_empty():
 		builder.turn()
+	elif event.is_action_pressed("place") and builder and not builder.active and not builder.current_id().is_empty():
+		builder.place()
 	elif event.is_action_pressed("build_mode") and builder:
 		builder.toggle()
 	elif event.is_action_pressed("hotbar_prev"):
@@ -327,6 +334,28 @@ func _remote_input(event: InputEvent) -> void:
 	if click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
 		get_viewport().set_input_as_handled()
 		remote_view.click_at(camera.project_ray_origin(click.position), camera.project_ray_normal(click.position))
+		return
+	var key := remote_key_for(event)
+	if not key.is_empty():
+		get_viewport().set_input_as_handled()
+		remote_view.press(key)
+
+
+## The remote's buttons from keys and the controller, without the mouse.
+static func remote_key_for(event: InputEvent) -> String:
+	if event.is_echo() or event is InputEventJoypadMotion:
+		return ""  # sticks and triggers repeat while held: buttons only
+	if event.is_action_pressed("move_left") or event.is_action_pressed("hotbar_prev"):
+		return "prev"
+	if event.is_action_pressed("move_right") or event.is_action_pressed("hotbar_next"):
+		return "next"
+	if event.is_action_pressed("jump") or event.is_action_pressed("place") or event.is_action_pressed("ui_accept") or event.is_action_pressed("throw"):
+		return "play"
+	if event.is_action_pressed("remove_game"):
+		return "stop"
+	if event.is_action_pressed("flashlight"):
+		return "power"
+	return ""
 
 
 ## The remote calls this when it comes up close (remote) or goes back (null).
@@ -1202,7 +1231,7 @@ func _has_prompt(target: Node) -> bool:
 
 func current_prompt() -> String:
 	if remote_view:
-		return "Click the buttons      [RMB / Esc]  Put the remote down"
+		return "Click the buttons, or [A/D] channel  [Space/T] play  [X] stop  [F] power      [RMB / U / Esc]  Put it down"
 	if driving:
 		return driving.get_driving_hint()
 	if seated_on:

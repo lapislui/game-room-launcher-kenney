@@ -148,7 +148,7 @@ var _power_timer := 0.0
 ## Frame cap while you're in the room, per graphics mode (0 = the monitor's refresh rate).
 const MODE_FPS := {"battery": 30, "balanced": 60, "high": 0}
 const BACKGROUND_FPS := 10
-const WALK_HINT := "WASD move   Shift sprint   E use / pocket   hold E carry   1-9 select   Tab backpack   LMB use / throw   Q drop   G pocket carried   R rotate   C crouch / crawl   Alt+A/D lean   Space at a ledge climb / vault   M map   V view   P photo   J journal   N planner   H tidy up   F flashlight   Esc menu"
+const WALK_HINT := "WASD move   Shift sprint   E use / pocket   hold E carry   1-9 / [ ] select   Tab backpack   LMB use / throw   RMB / U use carried   Q drop   G pocket carried   B build   T place   R rotate   C crouch / crawl   Alt+A/D lean   Space at a ledge climb / vault   Y zoom   M map   V view   P photo   J journal   N planner   H tidy up   F flashlight   Z sleep (bed)   Esc menu"
 const DRIVE_HINT := "W drive   S brake / reverse   A D steer   Space handbrake   C camera   L lights   R radio   E get out   Esc menu"  # tabbed out, room still visible on another screen
 const HIDDEN_FPS := 2  # minimised, or a game is running: nothing is drawn
 
@@ -269,8 +269,12 @@ func _setup_input_map() -> void:
 		"journal": [KEY_J],
 		"planner": [KEY_N],
 		"build_mode": [KEY_B],
-		"hotbar_prev": [],
-		"hotbar_next": [],
+		"place": [KEY_T],  # LMB places too (as "throw")
+		# Keyboard twins of the mouse-only actions, for touchpads:
+		"zoom": [KEY_Y],  # + middle mouse
+		"use_held": [KEY_U],  # + RMB
+		"hotbar_prev": [KEY_BRACKETLEFT],  # + wheel
+		"hotbar_next": [KEY_BRACKETRIGHT],
 		"look_left": [],
 		"look_right": [],
 		"look_up": [],
@@ -291,7 +295,7 @@ func _setup_input_map() -> void:
 
 	var mouse := {"throw": MOUSE_BUTTON_LEFT, "use_held": MOUSE_BUTTON_RIGHT, "zoom": MOUSE_BUTTON_MIDDLE}
 	for action: String in mouse:
-		if InputMap.has_action(action) and not InputMap.action_get_events(action).is_empty():
+		if _has_event(action, "InputEventMouseButton"):
 			continue
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
@@ -349,6 +353,15 @@ func _add_pad_bindings() -> void:
 		motion.device = -1
 		InputMap.action_add_event(action, motion)
 		InputMap.action_set_deadzone(action, 0.25 if action.begins_with("move") or action.begins_with("look") else 0.4)
+
+
+func _has_event(action: String, type: String) -> bool:
+	if not InputMap.has_action(action):
+		return false
+	for event in InputMap.action_get_events(action):
+		if event.is_class(type):
+			return true
+	return false
 
 
 func _has_pad_event(action: String) -> bool:
@@ -1080,15 +1093,18 @@ func controls_text() -> String:
 WASD move    Shift sprint    Space jump (at a ledge: climb or vault; in the air with a paraglider: glide)
 C crouch / crawl / stand (sprinting: slide)    Ctrl hold to crouch    Alt + A/D lean
 E use / pocket    hold E carry or pick up    G pocket what you carry    Q drop
-1-9 or wheel select    Tab backpack    LMB use / throw    RMB use what you carry
-F flashlight    V first / third person    middle mouse zoom    H tidy up (a dream)
+1-9, wheel or [ ] select    Tab backpack    LMB use / throw    RMB or U use what you carry
+F flashlight    V first / third person    middle mouse or Y zoom    H tidy up (a dream)
+X (looking at a game case) remove the game from the shelf
 
 BUILDING
-B build mode    Tab Place / Build    F material    1-9 / wheel pick    R rotate    LMB place
+B build mode    Tab Place / Build    F material    1-9, wheel or [ ] pick    R rotate    LMB or T place
+A placeable selected in the hotbar shows its ghost outside build mode too: R rotate, LMB or T place
 hold E on a placed thing: pick it up (building pieces give their materials back)
 
 THE REST
 M map    J journal    N planner    P photo mode    Z (on the bed) sleep
+TV remote (hold it, RMB or U): click its buttons, or A/D or arrows change channel, Space / Enter / T play, X stop, F power, RMB / U / E / Esc put it down
 Esc pause    In the car: W/S drive, A/D steer, Space handbrake, C camera, L lights, R radio, E get out
 
 CONTROLLER
