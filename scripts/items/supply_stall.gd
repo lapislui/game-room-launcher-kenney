@@ -66,6 +66,6 @@ static func build(title: String, colour: Color, items: Array) -> Node3D:
 	for k in items.size():
 		var sample := SupplySample.make(items[k][0], items[k][1])
 		sample.position = Vector3(-WIDTH / 2.0 + 0.2 + k * spacing if items.size() > 1 else 0.0, COUNTER_HEIGHT + 0.05, 0.05)
-		sample.rotation.y = 0.4
+		sample.rotation.y = 0.4 if spacing > 0.55 else 0.0  # crowded counters: square on, so they don't overlap
 		stall.add_child(sample)
 	return stall

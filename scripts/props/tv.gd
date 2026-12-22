@@ -10,10 +10,12 @@ const SCREEN_PIXELS := Vector2i(960, 540)
 const IDLE_COLOR := Color(0.12, 0.14, 0.22)
 
 signal close_requested
+## The remote's PLAY: start the game on this channel (its exe path).
+signal launch_requested(exe: String)
 
 var is_on := true
 var current_title := ""
-var _channels: Array[Dictionary] = []  # {"name", "color"}
+var _channels: Array[Dictionary] = []  # {"name", "color", "cover", "exe"}
 var _channel := -1
 
 var _viewport: SubViewport
@@ -120,6 +122,10 @@ func use(_player: Node) -> void:
 	if not running_game.is_empty():
 		close_requested.emit()
 		return
+	toggle_power()
+
+
+func toggle_power() -> void:
 	is_on = not is_on
 	Sfx.play_at(self, "click")
 	_glow.visible = is_on
@@ -195,12 +201,50 @@ func now_playing(title: String, color: Color, cover: Texture2D = null) -> void:
 
 
 func next_channel() -> void:
+	_step_channel(1)
+
+
+func prev_channel() -> void:
+	_step_channel(-1)
+
+
+func _step_channel(step: int) -> void:
 	if _channels.is_empty():
 		_show("NO SIGNAL", "Add some games first", IDLE_COLOR)
 		return
-	_channel = (_channel + 1) % _channels.size()
+	if not is_on:
+		toggle_power()
+	if _channel < 0:
+		_channel = 0 if step > 0 else _channels.size() - 1
+	else:
+		_channel = posmod(_channel + step, _channels.size())
 	var game: Dictionary = _channels[_channel]
-	_show("CH %d" % (_channel + 1), game["name"], Color(game["color"]).darkened(0.35), game.get("cover"))
+	_show("CH %d   ·   PLAY to start" % (_channel + 1), game["name"], Color(game["color"]).darkened(0.35), game.get("cover"))
+
+
+## The exe of the game on the current channel, or "" before any channel is picked.
+func channel_exe() -> String:
+	if _channel < 0 or _channel >= _channels.size():
+		return ""
+	return String(_channels[_channel].get("exe", ""))
+
+
+## The remote's PLAY: launch what's on, or say how to pick something.
+func play_channel() -> void:
+	if not running_game.is_empty():
+		show_running()
+		return
+	var exe := channel_exe()
+	if exe.is_empty():
+		_show("NO CHANNEL", "Press < or > to pick a game", IDLE_COLOR)
+		return
+	launch_requested.emit(exe)
+
+
+## The remote's STOP: ask a running game to close.
+func stop_running() -> void:
+	if not running_game.is_empty():
+		close_requested.emit()
 
 
 ## With cover art, the art carries the title, so the big title text is hidden.

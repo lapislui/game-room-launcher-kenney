@@ -20,6 +20,10 @@ func setup(width: float, height: float) -> void:
 	_width = width
 	sync_to_physics = true
 	_shutter = Materials.model("rollershutter_door")
+	# The file holds two doors side by side: keep the plain one, hide the
+	# graffiti one (it stuck out through the garage wall).
+	for extra: Node3D in _shutter.find_children("rollershutter_door_graffiti", "Node3D", true, false):
+		extra.visible = false
 	add_child(_shutter)
 	_collision.shape = _shape
 	add_child(_collision)

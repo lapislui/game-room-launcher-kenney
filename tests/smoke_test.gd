@@ -498,12 +498,46 @@ func _check_radio_and_remote() -> void:
 		_fail("Radio did not stop")
 
 	var remote := _main.get_node("Bedroom/TVRemote")
-	remote.use_held(_player)
+	remote.press("next")
 	var first: String = _main.tv.current_title
-	remote.use_held(_player)
+	remote.press("next")
 	var second: String = _main.tv.current_title
 	if first == second or not [first, second].has("Test Game One") or not [first, second].has("Test Game Two"):
 		_fail("Remote should flip between both games, showed '%s' then '%s'" % [first, second])
+	remote.press("prev")
+	if _main.tv.current_title != first:
+		_fail("Remote < should go back to '%s', shows '%s'" % [first, _main.tv.current_title])
+	# PLAY asks for the game on screen.
+	var asked: Array[String] = []
+	var on_launch := func(exe: String) -> void: asked.append(exe)
+	_main.tv.launch_requested.connect(on_launch)
+	remote.press("play")
+	_main.tv.launch_requested.disconnect(on_launch)
+	if asked.size() != 1 or asked[0] != _main.tv.channel_exe() or asked[0].is_empty():
+		_fail("Remote PLAY should ask to launch the game on the TV, asked %s" % [asked])
+	# Up close: the buttons are clickable through the camera.
+	_player.pick_up(remote)
+	remote.use_held(_player)
+	if not remote.close_up or _player.remote_view != remote or not _player.input_locked:
+		_fail("Right-click with the remote should bring it up close")
+	remote.global_transform = remote.close_up_transform(_player.camera.global_transform)
+	var target: Vector3 = remote.get_node("Button_next").global_position
+	var from: Vector3 = _player.camera.global_position
+	if remote.button_at(from, (target - from).normalized()) != "next":
+		_fail("Clicking at the > button should hit it, hit '%s'" % remote.button_at(from, (target - from).normalized()))
+	var on_screen: Vector2 = _player.camera.unproject_position(target)
+	var vis: Vector2 = _player.get_viewport().get_visible_rect().size
+	if on_screen.x < 0.0 or on_screen.y < 0.0 or on_screen.x > vis.x or on_screen.y > vis.y or _player.camera.is_position_behind(target):
+		_fail("Remote buttons should be on screen up close, > is at %s" % on_screen)
+	var before: String = _main.tv.current_title
+	remote.click_at(from, (target - from).normalized())
+	if _main.tv.current_title == before:
+		_fail("Clicking > on the remote should change the channel")
+	remote.use_held(_player)
+	if remote.close_up or _player.remote_view != null or _player.input_locked:
+		_fail("Right-click again should put the remote back down")
+	_player.release_held()
+	remote.return_home()
 
 
 ## E on the PC opens the library window; E on the arcade launches some game.
@@ -949,6 +983,57 @@ func _check_graphics_and_power() -> void:
 
 ## The island outside: terrain under the plot, walking out of the front door,
 ## day and night, the garage door, and the world following the graphics mode.
+## The planned town: every lot built, on flat ground, clear of the streets
+## and of every other lot; no tree or rock grows on a street or in a building.
+func _check_town(island: Island) -> void:
+	var lots := TownPlan.lots()
+	if lots.size() < 40:
+		_fail("The town should have at least 40 lots, has %d" % lots.size())
+	var rects: Array[Rect2] = []
+	var houses := 0
+	for lot in lots:
+		var rect := TownPlan.lot_rect(lot)
+		var problem := TownPlan.lot_problem(rect, rects)
+		if not problem.is_empty():
+			_fail("Town lot %s: %s" % [lot["id"], problem])
+		rects.append(rect)
+		var at: Vector2 = lot["at"]
+		if absf(island.height_at(at.x, at.y) - Island.FLAT) > 0.05:
+			_fail("Town lot %s isn't on flat ground (%.2f)" % [lot["id"], island.height_at(at.x, at.y)])
+		if not ResourceLoader.exists(lot["model"]):
+			_fail("Town lot %s's model %s is missing" % [lot["id"], lot["model"]])
+		if not _main.has_node("World/Town/Districts/%s" % lot["id"]):
+			_fail("Town lot %s wasn't built" % lot["id"])
+		if lot["kind"] == "house":
+			houses += 1
+	if houses < 25:
+		_fail("The suburbs should have at least 25 houses, have %d" % houses)
+	for path in ["Streets", "StreetPavements", "TownHall", "PoliceStation", "FireStation", "Hospital", "School", "Library",
+			"CentralPark/Fountain", "CentralPark/Playground", "SportsField", "Harbour/Quay", "Harbour/Pier0", "Harbour/Lighthouse", "Harbour/Crane"]:
+		if not _main.has_node("World/Town/Districts/" + path):
+			_fail("The town is missing %s" % path)
+	for street: Array in TownPlan.STREETS:
+		for end: Vector2 in street:
+			if absf(island.height_at(end.x, end.y) - Island.FLAT) > 0.05:
+				_fail("Street end %s isn't flat (%.2f)" % [end, island.height_at(end.x, end.y)])
+	# The piers reach the sea.
+	var pier_end := Vector2(TownPlan.QUAY.end.x + TownPlan.PIER_LENGTH, TownPlan.PIERS[1])
+	if island.height_at(pier_end.x, pier_end.y) > Island.SEA_LEVEL - 1.0:
+		_fail("The piers should end over the sea (%.2f there)" % island.height_at(pier_end.x, pier_end.y))
+	var bad := 0
+	for mm: MultiMeshInstance3D in _main.nature.find_children("*", "MultiMeshInstance3D", true, false):
+		for k in mm.multimesh.instance_count:
+			var p := mm.multimesh.get_instance_transform(k).origin
+			var flat := Vector2(p.x, p.z)
+			if Island.road_distance(flat) < TownPlan.STREET_HALF_WIDTH + 0.5:
+				bad += 1
+			for rect in rects:
+				if rect.has_point(flat):
+					bad += 1
+	if bad > 0:
+		_fail("%d trees, rocks or bushes grow on a street or inside a building" % bad)
+
+
 func _check_world() -> void:
 	var world: World = _main.world
 	for path in ["World/Terrain", "World/Sea", "World/Boundary", "World/HouseExterior/Garage/GarageDoor",
@@ -962,6 +1047,7 @@ func _check_world() -> void:
 		_fail("Past the shore the ground should be under the sea")
 	if _main.nature.instance_count("pine") + _main.nature.instance_count("broadleaf") < 200:
 		_fail("The island should have woods, found %d trees" % (_main.nature.instance_count("pine") + _main.nature.instance_count("broadleaf")))
+	_check_town(island)
 
 	# The terrain is solid where the height map says it is, hills included.
 	var space := _player.get_world_3d().direct_space_state

@@ -128,6 +128,14 @@ static func build_image(isl: Island, structures: Array[Rect2]) -> Image:
 		var steps := int(a.distance_to(b) / 1.0)
 		for s in steps + 1:
 			_paint_disc(image, a.lerp(b, float(s) / steps), Island.ROAD_HALF_WIDTH, road)
+	for street: Array in TownPlan.STREETS:
+		_paint_rect(image, TownPlan.street_rect(street), road)
+	var green := Color(0.36, 0.62, 0.3)
+	_paint_rect(image, TownPlan.PARK, green)
+	_paint_rect(image, TownPlan.SPORTS_FIELD, green)
+	_paint_rect(image, TownPlan.QUAY, Color(0.6, 0.6, 0.62))
+	for z: float in TownPlan.PIERS:
+		_paint_rect(image, Rect2(TownPlan.QUAY.end.x, z - TownPlan.PIER_WIDTH / 2.0, TownPlan.PIER_LENGTH, TownPlan.PIER_WIDTH), Color(0.55, 0.42, 0.3))
 	for rect in structures:
 		_paint_rect(image, rect, Color(0.42, 0.36, 0.4))
 	return image

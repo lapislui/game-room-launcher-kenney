@@ -55,7 +55,7 @@ func build() -> void:
 		spots.append(Vector2(x, south))
 	for stall: Array in SupplyStall.STALLS:
 		spots.append(Vector2(float(stall[1]), north))
-		spots.append(Vector2(float(stall[1]) + 3.0, north - 1.0))
+		spots.append(Vector2(float(stall[1]) + SupplyStall.WIDTH / 2.0 + 1.4, north - 1.0))  # clear of the stall's side
 	for k in PEOPLE.size():
 		var spec: Array = PEOPLE[k]
 		var person := Townsperson.new()

@@ -438,6 +438,7 @@ func _build_rooms() -> void:
 		_close_game(case_body.exe_path if case_body != null and is_instance_valid(case_body) else game_monitor.current())
 	)
 	tv.close_requested.connect(func() -> void: _close_game(game_monitor.current()))
+	tv.launch_requested.connect(_launch_from_remote)
 	game_room.pc_monitor.library_requested.connect(_open_scan_dialog)
 	game_room.arcade.random_game_requested.connect(_launch_random_game)
 	game_room.light_switch.toggled.connect(_on_switch_toggled)
@@ -680,7 +681,7 @@ func _all_cases() -> Array[Node]:
 func _refresh_tv_channels() -> void:
 	var channels: Array[Dictionary] = []
 	for case_body in _all_cases():
-		channels.append({"name": case_body.game_name, "color": case_body.case_color, "cover": case_body.cover_texture})
+		channels.append({"name": case_body.game_name, "color": case_body.case_color, "cover": case_body.cover_texture, "exe": case_body.exe_path})
 	tv.set_channels(channels)
 
 
@@ -782,6 +783,7 @@ func _build_hud() -> void:
 		var centre: Vector2 = spec[1]
 		var size: Vector3 = spec[2]
 		structures.append(Rect2(centre.x - size.x / 2.0, centre.y - size.z / 2.0, size.x, size.z))
+	structures.append_array(TownPlan.footprints())
 	map_hud.setup(player, world.island, structures, map_markers)
 
 	inventory_ui = InventoryUI.new()
@@ -1515,6 +1517,10 @@ func map_markers() -> Array:
 		["Town", Vector3(120.0, 0.0, Town.ROAD_Z), Color(1.0, 0.6, 0.85)],
 		["Fuel", Vector3(Town.STATION.get_center().x, 0.0, Town.STATION.get_center().y), Color(1.0, 0.4, 0.35)],
 		["Market", Vector3(SupplyStall.STALLS[1][1], 0.0, Town.ROAD_Z - 5.0), Color(0.55, 1.0, 0.5)],
+		["Park", Vector3(TownPlan.PARK.get_center().x, 0.0, TownPlan.PARK.get_center().y), Color(0.5, 0.95, 0.5)],
+		["Harbour", Vector3(TownPlan.QUAY.end.x, 0.0, TownPlan.PIERS[1]), Color(0.45, 0.8, 1.0)],
+		["Suburbs", Vector3(50.0, 0.0, 73.0), Color(1.0, 0.85, 0.6)],
+		["Factory", Vector3(80.0, 0.0, -70.0), Color(1.0, 0.7, 0.3)],
 	]
 	if car and player.driving != car:
 		markers.append(["Car", car.global_position, Color(0.75, 0.45, 1.0)])
@@ -1774,6 +1780,23 @@ func _launch_random_game() -> void:
 		show_toast("No games in the room yet. Use the PC to add some.", true)
 		return
 	console.insert(cases.pick_random())
+
+
+## The remote's PLAY: the game on the TV goes in the console and starts.
+func _launch_from_remote(exe: String) -> void:
+	var case_body := _case_for_exe(exe)
+	if case_body == null:
+		show_toast("That game isn't in the room any more.", true)
+		return
+	if console.is_busy():
+		if console.loaded_case == case_body:
+			return
+		show_toast("%s is in the console. Close it first (STOP on the remote)." % console.loaded_case.display_name, true)
+		return
+	if case_body.held:
+		show_toast("Put %s down first." % case_body.display_name, true)
+		return
+	console.insert(case_body)
 
 
 ## Puts what's running into the console and on the TV, and takes it out when it stops.

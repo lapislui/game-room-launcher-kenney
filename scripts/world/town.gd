@@ -1,8 +1,10 @@
 class_name Town
 extends RefCounted
-## The road from the house to town, and the town: a square of shops round the
-## road with lit windows and neon signs, pavements, street lamps, benches and
-## bins. Lamps and windows light up at night.
+## The road from the house to town, and downtown: shops either side of Main
+## Street with lit windows and neon signs, pavements, street lamps, benches and
+## bins, the fuel station. Lamps and windows light up at night. The rest of
+## the town (streets, districts, park, harbour) is TownDistricts, laid out by
+## TownPlan.
 ##
 ## The buildings are Kenney City Kit (Commercial) models (CC0), all at one
 ## scale so the floors line up; their painted windows glow at night. If a
@@ -58,6 +60,9 @@ func build(world: World) -> void:
 	_build_pavements()
 	_build_fuel_station()
 	_build_lamps()
+	var districts := TownDistricts.new()
+	districts.build(self, _island)
+	night_lights.append_array(districts.night_lights)
 	world.night_lights.append_array(night_lights)
 
 
@@ -352,16 +357,21 @@ func _build_lamps() -> void:
 		var t := 0.0
 		while t < length:
 			var p := a + dir * t + side
-			# Not in the way of the driveway, where the car pulls out onto the road.
+			# Not in the way of the driveway, where the car pulls out onto the road,
+			# nor in the mouth of a side street.
 			var by_driveway := p.distance_to(Vector2(HouseExterior.GARAGE.get_center().x, 27.0)) < 7.0
-			if travelled + t > 14.0 and not by_driveway:
+			var by_street := TownPlan.street_distance(p) < TownPlan.STREET_HALF_WIDTH + 2.0
+			if travelled + t > 14.0 and not by_driveway and not by_street:
 				spots.append(Vector3(p.x, 0, p.y))
 				spot_roads.append(a + dir * t)
 			t += LAMP_SPACING
 		travelled += length
 	for k in spots.size():
 		var spot := spots[k]
-		_street_lamp(Vector3(spot.x, _island.height_at(spot.x, spot.z), spot.z), spot_roads[k])
+		var y := _island.height_at(spot.x, spot.z)
+		if absf(spot.z - ROAD_Z) > Island.ROAD_HALF_WIDTH and spot.x > STATION.end.x + 0.6 and spot.x < Island.TOWN.end.x - 1.6:
+			y = Island.FLAT + 0.13  # on the town pavement, not sunk into it
+		street_lamp(Vector3(spot.x, y, spot.z), spot_roads[k])
 
 
 ## A Kenney model, scaled; null if the file is missing (callers fall back).
@@ -377,11 +387,13 @@ static func kenney_model(path: String, scale: Vector3) -> Node3D:
 
 
 ## A street lamp at pos, its arm reaching out over the road (towards `road`).
-func _street_lamp(pos: Vector3, road: Vector2) -> void:
+## with_light false: the head glows at night but casts no light (cheaper,
+## for every other lamp on the side streets).
+func street_lamp(pos: Vector3, road: Vector2, with_light := true, parent: Node3D = null) -> void:
 	var lamp := StaticBody3D.new()
 	lamp.name = "StreetLamp"
 	lamp.position = pos
-	root.add_child(lamp)
+	(parent if parent else root).add_child(lamp, true)
 	var look := kenney_model(LAMP_MODEL, Vector3.ONE * LAMP_SCALE)
 	if look:
 		var out := road - Vector2(pos.x, pos.z)
@@ -391,7 +403,8 @@ func _street_lamp(pos: Vector3, road: Vector2) -> void:
 		var head := Vector3(0, 4.35, -1.3)  # under the end of the arm
 		var glow := Build.box_mesh(Vector3(0.3, 0.03, 0.3), Build.glow_material(Color(1.0, 0.85, 0.6), 3.0), head + Vector3(0, -0.04, 0))
 		_night_glow(lamp, glow)
-		_lamp_light(lamp, head + Vector3(0, -0.25, 0))
+		if with_light:
+			_lamp_light(lamp, head + Vector3(0, -0.25, 0))
 		return
 	var metal := Materials.surface("metal", Color(0.2, 0.2, 0.22))
 	lamp.add_child(Build.cylinder_mesh(0.07, 4.6, metal, Vector3(0, 2.3, 0)))
@@ -402,7 +415,8 @@ func _street_lamp(pos: Vector3, road: Vector2) -> void:
 	lamp.add_child(Build.box_mesh(Vector3(0.4, 0.03, 0.22), bulb_off, Vector3(0, 4.55, 0)))
 	var glow := Build.box_mesh(Vector3(0.4, 0.03, 0.22), bulb_on, Vector3(0, 4.548, 0))
 	_night_glow(lamp, glow)
-	_lamp_light(lamp, Vector3(0, 4.3, 0))
+	if with_light:
+		_lamp_light(lamp, Vector3(0, 4.3, 0))
 
 
 func _lamp_light(lamp: Node3D, at: Vector3) -> void:
