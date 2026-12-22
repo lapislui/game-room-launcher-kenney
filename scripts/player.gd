@@ -79,6 +79,8 @@ const BOB_AMOUNT := 0.032
 
 ## Set by main.gd while a dialog is open: no looking, moving or interacting.
 var input_locked := false
+## The TV remote while held up close: the cursor is free to click its buttons.
+var remote_view: Node = null
 var focused: Node = null
 var held: Pickable = null
 var seated_on: Node = null
@@ -210,6 +212,9 @@ func _ready() -> void:
 # ---------------------------------------------------------------- input
 
 func _unhandled_input(event: InputEvent) -> void:
+	if remote_view:
+		_remote_input(event)
+		return
 	if input_locked:
 		return
 	if driving:  # the car reads the driving keys and the mouse; E gets out, Esc opens the menu
@@ -302,6 +307,41 @@ func _unhandled_input(event: InputEvent) -> void:
 		_on_interact_released()
 	elif event.is_action_pressed("remove_game") and focused and held == null:
 		remove_requested.emit(focused)
+
+
+## Holding the remote up close: the mouse points and clicks its buttons;
+## right-click, Esc or E puts it back down.
+func _remote_input(event: InputEvent) -> void:
+	if not is_instance_valid(remote_view) or held != remote_view:
+		set_remote_view(null)
+		return
+	if event.is_action_pressed("menu") or event.is_action_pressed("use_held") or event.is_action_pressed("interact"):
+		get_viewport().set_input_as_handled()
+		remote_view.end_close_up(self)
+		return
+	var motion := event as InputEventMouseMotion
+	if motion:
+		remote_view.hover_at(camera.project_ray_origin(motion.position), camera.project_ray_normal(motion.position))
+		return
+	var click := event as InputEventMouseButton
+	if click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+		get_viewport().set_input_as_handled()
+		remote_view.click_at(camera.project_ray_origin(click.position), camera.project_ray_normal(click.position))
+
+
+## The remote calls this when it comes up close (remote) or goes back (null).
+func set_remote_view(remote: Node) -> void:
+	if remote == remote_view:
+		return
+	remote_view = remote
+	input_locked = remote != null
+	if remote:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		var centre := get_viewport().get_visible_rect().size / 2.0
+		Input.warp_mouse(centre)
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_update_prompt()
 
 
 func _on_interact_pressed() -> void:
@@ -405,6 +445,8 @@ func _carry(_delta: float) -> void:
 	if not is_instance_valid(held) or held.is_queued_for_deletion():
 		held = null
 		return
+	if held == remote_view:
+		return  # up close, it places itself in front of the camera
 	var to_target := hold_point() - held.global_position
 	if to_target.length() > CARRY_BREAK_DISTANCE:
 		drop_held()
@@ -1159,6 +1201,8 @@ func _has_prompt(target: Node) -> bool:
 
 
 func current_prompt() -> String:
+	if remote_view:
+		return "Click the buttons      [RMB / Esc]  Put the remote down"
 	if driving:
 		return driving.get_driving_hint()
 	if seated_on:

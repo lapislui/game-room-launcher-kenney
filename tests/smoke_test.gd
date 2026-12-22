@@ -498,12 +498,46 @@ func _check_radio_and_remote() -> void:
 		_fail("Radio did not stop")
 
 	var remote := _main.get_node("Bedroom/TVRemote")
-	remote.use_held(_player)
+	remote.press("next")
 	var first: String = _main.tv.current_title
-	remote.use_held(_player)
+	remote.press("next")
 	var second: String = _main.tv.current_title
 	if first == second or not [first, second].has("Test Game One") or not [first, second].has("Test Game Two"):
 		_fail("Remote should flip between both games, showed '%s' then '%s'" % [first, second])
+	remote.press("prev")
+	if _main.tv.current_title != first:
+		_fail("Remote < should go back to '%s', shows '%s'" % [first, _main.tv.current_title])
+	# PLAY asks for the game on screen.
+	var asked: Array[String] = []
+	var on_launch := func(exe: String) -> void: asked.append(exe)
+	_main.tv.launch_requested.connect(on_launch)
+	remote.press("play")
+	_main.tv.launch_requested.disconnect(on_launch)
+	if asked.size() != 1 or asked[0] != _main.tv.channel_exe() or asked[0].is_empty():
+		_fail("Remote PLAY should ask to launch the game on the TV, asked %s" % [asked])
+	# Up close: the buttons are clickable through the camera.
+	_player.pick_up(remote)
+	remote.use_held(_player)
+	if not remote.close_up or _player.remote_view != remote or not _player.input_locked:
+		_fail("Right-click with the remote should bring it up close")
+	remote.global_transform = remote.close_up_transform(_player.camera.global_transform)
+	var target: Vector3 = remote.get_node("Button_next").global_position
+	var from: Vector3 = _player.camera.global_position
+	if remote.button_at(from, (target - from).normalized()) != "next":
+		_fail("Clicking at the > button should hit it, hit '%s'" % remote.button_at(from, (target - from).normalized()))
+	var on_screen: Vector2 = _player.camera.unproject_position(target)
+	var vis: Vector2 = _player.get_viewport().get_visible_rect().size
+	if on_screen.x < 0.0 or on_screen.y < 0.0 or on_screen.x > vis.x or on_screen.y > vis.y or _player.camera.is_position_behind(target):
+		_fail("Remote buttons should be on screen up close, > is at %s" % on_screen)
+	var before: String = _main.tv.current_title
+	remote.click_at(from, (target - from).normalized())
+	if _main.tv.current_title == before:
+		_fail("Clicking > on the remote should change the channel")
+	remote.use_held(_player)
+	if remote.close_up or _player.remote_view != null or _player.input_locked:
+		_fail("Right-click again should put the remote back down")
+	_player.release_held()
+	remote.return_home()
 
 
 ## E on the PC opens the library window; E on the arcade launches some game.
