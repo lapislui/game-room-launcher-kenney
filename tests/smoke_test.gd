@@ -3071,6 +3071,37 @@ func _check_services_and_boats() -> void:
 		var turnaround: float = TownBoats.ferry_pace()["turnaround"]
 		if ferry.moving or took + turnaround > gap:
 			_fail("On a %d-minute day the ferry's cruise (%.0f s) and turnaround (%.0f s) should fit the %.0f s between sailings" % [minutes, took, turnaround, gap])
+	# And the schedule: a whole 12-minute day, 07:50 to midnight, sailed frame
+	# by frame through the scheduler. All four sailings leave, each in its slot.
+	DayNight.day_minutes = 12.0
+	boats.dock_ferry()
+	boats._done_today.clear()
+	boats._docked_at = -INF
+	var step := 1.0 / 30.0
+	var hour := 7.85
+	var left_at: Array[float] = []
+	while hour < 24.0:
+		var was_moving := ferry.moving
+		boats._time += step
+		boats._schedule(hour)
+		if ferry.moving and not was_moving:
+			left_at.append(hour)
+		if ferry.moving:
+			boats._sail(ferry, step)
+		hour += step / (DayNight.day_minutes * 60.0 / 24.0)
+	var slots_ok := left_at.size() == TownBoats.FERRY_TIMES.size()
+	for k in mini(left_at.size(), TownBoats.FERRY_TIMES.size()):
+		var due: float = TownBoats.FERRY_TIMES[k]
+		slots_ok = slots_ok and left_at[k] >= due and left_at[k] < due + 0.1
+	if not slots_ok:
+		_fail("On a 12-minute day the ferry should leave at 8, 12, 16 and 20 (left at %s)" % str(left_at))
+	for role: String in ["fishing_a", "fishing_b"]:  # the scheduler sent them out too: home again
+		var boat := boats._boat(role)
+		boat.moving = false
+		boat.pos = boats._out_course[role][0]
+		boat.heading = Vector2(1, 0)
+		boats._place(boat)
+	boats._done_today.clear()
 	DayNight.day_minutes = day_was
 	boats.dock_ferry()
 	boats.frozen = false
