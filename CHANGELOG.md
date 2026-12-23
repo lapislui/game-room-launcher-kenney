@@ -7,7 +7,7 @@ Every update to the Game Room Launcher, newest first. Screenshots are renders fr
 ![Game room windows with curtains open and shut, the window over the PC desk, the clinic and police station from the street, and Pixel Mart from inside](docs/changelog/windows-and-curtains.jpg)
 
 - **The game room has real windows.** There are three: two in the front wall and one over the PC desk, with glass you can see the garden and street through but can't walk through. The posters now hang between the windows, and extra bookcases on that wall skip them. The TV wall keeps its glowing panes on the outside.
-- **Purple blackout curtains** hang on every game room window. E draws a pair open or shut. They shut by themselves at nightfall and when a game starts (no glare on the TV), and open in the morning. You can always change them back by hand, and the save remembers them.
+- **Purple blackout curtains** hang on every game room window. E draws a pair open or shut. They shut by themselves at nightfall and when you start a game from the room (no glare on the TV; a game started outside the launcher leaves them be), and open in the morning. You can always change them back by hand, and the save remembers them.
 - **You can see into town buildings.** The café, Pixel Mart, clinic and police station have see-through ground-floor glass. From the street you see the staff, counters and tables inside; from inside you look out through the same windows. The building no longer disappears when you walk in.
 
 ## Town life, phase 4: ambient events, town sounds and the phone — December 2026

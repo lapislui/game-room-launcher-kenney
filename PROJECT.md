@@ -53,7 +53,7 @@ Size: about 114 GDScript files, about 26,000 lines. 13 Kenney model folders and 
 - **Build mode (B):** place decor on a 0.25 m grid, and build floors, walls, windows, doorways, stairs and roofs from planks, stone and glass.
 - **Moving about:** crouch, crawl, slide, vault, climb, ladders, lean, swim and dive, paraglider, and sleep from 22:00.
 - **Town life:** 40 residents with homes, jobs and daily routines, one person per staff job with shift hours and a service, walk-in rooms with see-through windows, lit windows at night, AI traffic with traffic lights, borrowable parked cars, a bus, service vehicles, a ferry and boats, ambient events, town sounds and the phone (K). All set in the pause menu's World tab, and frozen while a game runs.
-- **Windows:** three real game room windows with purple curtains (E; they shut at night and when a game starts).
+- **Windows:** three real game room windows with purple curtains (E; they shut at night and when a game is started from the room).
 - **Life:** fishing (glowfin at night), 30 shells and gems with a bedroom shelf, morning post and mailbox deliveries, weather that matters, wildlife, townspeople who chat and bring reminders, a journal of goals and achievements, photo mode, and "tidy up" (H), where everything floats home.
 - **Planner and desktop:** to-dos and alarms on the real clock, heads-ups 10 minutes before, a townsperson who brings the reminder, a tray menu, notifications with Snooze and Dismiss, hide-to-tray, single instance.
 - **Feel and atmosphere** (`scripts/fx/effects.gd`, plus camera code in `player.gd` and `car.gd`):
@@ -192,7 +192,7 @@ rm override.cfg
 
 ## 13. Open items and roadmap
 
-- **Keval to test on his laptop:** Synvy sign-in and task assign, tray notifications, the latest build's new models, the curtains shutting when a game starts (the tests only have fake game paths), and town-life performance on battery.
+- **Keval to test on his laptop:** Synvy sign-in and task assign, tray notifications, the latest build's new models, the curtains shutting when a game is started from the console (the tests only have fake game paths), and town-life performance on battery.
 - **Kenney leftovers:** wall lamp and rain barrel (need their glow and water-level logic moved onto a model), glass item, and the pendant if a better match turns up.
 - **No kit yet:** collectibles (shells, gems) and wildlife (birds, rabbits, butterflies).
 - **Possible new features with kits on hand:** a railway (Train Kit), more town variety (City Industrial and Suburban), and a toy car track (Toy Car Kit).

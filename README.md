@@ -28,7 +28,7 @@ A game launcher you walk around in. Your installed PC games are real-size game c
 
 The full list of updates, with every screenshot, is in [CHANGELOG.md](CHANGELOG.md).
 
-**See-through windows and curtains.** The game room has three real windows, two in the front wall and one over the PC desk. Each has purple blackout curtains: E draws them, they shut at nightfall and when a game starts, and they open in the morning. The café, Pixel Mart, clinic and police station have see-through ground-floor glass, so you can see in from the street and out from inside.
+**See-through windows and curtains.** The game room has three real windows, two in the front wall and one over the PC desk. Each has purple blackout curtains: E draws them, they shut at nightfall and when you start a game from the room, and they open in the morning. The café, Pixel Mart, clinic and police station have see-through ground-floor glass, so you can see in from the street and out from inside.
 
 ![Game room windows with curtains open and shut, the window over the PC desk, the clinic and police station from the street, and Pixel Mart from inside](docs/changelog/windows-and-curtains.jpg)
 
@@ -71,7 +71,7 @@ To build the .exe yourself: install the 4.8 export templates (Editor > Manage Ex
 - **The ledges** beside the TV hold your 20 most recently played games face-out. Everything else stands spine-out in bookcases, filled from eye level. Hold E on a case to take it off the shelf: it turns its cover towards you. Press E on a shelf to put back any of its cases you left lying around.
 - **The PC** opens the game library: add one game by picking its .exe, scan for games, and set the cover art key.
 - **The arcade cabinet** drops a random game from your library into the console.
-- **The windows**: two in the front wall and one over the PC desk, real glass onto the garden and the street. Heavy purple curtains: E draws them open or shut, they shut themselves at nightfall and when a game starts (no glare on the TV) and open in the morning, and the save keeps them as you left them.
+- **The windows**: two in the front wall and one over the PC desk, real glass onto the garden and the street. Heavy purple curtains: E draws them open or shut, they shut themselves at nightfall and when you start a game from the room (no glare on the TV) and open in the morning, and the save keeps them as you left them.
 
 **The bedroom**, through the door, lit for the evening by a violet LED strip and the bedside lamp: a herringbone parquet floor, plastered walls, a bed with linen sheets, a knitted blanket and throw pillows that you can sit on, a dresser with three working drawers, a nightstand with a drawer (the TV remote is in it, and things in drawers ride along when you open them), a boombox playing a chiptune loop generated in code, an alarm clock, a bedside lamp, a ceiling fan that turns, a wall clock, a framed photo on the dresser, a picture frame over the bed, a wicker basket, a rug, a poster, and a window onto a moonlit night.
 
@@ -202,7 +202,7 @@ Flocks of birds wheel over the hills by day and gulls circle the shore; rabbits 
 Forty people live in town, each with a house or flat, their own look and a day of their own. They go to work, have lunch, run errands and head home at night, and their windows light up while they're in (dim and orange once it's late, dark once they're asleep). Every staff job has one person: the mechanic, the fuel attendant, the doctor, the police officer, the barista, the shopkeeper, the cook, the librarian and more. They keep shift hours, offer their service when you talk to them, and have an OPEN/CLOSED sign by their door. The café, Pixel Mart, clinic and police front desk are rooms you can walk into, with see-through windows onto the street. E on anyone gets a line from them: news, tips and hints.
 
 The streets are busy too:
-- **Traffic:** up to 20 cars drive on the right, obey traffic lights and stop for you. Any of the 48 parked cars can be borrowed with E.
+- **Traffic:** up to 20 cars drive on the right, obey traffic lights and stop for you. Cars parked in the 48 roadside spots (16 by default, up to 40 in the World tab) can be borrowed with E.
 - **Service vehicles:** police patrol, the ambulance makes house calls, the fire crew drills, the bin lorry does its round and vans deliver to the shops.
 - **The TOWN LOOP bus** runs 6:00 to 23:00 round seven stops; while it waits at a stop, look at it and press E to ride.
 - **Boats:** the ferry sails round the island at 8:00, 12:00, 16:00 and 20:00 (walk aboard at the south pier), and fishing boats and a sailboat work the coast.
