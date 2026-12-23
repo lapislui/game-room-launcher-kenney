@@ -20,6 +20,10 @@ const FRONT_DOOR_X := -3.85
 const FRONT_DOOR_WIDTH := 1.0
 const DESK_WOOD := Color(0.13, 0.12, 0.14)  # the Kenney desk, near-black like the old top
 const LIGHTS := "main_lights"
+## Real windows: [wall, centre along it (x for south, z for west), sill, height].
+## Two in the front wall between the posters, one over the PC desk.
+const WINDOWS := [["south", -1.3, 1.0, 1.3], ["south", 1.3, 1.0, 1.3], ["west", -1.6, 1.35, 1.1]]
+const WINDOW_WIDTH := 1.2
 
 const TVScript := preload("res://scripts/props/tv.gd")
 const ConsoleScript := preload("res://scripts/props/console.gd")
@@ -42,6 +46,7 @@ var light_switch: StaticBody3D
 var door: AnimatableBody3D
 var front_door: AnimatableBody3D
 var poster_materials: Array[StandardMaterial3D] = []
+var curtains: Array[Curtains] = []
 var main_panel_material: StandardMaterial3D
 
 
@@ -53,6 +58,7 @@ func build() -> void:
 	_build_seating()
 	_build_pc_corner()
 	_build_decor()
+	_build_windows()
 
 
 ## Wall ledges beside the TV for recently played games (face-out), top row first.
@@ -84,9 +90,102 @@ func bookcase_transforms(count: int) -> Array[Transform3D]:
 	]
 	var x := -2.6
 	while spots.size() < count:
-		spots.append(Transform3D(Basis(Vector3.UP, PI), Vector3(x, 0, south)))
+		var blocks_window := window_holes("south").any(func(hole: Array) -> bool: return x > float(hole[0]) - 0.55 and x < float(hole[2]) + 0.55)
+		if not blocks_window:
+			spots.append(Transform3D(Basis(Vector3.UP, PI), Vector3(x, 0, south)))
 		x += 1.2
 	return spots
+
+
+## The window openings in one wall: [from, sill, to, top], along the wall, in order.
+static func window_holes(wall_name: String) -> Array:
+	var out: Array = []
+	for spec: Array in WINDOWS:
+		if spec[0] == wall_name:
+			var c: float = spec[1]
+			out.append([c - WINDOW_WIDTH / 2.0, float(spec[2]), c + WINDOW_WIDTH / 2.0, float(spec[2]) + float(spec[3])])
+	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	return out
+
+
+## A wall `WALL` thick from `a` to `b` along x (`along_x`) or z, at `fixed`,
+## with window holes cut in it: full-height pieces between them, and pieces
+## above and below each.
+func _holed_wall(wall_name: String, along_x: bool, fixed: float, a: float, b: float, holes: Array, mat: Material) -> void:
+	var h := SIZE.y
+	var pieces: Array = []  # [from, to, y0, y1]
+	var cuts: Array = [a]
+	for hole: Array in holes:
+		cuts.append(hole[0])
+		cuts.append(hole[2])
+		pieces.append([hole[0], hole[2], 0.0, hole[1]])
+		pieces.append([hole[0], hole[2], hole[3], h])
+	cuts.append(b)
+	for k in range(0, cuts.size(), 2):
+		pieces.append([cuts[k], cuts[k + 1], 0.0, h])
+	var n := 0
+	for p: Array in pieces:
+		var from: float = p[0]
+		var to: float = p[1]
+		var y0: float = p[2]
+		var y1: float = p[3]
+		if to - from < 0.001 or y1 - y0 < 0.001:
+			continue
+		var size := Vector3(to - from, y1 - y0, WALL) if along_x else Vector3(WALL, y1 - y0, to - from)
+		var pos := Vector3((from + to) / 2.0, (y0 + y1) / 2.0, fixed) if along_x else Vector3(fixed, (y0 + y1) / 2.0, (from + to) / 2.0)
+		add_child(Build.static_box_mat(wall_name if n == 0 else "%s%d" % [wall_name, n], size, pos, mat))
+		n += 1
+
+
+## Glass in each opening (solid: nothing goes through), a dark frame on the
+## inside, and purple blackout curtains on a rail above.
+func _build_windows() -> void:
+	var glass := StandardMaterial3D.new()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.albedo_color = Color(0.75, 0.85, 0.95, 0.1)
+	glass.roughness = 0.05
+	glass.metallic_specular = 0.9
+	var frame := Materials.surface("black_wood")
+	var k := 0
+	for spec: Array in WINDOWS:
+		var south: bool = spec[0] == "south"
+		var sill: float = spec[2]
+		var tall: float = spec[3]
+		var mid_y := sill + tall / 2.0
+		var window := StaticBody3D.new()
+		window.name = "Window%d" % k
+		if south:
+			window.position = Vector3(float(spec[1]), mid_y, SIZE.z / 2.0 + WALL / 2.0)
+			window.rotation.y = PI  # local +z faces into the room
+		else:
+			window.position = Vector3(-SIZE.x / 2.0 - WALL / 2.0, mid_y, float(spec[1]))
+			window.rotation.y = PI / 2.0
+		var pane := Build.box_mesh(Vector3(WINDOW_WIDTH, tall, 0.01), glass)
+		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		window.add_child(pane)
+		window.add_child(Build.box_shape(Vector3(WINDOW_WIDTH, tall, 0.04)))
+		var inner := WALL / 2.0 - 0.02  # the room-side face of the wall
+		for side in [-1.0, 1.0]:
+			window.add_child(Build.box_mesh(Vector3(0.06, tall + 0.12, 0.05), frame, Vector3(side * (WINDOW_WIDTH / 2.0 + 0.03), 0, inner)))
+		window.add_child(Build.box_mesh(Vector3(WINDOW_WIDTH + 0.12, 0.06, 0.05), frame, Vector3(0, tall / 2.0 + 0.03, inner)))
+		window.add_child(Build.box_mesh(Vector3(WINDOW_WIDTH + 0.2, 0.04, 0.18), frame, Vector3(0, -tall / 2.0 - 0.02, inner + 0.05)))  # sill
+		window.add_child(Build.box_mesh(Vector3(0.04, tall, 0.03), frame, Vector3(0, 0, 0.0)))  # mullion
+		add_child(window)
+		var c := Curtains.new()
+		c.name = "Curtains%d" % k
+		c.setup(WINDOW_WIDTH, tall, true, 0.15 if south else 0.0)
+		c.position = window.position + window.basis.z * (WALL / 2.0)
+		c.position.y = mid_y
+		c.rotation.y = window.rotation.y
+		add_child(c)
+		curtains.append(c)
+		k += 1
+
+
+## Every curtain in the room open or shut (night, a game starting, morning).
+func set_curtains(open: bool) -> void:
+	for c in curtains:
+		c.set_open(open)
 
 
 # ---------------------------------------------------------------- shell
@@ -108,7 +207,7 @@ func _build_shell() -> void:
 	var fd1 := FRONT_DOOR_X + FRONT_DOOR_WIDTH / 2.0
 	var west_end := -w / 2.0 - t
 	var east_end := w / 2.0 + t
-	add_child(Build.static_box_mat("WallSouth", Vector3(east_end - fd1, h, t), Vector3((fd1 + east_end) / 2.0, h / 2.0, south_z), wall))
+	_holed_wall("WallSouth", true, south_z, fd1, east_end, window_holes("south"), wall)
 	add_child(Build.static_box_mat("WallSouthWest", Vector3(fd0 - west_end, h, t), Vector3((west_end + fd0) / 2.0, h / 2.0, south_z), wall))
 	add_child(Build.static_box_mat("FrontDoorLintel", Vector3(FRONT_DOOR_WIDTH, h - DOOR_HEIGHT, t), Vector3(FRONT_DOOR_X, (h + DOOR_HEIGHT) / 2.0, south_z), wall))
 	var front_hinge := Node3D.new()
@@ -119,7 +218,7 @@ func _build_shell() -> void:
 	front_door.setup(FRONT_DOOR_WIDTH - 0.02, DOOR_HEIGHT - 0.05)
 	front_hinge.add_child(front_door)
 	add_child(front_hinge)
-	add_child(Build.static_box_mat("WallWest", Vector3(t, h, d), Vector3(-w / 2.0 - t / 2.0, h / 2.0, 0), wall))
+	_holed_wall("WallWest", false, -w / 2.0 - t / 2.0, -d / 2.0, d / 2.0, window_holes("west"), wall)
 
 	var east_x := w / 2.0 + t / 2.0
 	var door_end := DOOR_Z + DOOR_WIDTH
@@ -480,5 +579,5 @@ func _build_decor() -> void:
 		Furniture.gradient_art(Color(0.1, 0.5, 0.4), Color(0.9, 0.8, 0.2)),
 	]
 	for i in 3:
-		var xform := Transform3D(Basis(Vector3.UP, PI), Vector3(-2.2 + 2.2 * i, 1.65, south))
+		var xform := Transform3D(Basis(Vector3.UP, PI), Vector3(-2.6 + 2.6 * i, 1.65, south))  # between the windows
 		poster_materials.append(Furniture.poster(self, xform, Vector2(0.6, 0.9), placeholder[i]))

@@ -68,10 +68,12 @@ func _build_cladding(root: Node3D) -> void:
 	var door := [FRONT_DOOR_X - FRONT_DOOR_WIDTH / 2.0, 0.0, FRONT_DOOR_X + FRONT_DOOR_WIDTH / 2.0, FRONT_DOOR_HEIGHT]
 	var window := [bedroom_window.position.x, bedroom_window.position.y, bedroom_window.end.x, bedroom_window.end.y]
 	# [axis ("x" = wall runs along x), fixed coordinate, from, to, outward sign, holes]
+	var front_holes: Array = [door]
+	front_holes.append_array(GameRoom.window_holes("south"))
 	var walls := [
-		["x", GAME_Z1, GAME_X0, GAME_X1, 1.0, [door]],  # game room south (front)
+		["x", GAME_Z1, GAME_X0, GAME_X1, 1.0, front_holes],  # game room south (front)
 		["x", GAME_Z0, GAME_X0, GAME_X1, -1.0, []],  # game room north
-		["z", GAME_X0, GAME_Z0, GAME_Z1, -1.0, []],  # game room west
+		["z", GAME_X0, GAME_Z0, GAME_Z1, -1.0, GameRoom.window_holes("west")],  # game room west
 		["z", GAME_X1, GAME_Z0, BED_Z0, 1.0, []],  # game room east, north of the bedroom
 		["x", GAME_Z1, GAME_X1, BED_X1, 1.0, [window]],  # bedroom south
 		["x", BED_Z0, GAME_X1, BED_X1, -1.0, []],  # bedroom north
@@ -171,19 +173,20 @@ func _build_porch(root: Node3D) -> void:
 
 # ---------------------------------------------------------------- windows
 
-## The game room has no real windows (it's a neon cave inside), so from
-## outside it gets dark glass panes with a purple glow, as if the LEDs were on.
+## The game room's real windows (GameRoom.WINDOWS) get dark frames outside;
+## the TV wall has none, so from outside it gets dark glass panes with a
+## purple glow, as if the LEDs were on.
 func _build_windows(root: Node3D) -> void:
 	var glass := Build.material(Color(0.03, 0.03, 0.05), 0.05, 0.0)
 	glass.emission_enabled = true
 	glass.emission = Color(0.45, 0.15, 0.7)
 	glass.emission_energy_multiplier = 0.35
 	var frame := Materials.surface("siding_dark")
+	for hole: Array in GameRoom.window_holes("south"):
+		_outside_frame(root, true, GAME_Z1 + CLAD, 1.0, hole, frame)
+	for hole: Array in GameRoom.window_holes("west"):
+		_outside_frame(root, false, GAME_X0 - CLAD, -1.0, hole, frame)
 	var panes := [
-		[Vector3(0.6, 1.6, GAME_Z1 + CLAD + 0.01), 0.0],
-		[Vector3(3.0, 1.6, GAME_Z1 + CLAD + 0.01), 0.0],
-		[Vector3(GAME_X0 - CLAD - 0.01, 1.6, -1.2), PI / 2.0],
-		[Vector3(GAME_X0 - CLAD - 0.01, 1.6, 2.6), PI / 2.0],
 		[Vector3(-2.0, 1.6, GAME_Z0 - CLAD - 0.01), 0.0],
 		[Vector3(2.0, 1.6, GAME_Z0 - CLAD - 0.01), 0.0],
 	]
@@ -205,6 +208,24 @@ func _build_windows(root: Node3D) -> void:
 	root.add_child(Build.box_mesh(Vector3(w.size.x + 0.3, 0.08, 0.25), frame, Vector3(w.get_center().x, w.position.y - 0.04, z + 0.06)))
 	for side in [w.position.x - 0.05, w.end.x + 0.05]:
 		root.add_child(Build.box_mesh(Vector3(0.1, w.size.y + 0.1, 0.12), frame, Vector3(side, w.get_center().y, z)))
+
+
+## A dark frame round a window opening on the outside of a wall: `hole` is
+## [from, sill, to, top] along it, `face` the wall's outer face.
+func _outside_frame(root: Node3D, along_x: bool, face: float, outward: float, hole: Array, mat: Material) -> void:
+	var a: float = hole[0]
+	var y0: float = hole[1]
+	var b: float = hole[2]
+	var y1: float = hole[3]
+	var mid := (a + b) / 2.0
+	var at := func(u: float, y: float, out: float) -> Vector3:
+		return Vector3(u, y, face + outward * out) if along_x else Vector3(face + outward * out, y, u)
+	var sized := func(u: float, y: float, out: float) -> Vector3:
+		return Vector3(u, y, out) if along_x else Vector3(out, y, u)
+	root.add_child(Build.box_mesh(sized.call(b - a + 0.2, 0.1, 0.06), mat, at.call(mid, y1 + 0.05, 0.03)))
+	root.add_child(Build.box_mesh(sized.call(b - a + 0.3, 0.06, 0.2), mat, at.call(mid, y0 - 0.03, 0.08)))  # sill
+	for u in [a - 0.05, b + 0.05]:
+		root.add_child(Build.box_mesh(sized.call(0.1, y1 - y0 + 0.1, 0.06), mat, at.call(u, (y0 + y1) / 2.0, 0.03)))
 
 
 # ---------------------------------------------------------------- garage

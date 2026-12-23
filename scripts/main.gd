@@ -493,6 +493,9 @@ func _build_world(bedroom_center: Vector3) -> void:
 	day_night.sun.set_meta("battery_shadow", true)  # outside needs its shadows, kept cheap on battery
 	world.set_night(day_night.is_night)
 	day_night.night_changed.connect(world.set_night)
+	# The game room's curtains shut at nightfall and open in the morning
+	# (E on them changes that whenever you like).
+	day_night.night_changed.connect(func(night: bool) -> void: game_room.set_curtains(not night))
 	_build_items(house)
 
 
@@ -1930,6 +1933,7 @@ func _launch_case(case_body: Node) -> void:
 			effects.burst(console.global_position + Vector3(0, 0.15, 0), case_body.case_color, 40)
 		goals.note("launch")
 		tv.now_playing(case_body.game_name, case_body.case_color, case_body.cover_texture)
+		game_room.set_curtains(false)  # no glare on the screen
 		_pending_launch = case_body.exe_path
 		_pending_deadline = Time.get_ticks_msec() / 1000.0 + LAUNCH_TIMEOUT
 		save_now()  # you're off to play: keep the house as you left it

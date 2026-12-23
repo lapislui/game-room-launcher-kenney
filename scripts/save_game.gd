@@ -98,6 +98,7 @@ func collect(main: Node) -> Dictionary:
 		"tv": main.tv.is_on,
 		"radio": main.bedroom.radio.is_on,
 	}
+	data["curtains"] = main.game_room.curtains.map(func(c: Curtains) -> bool: return c.is_open)
 	for item in _loose_objects(main):
 		if not item.has_meta("save_id") or item.held:
 			continue
@@ -175,6 +176,10 @@ func apply(main: Node, data: Dictionary) -> void:
 	_set_toggle(main.bedroom.light_switch, switches.get("bedroom_lights"))
 	_set_toggle(main.tv, switches.get("tv"))
 	_set_toggle(main.bedroom.radio, switches.get("radio"))
+	var curtains: Variant = data.get("curtains")
+	if curtains is Array:
+		for i in mini(curtains.size(), main.game_room.curtains.size()):
+			main.game_room.curtains[i].set_open(bool(curtains[i]), false)
 
 	var by_id := {}
 	for item in _loose_objects(main):

@@ -7,6 +7,11 @@ extends Node3D
 ## shelves. Stepping in hides the building's outside model (its walls face
 ## outwards), stepping out shows it again.
 ##
+## Where the building is a Kenney model, its ground-floor window glass is made
+## see-through instead (shaders/shop_glass.gdshader) and the model is drawn
+## both sides: the room's own plain walls are left out, the model stays shown,
+## and you see in from the street and out from inside through the same panes.
+##
 ## Built in world space under Town/Interiors; spots for people come from
 ## info(key) without building anything.
 
@@ -18,9 +23,16 @@ const DOOR_HEIGHT := 2.6
 const ROOM_HEIGHT := 3.1
 const FLOOR_TOP := Island.FLAT + 0.12
 const SEAT_HEIGHT := 0.45
+const GlassShader := preload("res://shaders/shop_glass.gdshader")
+## Where each kit paints its window glass on its colormap: [u0, v0, u1, v1].
+const GLASS_UV := {
+	"kenney_city_commercial": Vector4(0.5, 0.25, 0.75, 0.5),
+	"kenney_city_industrial": Vector4(0.5, 0.75, 0.625, 1.0),
+}
 
 var _town: Town
-var _hidden := {}  # key -> the building whose outside is hidden while you're in
+var _hidden := {}  # key -> the building you're in (its outside is hidden unless it has glass)
+var _glazed := {}  # key -> true when the building's model has see-through windows
 
 
 static func has(key: String) -> bool:
@@ -138,10 +150,17 @@ func _build_room(key: String, room: Dictionary, building: Node3D) -> void:
 	# What you see from inside (the outside model is hidden then).
 	var inner := Node3D.new()
 	inner.name = "Room"
-	inner.visible = false  # only from inside: outside you see the building itself
 	node.add_child(inner)
 	inner.add_child(Build.box_mesh(Vector3(width - WALL, 0.12, depth - WALL), floor_mat, Vector3(0, 0.06, 0)))
+	var has_glass := _glaze(building)
+	_glazed[key] = has_glass
+	inner.visible = has_glass  # with plain windows, only from inside: outside you see the building itself
+	var room_walls := Node3D.new()
+	room_walls.name = "RoomWalls"
+	room_walls.visible = not has_glass  # the model's own walls (with glass) stand in for them
+	inner.add_child(room_walls)
 	var r_h := ROOM_HEIGHT
+	inner.add_child(Build.box_mesh(Vector3(width, 0.2, depth), wall_mat, Vector3(0, r_h + 0.1, 0)))  # ceiling
 	for s: Array in [
 		[Vector3(width, r_h, WALL), Vector3(0, r_h / 2.0, -hd + WALL / 2.0)],
 		[Vector3(WALL, r_h, depth), Vector3(-hw + WALL / 2.0, r_h / 2.0, 0)],
@@ -149,10 +168,9 @@ func _build_room(key: String, room: Dictionary, building: Node3D) -> void:
 		[Vector3(side_w, r_h, WALL), Vector3(-hw + side_w / 2.0, r_h / 2.0, hd - WALL / 2.0)],
 		[Vector3(side_w, r_h, WALL), Vector3(hw - side_w / 2.0, r_h / 2.0, hd - WALL / 2.0)],
 		[Vector3(DOOR_WIDTH, r_h - DOOR_HEIGHT, WALL), Vector3(0, DOOR_HEIGHT + (r_h - DOOR_HEIGHT) / 2.0, hd - WALL / 2.0)],
-		[Vector3(width, 0.2, depth), Vector3(0, r_h + 0.1, 0)],
 	]:
-		inner.add_child(Build.box_mesh(s[0], wall_mat, s[1]))
-	inner.add_child(Build.box_mesh(Vector3(width - 2 * WALL, 0.18, 0.04), trim_mat, Vector3(0, 0.21, -hd + WALL + 0.02)))  # skirting
+		room_walls.add_child(Build.box_mesh(s[0], wall_mat, s[1]))
+	room_walls.add_child(Build.box_mesh(Vector3(width - 2 * WALL, 0.18, 0.04), trim_mat, Vector3(0, 0.21, -hd + WALL + 0.02)))  # skirting
 
 	# Counter, with the staff member behind it (TownPeople put them there).
 	var counter_at := _local(node, room["counter_at"])
@@ -257,16 +275,63 @@ func _table(pos: Vector3, mat: Material) -> Node3D:
 	return table
 
 
+## Gives the building's Kenney model see-through ground-floor glass. False
+## (nothing changed) when there's no model or its kit's glass isn't known.
+func _glaze(building: Node3D) -> bool:
+	if building == null:
+		return false
+	var meshes: Array[MeshInstance3D] = []
+	for mesh: MeshInstance3D in building.find_children("*", "MeshInstance3D", true, false):
+		if not _is_copy(building, mesh):
+			meshes.append(mesh)
+	var done := false
+	for mesh in meshes:
+		for i in mesh.mesh.get_surface_count():
+			var base := mesh.get_active_material(i) as BaseMaterial3D
+			if base == null or base.albedo_texture == null:
+				continue
+			var kit := base.albedo_texture.resource_path.get_base_dir().get_base_dir().get_file()
+			if not GLASS_UV.has(kit):
+				continue
+			var glass := ShaderMaterial.new()
+			glass.shader = GlassShader
+			glass.set_shader_parameter("albedo_tex", base.albedo_texture)
+			glass.set_shader_parameter("glass_uv", GLASS_UV[kit])
+			glass.set_shader_parameter("glass_top", Island.FLAT + ROOM_HEIGHT)
+			mesh.set_surface_override_material(i, glass)
+			done = true
+	if done:
+		building.set_meta("hollow", true)  # a shell round the room (tests/tools/overlap_audit.gd)
+	return done
+
+
+## The lit-windows copies (night glow) aren't the building itself.
+static func _is_copy(building: Node3D, mesh: Node) -> bool:
+	var n := mesh
+	while n != null and n != building:
+		if n.name == "NightWindows" or n.name == "HouseWindows":
+			return true
+		n = n.get_parent()
+	return false
+
+
+## Does this building have see-through windows (for tests)?
+func glazed(key: String) -> bool:
+	return _glazed.get(key, false)
+
+
 func _entered(key: String, building: Node3D, room: Node3D, body: Node3D, inside: bool) -> void:
 	if not body.is_in_group("player"):
-		return
-	room.visible = inside
-	if building == null:
 		return
 	if inside:
 		_hidden[key] = building
 	else:
 		_hidden.erase(key)
+	if _glazed.get(key, false):
+		return  # seen through its own windows: the room and the model both stay
+	room.visible = inside
+	if building == null:
+		return
 	for mesh: VisualInstance3D in building.find_children("*", "VisualInstance3D", true, false):
 		if not mesh is Label3D:
 			mesh.visible = not inside
