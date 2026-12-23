@@ -72,7 +72,7 @@ func _player(sound: String, volume_db: float, reach: float) -> AudioStreamPlayer
 	var player := AudioStreamPlayer3D.new()
 	if not sound.is_empty():
 		player.stream = Sfx.stream(sound)
-	player.volume_db = volume_db
+	player.volume_db = volume_db + _gain_db()  # the slider's level, from the start
 	player.set_meta("base_db", volume_db)
 	player.unit_size = reach / 6.0
 	player.max_distance = reach
@@ -96,6 +96,8 @@ func _silence() -> void:
 	for child in get_children():
 		if child is AudioStreamPlayer3D:
 			(child as AudioStreamPlayer3D).stop()
+			if child.has_meta("one_shot"):
+				child.queue_free()  # stopping doesn't send `finished`, so it wouldn't free itself
 
 
 ## A one-off sound at `at`, heard up to `reach` metres away.
@@ -106,6 +108,7 @@ func play(sound: String, at: Vector3, volume_db := 0.0, reach := 60.0) -> void:
 	if Sfx.muted or level <= 0.001 or not is_inside_tree() or not Sfx.ready(sound):
 		return
 	var player := _player(sound, volume_db, reach)
+	player.set_meta("one_shot", true)
 	player.global_position = at
 	player.finished.connect(player.queue_free)
 	player.play()
@@ -174,6 +177,7 @@ func _update_gulls(you: Vector3, hour: float, step: float) -> void:
 func _bell(delta: float) -> void:
 	var hour := floori(main.day_night.hour) if main.day_night else 12
 	if hour != _last_hour:
+		_bell_left = 0  # a new hour (or a jump past bell hours): last hour's strikes are over
 		if _last_hour >= 0 and hour >= BELL_HOURS[0] and hour <= BELL_HOURS[1]:
 			_bell_left = hour % 12 if hour % 12 != 0 else 12
 			_bell_wait = 0.0

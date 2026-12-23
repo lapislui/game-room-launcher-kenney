@@ -1405,8 +1405,9 @@ func _notification(what: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if map_hud and map_hud.is_full_map_open() and event is InputEventJoypadButton and event.is_action_pressed("inventory"):
-		toggle_map()  # Y on the map: the phone
+	if map_hud and map_hud.is_full_map_open() and (event.is_action_pressed("phone")
+			or event is InputEventJoypadButton and event.is_action_pressed("inventory")):
+		toggle_map()  # K (Y on a pad) on the map: the phone
 		toggle_phone()
 		get_viewport().set_input_as_handled()
 		return

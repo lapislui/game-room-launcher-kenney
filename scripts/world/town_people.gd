@@ -468,6 +468,8 @@ func pick(item: Dictionary) -> Townsperson:
 		if person.busy():
 			continue
 		var score := route_length(_flat(person.global_position), goal) + (0.0 if person.visible else 1000.0)
+		if claimed.has(person.person_name):
+			score += 5000.0  # busy with an event: only if nobody else can come
 		if score < best_score:
 			best_score = score
 			best = person
@@ -493,6 +495,7 @@ func wait_for(item: Dictionary) -> void:
 		return
 	var seat := free_bench()
 	if seat:
+		_free_from_event(person)
 		person.wait_on(item, seat)
 
 
@@ -517,7 +520,17 @@ func free_bench() -> Node3D:
 func send(item: Dictionary) -> void:
 	var person := pick(item)
 	if person:
+		_free_from_event(person)
 		person.send(item)
+
+
+## A reminder comes first: someone in an event leaves it (and it ends).
+func _free_from_event(person: Townsperson) -> void:
+	if claimed.has(person.person_name):
+		if main.events:
+			main.events.let_go(person)
+		else:
+			release(person)
 
 
 ## Where a messenger heads for: you, or the front door if you're indoors.

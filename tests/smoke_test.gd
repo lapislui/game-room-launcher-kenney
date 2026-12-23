@@ -3238,6 +3238,11 @@ func _check_events_sounds_phone() -> void:
 	main.toggle_phone()
 	if phone.is_open() or _player.input_locked or not main.map_hud.visible:
 		_fail("Closing the phone should give back walking and the minimap")
+	main.toggle_map()
+	main._unhandled_input(k)  # K on the island map: over to the phone
+	if not phone.is_open() or main.map_hud.is_full_map_open():
+		_fail("K on the island map should switch to the phone")
+	main.toggle_phone()
 	# You walk off: once they're over, the events tidy away and people go back to their day.
 	for e in events.current:
 		e["age"] = AmbientEvents.LASTS + 1.0
@@ -3248,12 +3253,32 @@ func _check_events_sounds_phone() -> void:
 	await _frames(2)
 	if main.get_tree().get_nodes_in_group("townsperson").any(func(n: Node) -> bool: return n.find_child("Guitar", true, false) != null):
 		_fail("The busker's guitar should go when the event does")
-	# Settings and the freeze.
+	# A reminder needs someone who's in an event: the event ends and they go.
+	_player.global_position = Vector3(60.0, 0.5, 30.0)
+	await _frames(3)
+	var control := events.start("picnic")
+	if control.is_empty():
+		_fail("A picnic should start again back in town")
+	else:
+		var friend: Townsperson = (control["people"] as Array)[0]
+		main.town_people._free_from_event(friend)
+		if events.current.has(control) or main.town_people.claimed.has(friend.person_name):
+			_fail("A reminder taking %s should end the picnic" % friend.person_name)
+	events.end_all()
+	# Settings and the freeze: with events off, nothing starts even where it could.
+	var busker := events.start("busker")
+	if busker.is_empty():
+		_fail("A busker should start in town with events on")
+	events.end_all()
 	main.settings.world["events"] = false
 	main.settings.world["town_sounds"] = 0.0
 	main.apply_world()
 	if events.enabled or sounds.level > 0.0 or not events.start("busker").is_empty():
 		_fail("The events and town sounds settings should apply")
+	for k_style: String in [Glyphs.KEYBOARD, Glyphs.XBOX, Glyphs.PLAYSTATION]:
+		var hint := PhoneUI.hint_for(k_style)
+		if k_style == Glyphs.PLAYSTATION and (hint.contains("LB") or not hint.contains("Circle")):
+			_fail("The phone hint should name PlayStation buttons: " + hint)
 	main.in_tray = true
 	main._update_power()
 	if not events.frozen or not sounds.frozen:

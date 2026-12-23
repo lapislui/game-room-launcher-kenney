@@ -77,7 +77,7 @@ func _process(delta: float) -> void:
 ## Starts one now if it can (the right time of day, a place in range, people
 ## free): returns the event, or {}.
 func start(kind: String) -> Dictionary:
-	if main.day_night == null or main.town_people == null:
+	if not enabled or main.day_night == null or main.town_people == null:
 		return {}
 	var hour: float = main.day_night.hour
 	var hours: Array = HOURS[kind]
@@ -139,6 +139,14 @@ func _clear(e: Dictionary, snap := false) -> void:
 	var root: Node3D = e.get("root")
 	if root and is_instance_valid(root):
 		root.queue_free()
+
+
+## A planner reminder needs `person`, who's in an event: the event ends (its
+## props go) and they're free to go, without snapping them anywhere.
+func let_go(person: Townsperson) -> void:
+	for e in current.duplicate():
+		if person in (e["people"] as Array):
+			end(e)
 
 
 func end_all(snap := false) -> void:

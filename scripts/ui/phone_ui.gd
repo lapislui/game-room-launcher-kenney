@@ -122,9 +122,18 @@ func set_open(open: bool) -> void:
 	if open:
 		_refresh()
 		var hint: Label = _body.get_node("Hint")
-		hint.text = "LB / RB apps    D-pad zoom, scroll    B close" if Glyphs.style != Glyphs.KEYBOARD else "Q / E apps    up / down zoom, scroll    K close"
+		hint.text = PhoneUI.hint_for(Glyphs.style)
 	else:
 		closed.emit()
+
+
+static func hint_for(style: String) -> String:
+	match style:
+		Glyphs.KEYBOARD:
+			return "Q / E apps    up / down zoom, scroll    K close"
+		Glyphs.PLAYSTATION:
+			return "L1 / R1 apps    D-pad zoom, scroll    Circle close"
+	return "LB / RB apps    D-pad zoom, scroll    B close"
 
 
 func open_app(index: int) -> void:
@@ -211,7 +220,7 @@ func transit_lines() -> Array[String]:
 	elif fleet.bus:
 		var bus := fleet.bus
 		if bus.at_stop():
-			out.append("At a stop now, leaving for %s." % (bus.next_stop if bus.next_stop != "" else "the next stop"))
+			out.append("At %s now." % (bus.next_stop if bus.next_stop != "" else "a stop"))  # next_stop is this one till it leaves
 		else:
 			out.append("On the way to %s." % (bus.next_stop if bus.next_stop != "" else "the next stop"))
 		out.append("%d m from you." % roundi(_dist(bus.global_position)))
