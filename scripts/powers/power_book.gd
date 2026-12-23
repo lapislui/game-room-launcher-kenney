@@ -1,0 +1,175 @@
+class_name PowerBook
+extends RefCounted
+## Every power and its forms: names, colours, what the buttons do, and how it
+## works. Data only; `Powers` and `PowerForms` do the work.
+##
+## A form's id is unique. The first form of a power has the power's own id.
+## A form takes its power's colour and moves unless it gives its own.
+## Where the ideas come from: docs/powers.md.
+
+const GROUPS := ["Hero", "Bending", "Magic", "Otherworld"]
+
+const LIST: Array[Dictionary] = [
+	{"id": "web", "name": "Web Slinger", "group": "Hero", "colour": Color(0.92, 0.95, 1.0),
+		"how": "Lines shot from the wrist, and hands that cling to walls.",
+		"move": "Jump at a wall and hold W to crawl up it",
+		"forms": [
+			{"id": "web", "name": "Swing", "lmb": "hold to swing", "rmb": "zip there / pull a thing to you"},
+			{"id": "web_trap", "name": "Traps", "lmb": "web shot: sticks a monster to the spot", "rmb": "web grabber: drags everything to one point"},
+			{"id": "web_volt", "name": "Volt", "colour": Color(1.0, 0.85, 0.2), "lmb": "leap in with an electric punch", "rmb": "camouflage: monsters lose you until you strike"},
+		]},
+	{"id": "suit", "name": "Flight Suit", "group": "Hero", "colour": Color(0.45, 0.85, 1.0),
+		"how": "A reactor in the chest feeds the boots, the palms and everything else.",
+		"move": "Space in the air to fly: Space up, C or Ctrl down, Shift fast",
+		"forms": [
+			{"id": "suit", "name": "Flight", "lmb": "energy blast", "rmb": "hold for a beam"},
+			{"id": "suit_heavy", "name": "Heavy Armour", "colour": Color(1.0, 0.45, 0.3), "lmb": "six homing missiles", "rmb": "ground slam", "move": "You take half damage. Space in the air to fly"},
+			{"id": "suit_nano", "name": "Nano", "colour": Color(0.55, 1.0, 0.95), "lmb": "chest beam: goes through everything in line", "rmb": "energy shield for 4 seconds"},
+		]},
+	{"id": "speed", "name": "Super Speed", "group": "Hero", "colour": Color(1.0, 0.85, 0.25),
+		"how": "So fast that water holds you, the world looks slow and walls are mostly gaps.",
+		"move": "Shift to run flat out, even over water",
+		"forms": [
+			{"id": "speed", "name": "Runner", "lmb": "dash", "rmb": "slow time on / off"},
+			{"id": "speed_bolt", "name": "Lightning Runner", "colour": Color(1.0, 0.7, 0.15), "lmb": "throw the lightning you've built up (more at a run)", "rmb": "spin your arms: a tornado"},
+			{"id": "speed_phase", "name": "Phase", "colour": Color(1.0, 0.5, 0.35), "lmb": "vibrate through what's in front of you", "rmb": "leave an afterimage for monsters to chase"},
+		]},
+	{"id": "fire", "name": "Fire", "group": "Bending", "colour": Color(1.0, 0.45, 0.12),
+		"how": "The breath feeds it. Calm it and it turns blue, split it and it's lightning.",
+		"move": "Space in the air: rocket jump",
+		"forms": [
+			{"id": "fire", "name": "Fire", "lmb": "fireball", "rmb": "hold for a flame jet"},
+			{"id": "fire_blue", "name": "Blue Fire", "colour": Color(0.25, 0.6, 1.0), "lmb": "quick fire daggers", "rmb": "hold for a hotter, longer jet"},
+			{"id": "fire_burst", "name": "Combustion", "colour": Color(1.0, 0.65, 0.3), "lmb": "a ray that blows up where it lands", "rmb": "dragon's breath: a wide wall of fire"},
+			{"id": "fire_volt", "name": "Cold Fire", "colour": Color(0.6, 0.85, 1.0), "lmb": "split the energy, then one big bolt", "rmb": "redirect: for 3 seconds shots fly back where you look"},
+		]},
+	{"id": "water", "name": "Water", "group": "Bending", "colour": Color(0.3, 0.65, 1.0),
+		"how": "Push and pull. The same water is a whip, a blade of ice or a cure.",
+		"move": "Swim three times as fast",
+		"forms": [
+			{"id": "water", "name": "Water", "lmb": "water blast", "rmb": "freeze water or a monster"},
+			{"id": "water_ice", "name": "Ice", "colour": Color(0.7, 0.92, 1.0), "lmb": "three ice spears", "rmb": "freeze everything round you"},
+			{"id": "water_heal", "name": "Healing", "colour": Color(0.4, 0.95, 0.9), "lmb": "heal, and keep healing for 8 seconds", "rmb": "a ring of water whips"},
+			{"id": "water_puppet", "name": "Puppet", "colour": Color(0.75, 0.15, 0.3), "lmb": "hold to move a monster by its own water, let go to throw", "rmb": "every monster near you stops dead"},
+		]},
+	{"id": "earth", "name": "Earth", "group": "Bending", "colour": Color(0.6, 0.48, 0.34),
+		"how": "Stand firm and move what's under you. Metal is earth too, and so is lava.",
+		"move": "Land from high up and the ground knocks everything back",
+		"forms": [
+			{"id": "earth", "name": "Stone", "lmb": "throw a rock", "rmb": "stone wall (look at your feet: a pillar lifts you)"},
+			{"id": "earth_sand", "name": "Sand", "colour": Color(0.9, 0.78, 0.5), "lmb": "sand in their eyes: stuns a wide cone", "rmb": "sandstorm"},
+			{"id": "earth_metal", "name": "Metal", "colour": Color(0.72, 0.76, 0.82), "lmb": "three metal shards", "rmb": "metal armour: a third of the damage for 12 seconds"},
+			{"id": "earth_lava", "name": "Lava", "colour": Color(1.0, 0.35, 0.08), "lmb": "spinning lava disc", "rmb": "melt the ground into a pool"},
+		]},
+	{"id": "air", "name": "Air", "group": "Bending", "colour": Color(0.8, 0.95, 0.92),
+		"how": "Go round, never through. Let go of everything and you float.",
+		"move": "Space in the air: jump again. Hold it to float down",
+		"forms": [
+			{"id": "air", "name": "Wind", "lmb": "gust", "rmb": "whirlwind"},
+			{"id": "air_dome", "name": "Dome", "colour": Color(0.7, 0.9, 1.0), "lmb": "air cannon", "rmb": "air shield for 4 seconds, and it throws them back"},
+			{"id": "air_free", "name": "Weightless", "colour": Color(0.95, 0.95, 1.0), "lmb": "air blade: cuts everything in line", "rmb": "take the air from round a monster", "move": "Space in the air to fly: Space up, C or Ctrl down, Shift fast"},
+		]},
+	{"id": "master", "name": "Four Elements", "group": "Bending", "colour": Color(0.85, 0.95, 1.0),
+		"how": "All four at once, with every lifetime you've had behind them.",
+		"move": "Space in the air to fly: Space up, C or Ctrl down, Shift fast",
+		"forms": [
+			{"id": "master", "name": "In turn", "lmb": "fire, ice, rock and air, one after the other", "rmb": "a ring of all four round you"},
+			{"id": "master_full", "name": "Awakened", "colour": Color(0.6, 0.95, 1.0), "lmb": "all four at once", "rmb": "elemental storm where you look"},
+		]},
+	{"id": "blink", "name": "Teleport", "group": "Magic", "colour": Color(0.7, 0.4, 1.0),
+		"how": "Skip the space in between, or fold it and leave the door open.",
+		"move": "",
+		"forms": [
+			{"id": "blink", "name": "Blink", "lmb": "teleport where you look", "rmb": "swap back to where you were"},
+			{"id": "blink_gate", "name": "Gates", "colour": Color(0.4, 0.75, 1.0), "lmb": "open a gate, then a second: walk between them", "rmb": "close them"},
+			{"id": "blink_swap", "name": "Swap", "colour": Color(0.95, 0.45, 0.95), "lmb": "swap places with a monster or a loose thing", "rmb": "appear behind a monster and hit it"},
+		]},
+	{"id": "gravity", "name": "Gravity", "group": "Magic", "colour": Color(0.5, 0.3, 0.9),
+		"how": "Decide which way is down, and for whom.",
+		"move": "You fall slowly",
+		"forms": [
+			{"id": "gravity", "name": "Lift", "lmb": "hold to lift, let go to throw", "rmb": "lift everything there, then slam it"},
+			{"id": "gravity_hole", "name": "Black Hole", "colour": Color(0.35, 0.1, 0.6), "lmb": "throw a black hole", "rmb": "crush everything there flat"},
+			{"id": "gravity_push", "name": "Push and Pull", "colour": Color(0.75, 0.6, 1.0), "lmb": "push everything away", "rmb": "pull everything to you"},
+		]},
+	{"id": "storm", "name": "Lightning", "group": "Magic", "colour": Color(0.65, 0.8, 1.0),
+		"how": "It wants the ground. You choose what's in the way.",
+		"move": "",
+		"forms": [
+			{"id": "storm", "name": "Lightning", "lmb": "chain lightning", "rmb": "call down a strike"},
+			{"id": "storm_black", "name": "Black Lightning", "colour": Color(0.55, 0.2, 0.75), "lmb": "one heavy black bolt", "rmb": "a thundercloud that keeps striking"},
+		]},
+	{"id": "light", "name": "Holy Light", "group": "Magic", "colour": Color(1.0, 0.95, 0.6),
+		"how": "It mends, it guards, and through a lens it burns.",
+		"move": "",
+		"forms": [
+			{"id": "light", "name": "Holy Light", "lmb": "heal, and stun monsters near you", "rmb": "appraise what you look at"},
+			{"id": "light_sun", "name": "Sun Lens", "colour": Color(1.0, 0.8, 0.3), "lmb": "sunlight through a drop of water (weak at night)", "rmb": "a ray for every monster in sight, up to 8"},
+			{"id": "light_bless", "name": "Blessing", "colour": Color(1.0, 0.9, 0.8), "lmb": "for 12 seconds you hit half as hard again and move faster", "rmb": "barrier for 5 seconds"},
+		]},
+	{"id": "time", "name": "Time", "group": "Magic", "colour": Color(0.55, 0.9, 0.75),
+		"how": "Top-tier magic: only the caster moves.",
+		"move": "",
+		"forms": [
+			{"id": "time", "name": "Stop", "lmb": "monsters and their shots stop for 4 seconds", "rmb": "go back to where you were 4 seconds ago, health too"},
+			{"id": "time_haste", "name": "Haste", "colour": Color(0.75, 1.0, 0.6), "lmb": "you're twice as fast for 10 seconds", "rmb": "a field where monsters crawl"},
+		]},
+	{"id": "nova", "name": "Grand Explosion", "group": "Magic", "colour": Color(1.0, 0.25, 0.4),
+		"how": "The strongest tiers need a chant, and everyone sees it coming.",
+		"move": "",
+		"forms": [
+			{"id": "nova", "name": "Explosion", "lmb": "chant, then one huge explosion", "rmb": "meteor shower"},
+			{"id": "nova_star", "name": "Fallen Star", "colour": Color(0.6, 0.8, 1.0), "lmb": "chant, then a pillar of light from the sky", "rmb": "heart grasp: one monster, enormous damage"},
+			{"id": "nova_cut", "name": "Space Cut", "colour": Color(0.9, 0.9, 1.0), "lmb": "cut the air itself: hits everything in line", "rmb": "three cuts at once"},
+		]},
+	{"id": "summon", "name": "Familiar", "group": "Otherworld", "colour": Color(0.5, 1.0, 0.75),
+		"how": "A contract with a spirit. It keeps its side.",
+		"move": "It fights beside you, whatever power you use",
+		"forms": [
+			{"id": "summon", "name": "Spirit Fox", "lmb": "summon it / send it to attack", "rmb": "send it home"},
+			{"id": "summon_ember", "name": "Ember Fox", "colour": Color(1.0, 0.55, 0.25), "lmb": "summon it: its shots set fire to things", "rmb": "send it home"},
+			{"id": "summon_frost", "name": "Frost Fox", "colour": Color(0.6, 0.85, 1.0), "lmb": "summon it: its shots slow monsters down", "rmb": "send it home"},
+			{"id": "summon_guard", "name": "Guardian Fox", "colour": Color(1.0, 0.9, 0.5), "lmb": "summon it: it heals you and takes a third of the damage", "rmb": "send it home"},
+		]},
+	{"id": "shadow", "name": "Shadow Army", "group": "Otherworld", "colour": Color(0.45, 0.35, 0.95),
+		"how": "Beat a monster and its shadow is yours to call up. Five at most.",
+		"move": "Shadows fight beside you, whatever power you use",
+		"forms": [
+			{"id": "shadow", "name": "Arise", "lmb": "raise the monsters that fell near you", "rmb": "swap places with a shadow"},
+			{"id": "shadow_lord", "name": "Domain", "colour": Color(0.3, 0.2, 0.75), "lmb": "your ground for 12 seconds: shadows hit twice as hard, monsters crawl", "rmb": "an unseen hand lifts a group and drops it"},
+		]},
+	{"id": "shield", "name": "Shield", "group": "Otherworld", "colour": Color(0.4, 0.95, 0.6),
+		"how": "It can't attack, until it's angry.",
+		"move": "Monsters do a quarter of the damage while it's picked",
+		"forms": [
+			{"id": "shield", "name": "Guardian", "lmb": "a shield hangs in the air where you look (stand on it too)", "rmb": "shield prison: locks a monster in"},
+			{"id": "shield_wrath", "name": "Wrath", "colour": Color(0.75, 0.1, 0.12), "lmb": "dark fire bursts out of you", "rmb": "prison full of spikes"},
+		]},
+	{"id": "devour", "name": "Devourer", "group": "Otherworld", "colour": Color(0.35, 0.75, 1.0),
+		"how": "Eat a monster and keep what it could do. Weaken it below a third first; slimes go down whole.",
+		"move": "",
+		"forms": [
+			{"id": "devour", "name": "Devour", "lmb": "swallow a weak monster in front of you (heals you)", "rmb": "use what you ate last"},
+		]},
+]
+
+
+static func info(id: String) -> Dictionary:
+	for power in LIST:
+		if power["id"] == id:
+			return power
+	return {}
+
+
+## One form with everything filled in: id, name, title, colour, lmb, rmb, move.
+static func form(id: String, index: int) -> Dictionary:
+	var power := info(id)
+	if power.is_empty():
+		return {}
+	var forms: Array = power["forms"]
+	var out: Dictionary = (forms[clampi(index, 0, forms.size() - 1)] as Dictionary).duplicate()
+	out["title"] = power["name"] if forms.size() == 1 else "%s: %s" % [power["name"], out["name"]]
+	for key: String in ["colour", "move"]:
+		if not out.has(key):
+			out[key] = power[key]
+	return out

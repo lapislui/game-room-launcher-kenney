@@ -41,6 +41,8 @@ const LIST := [
 	["rain", "Get caught in the rain", "in_rain", 1],
 	["monster", "Beat a monster in the woods", "monster", 1],
 	["monster25", "Beat 25 monsters", "monster", 25],
+	["wave", "Clear a wave at the rift", "wave", 1],
+	["king", "Beat the Rift King", "king", 1],
 	["planner", "Plan something in your planner (N)", "plan", 1],
 ]
 

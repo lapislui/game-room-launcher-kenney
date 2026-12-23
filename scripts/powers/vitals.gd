@@ -11,6 +11,7 @@ const REST := 5.0  # seconds without a hit before it starts coming back
 const REGEN := 12.0  # a second
 
 var health := FULL
+var guard := 1.0  # the share of a hit that gets through (shields, armour)
 var _since_hit := REST
 
 
@@ -19,7 +20,8 @@ func _init() -> void:
 
 
 func hurt(amount: float) -> void:
-	if health <= 0.0:
+	amount *= guard
+	if health <= 0.0 or amount <= 0.0:
 		return
 	health = maxf(0.0, health - amount)
 	_since_hit = 0.0

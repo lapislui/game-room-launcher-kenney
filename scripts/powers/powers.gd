@@ -3,7 +3,8 @@ extends Node
 ## Your powers (O picks one): hero moves, bending the four elements, and
 ## magic from another world. All of them are there from the start and none
 ## run out. LMB and RMB use the one you've picked; some change how you move.
-## They push loose things outdoors, training dummies and monsters. People,
+## Each has forms (R changes form), listed in `PowerBook`; `PowerForms` does the
+## newer ones. They push loose things outdoors, training dummies and monsters. People,
 ## cars and the things in your rooms are never touched.
 ##
 ## player.gd asks this node first when you move (`move`), jump in mid-air
@@ -11,36 +12,8 @@ extends Node
 
 signal changed
 
-## id, name, group, colour, and what the buttons do
-const LIST: Array[Dictionary] = [
-	{"id": "web", "name": "Web Slinger", "group": "Hero", "colour": Color(0.92, 0.95, 1.0),
-		"lmb": "hold to swing", "rmb": "zip there / pull a thing to you", "move": "Jump at a wall and hold W to crawl up it"},
-	{"id": "suit", "name": "Flight Suit", "group": "Hero", "colour": Color(0.45, 0.85, 1.0),
-		"lmb": "energy blast", "rmb": "hold for a beam", "move": "Space in the air to fly: Space up, C or Ctrl down, Shift fast"},
-	{"id": "speed", "name": "Super Speed", "group": "Hero", "colour": Color(1.0, 0.85, 0.25),
-		"lmb": "dash", "rmb": "slow time on / off", "move": "Shift to run flat out, even over water"},
-	{"id": "fire", "name": "Fire", "group": "Bending", "colour": Color(1.0, 0.45, 0.12),
-		"lmb": "fireball", "rmb": "hold for a flame jet", "move": "Space in the air: rocket jump"},
-	{"id": "water", "name": "Water", "group": "Bending", "colour": Color(0.3, 0.65, 1.0),
-		"lmb": "water blast", "rmb": "freeze water or a monster", "move": "Swim three times as fast"},
-	{"id": "earth", "name": "Earth", "group": "Bending", "colour": Color(0.6, 0.48, 0.34),
-		"lmb": "throw a rock", "rmb": "stone wall (look at your feet: a pillar lifts you)", "move": "Land from high up and the ground knocks everything back"},
-	{"id": "air", "name": "Air", "group": "Bending", "colour": Color(0.8, 0.95, 0.92),
-		"lmb": "gust", "rmb": "whirlwind", "move": "Space in the air: jump again. Hold it to float down"},
-	{"id": "blink", "name": "Teleport", "group": "Magic", "colour": Color(0.7, 0.4, 1.0),
-		"lmb": "teleport where you look", "rmb": "swap back to where you were", "move": ""},
-	{"id": "gravity", "name": "Gravity", "group": "Magic", "colour": Color(0.5, 0.3, 0.9),
-		"lmb": "hold to lift, let go to throw", "rmb": "lift everything there, then slam it", "move": "You fall slowly"},
-	{"id": "storm", "name": "Lightning", "group": "Magic", "colour": Color(0.65, 0.8, 1.0),
-		"lmb": "chain lightning", "rmb": "call down a strike", "move": ""},
-	{"id": "light", "name": "Holy Light", "group": "Magic", "colour": Color(1.0, 0.95, 0.6),
-		"lmb": "heal, and stun monsters near you", "rmb": "appraise what you look at", "move": ""},
-	{"id": "summon", "name": "Familiar", "group": "Magic", "colour": Color(0.5, 1.0, 0.75),
-		"lmb": "summon it / send it to attack", "rmb": "send it home", "move": "It fights beside you, whatever power you use"},
-	{"id": "nova", "name": "Grand Explosion", "group": "Magic", "colour": Color(1.0, 0.25, 0.4),
-		"lmb": "chant, then one huge explosion", "rmb": "meteor shower", "move": ""},
-]
-const GROUPS := ["Hero", "Bending", "Magic"]
+const LIST := PowerBook.LIST
+const GROUPS := PowerBook.GROUPS
 
 const WEB_COLOUR := Color(0.5, 0.58, 0.72)  # greyer than the power: it has to show against white walls and sky
 const REACH := 60.0
@@ -54,7 +27,11 @@ const RUN_FAST := 24.0
 const DASH_SPEED := 55.0
 const DASH_TIME := 0.22
 const SLOW := 0.35
-const REPEAT := {"suit": 0.22, "fire": 0.3, "water": 0.35, "earth": 0.4, "air": 0.4, "storm": 0.4}
+const REPEAT := {"suit": 0.22, "fire": 0.3, "water": 0.35, "earth": 0.4, "air": 0.4, "storm": 0.4,
+	"web_trap": 0.4, "suit_heavy": 0.9, "suit_nano": 0.9, "speed_bolt": 0.5, "fire_blue": 0.13, "fire_burst": 0.6,
+	"water_ice": 0.4, "earth_sand": 0.6, "earth_metal": 0.35, "earth_lava": 0.5, "air_dome": 0.6, "air_free": 0.4,
+	"master": 0.25, "master_full": 0.7, "storm_black": 0.7, "light_sun": 0.4, "nova_cut": 0.5}
+const STREAMS := ["suit", "fire", "fire_blue"]  # RMB held: a beam or a jet
 const EDGE := Island.RADIUS + 26.0  # the sea wall is at + 30, but only 20 m high
 const CEILING := 120.0
 const CHANT := 1.2
@@ -64,7 +41,9 @@ var main: Node
 var vitals: Vitals
 var root: Node3D  # everything the powers make goes in here
 var familiar: Familiar
+var forms: PowerForms
 var current := ""
+var picked := {}  # power id -> which form
 var mode := ""  # "", swing, zip, crawl, fly, dash
 var slowed := false
 
@@ -97,6 +76,7 @@ func setup(owner_main: Node, owner_player: CharacterBody3D, holder: Node3D) -> v
 	root = holder
 	vitals = Vitals.new()
 	player.add_child(vitals)
+	forms = PowerForms.new(self)
 
 
 func _exit_tree() -> void:
@@ -104,14 +84,42 @@ func _exit_tree() -> void:
 
 
 static func info(id: String) -> Dictionary:
-	for power in LIST:
-		if power["id"] == id:
-			return power
-	return {}
+	return PowerBook.info(id)
+
+
+## The form in use: id, name, title, colour, lmb, rmb, move. Empty: no power.
+func form() -> Dictionary:
+	return PowerBook.form(current, int(picked.get(current, 0)))
+
+
+func form_id() -> String:
+	return form().get("id", "")
 
 
 func colour() -> Color:
-	return info(current).get("colour", Color.WHITE)
+	return form().get("colour", Color.WHITE)
+
+
+## Picks a form of the power you have, by its number.
+func set_form(index: int) -> void:
+	if current.is_empty():
+		return
+	var flying := mode == "fly"
+	stop()
+	picked[current] = posmod(index, (info(current)["forms"] as Array).size())
+	if flying and _can_fly():
+		mode = "fly"  # changing form up there doesn't drop you
+	PowerFx.burst(root, chest(), colour(), 24, 3.0, 0.08, 0.5)
+	_sound("click")
+	changed.emit()
+
+
+func next_form() -> void:
+	set_form(int(picked.get(current, 0)) + 1)
+
+
+func _can_fly() -> bool:
+	return current == "suit" or current == "master" or form_id() == "air_free"
 
 
 func set_current(id: String) -> void:
@@ -159,16 +167,21 @@ func on_action(event: InputEvent) -> bool:
 	if event.is_action_pressed("use_held"):
 		secondary()
 		return true
+	if event.is_action_pressed("rotate_item") and (info(current)["forms"] as Array).size() > 1:
+		next_form()
+		return true
 	return false
 
 
 func primary() -> void:
-	_repeat_in = REPEAT.get(current, 0.0)
+	_repeat_in = _repeat()
+	if current != "web" or form_id() != "web":
+		forms.hidden_left = 0.0  # attacking gives you away
 	var from := hand()
 	# From your hand to the spot under the crosshair.
 	var spot: Vector3 = aim(REACH)["point"]
 	var dir := (spot - from).normalized() if spot.distance_to(from) > 1.0 else look()
-	match current:
+	match form_id():
 		"web":
 			_start_swing()
 		"suit":
@@ -220,15 +233,24 @@ func primary() -> void:
 				if thing is Monster:
 					(thing as Monster).hurt(5.0, Vector3.ZERO, "stun")
 			_sound("chime")
-		"summon":
+		"summon", "summon_ember", "summon_frost", "summon_guard":
 			_summon()
 		"nova":
 			_begin_chant()
+		_:
+			forms.primary(form_id(), from, dir)
+
+
+## How long between shots while LMB is held.
+func _repeat() -> float:
+	return float(REPEAT.get(form_id(), 0.0)) / (2.0 if forms.haste_left > 0.0 else 1.0)
 
 
 func secondary() -> void:
 	_tick = 0.0
-	match current:
+	match form_id():
+		"suit", "fire", "fire_blue":
+			pass  # held: see _physics_process
 		"web":
 			_zip()
 		"speed":
@@ -262,13 +284,15 @@ func secondary() -> void:
 		"light":
 			player.toast(appraise())
 			_sound("click")
-		"summon":
+		"summon", "summon_ember", "summon_frost", "summon_guard":
 			if is_instance_valid(familiar):
 				familiar.leave()
 				familiar = null
 		"nova":
 			if _outdoors():
 				_meteors(_ground_aim(REACH))
+		_:
+			forms.secondary(form_id())
 
 
 ## The big ones don't work in the house.
@@ -295,19 +319,24 @@ func aim(reach: float) -> Dictionary:
 	return _ray(from, from + look() * reach)
 
 
-func _ray(from: Vector3, to: Vector3) -> Dictionary:
+func _ray(from: Vector3, to: Vector3, past_targets := false) -> Dictionary:
 	var query := PhysicsRayQueryParameters3D.create(from, to)
-	query.exclude = [player.get_rid()]
+	var ignore: Array[RID] = [player.get_rid()]
+	if past_targets:
+		for node in get_tree().get_nodes_in_group("power_target"):
+			ignore.append((node as CollisionObject3D).get_rid())
+	query.exclude = ignore
 	var hit := player.get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return {"point": to, "normal": Vector3.UP, "collider": null}
 	return {"point": hit["position"], "normal": hit["normal"], "collider": hit["collider"]}
 
 
-## Where you look, brought down to the ground (or the sea).
+## Where you look, brought down to the ground (or the sea), not onto the
+## head of a monster that's there.
 func _ground_aim(reach: float) -> Vector3:
 	var at: Vector3 = aim(reach)["point"]
-	var down := _ray(at + Vector3(0, 0.5, 0), at + Vector3(0, -80, 0))
+	var down := _ray(at + Vector3(0, 0.5, 0), at + Vector3(0, -80, 0), true)
 	var y: float = (down["point"] as Vector3).y if down["collider"] != null else at.y
 	return Vector3(at.x, maxf(y, Island.SEA_LEVEL), at.z)
 
@@ -356,7 +385,7 @@ func _hit(thing: Node3D, from: Vector3, damage: float, push: float, effect: Stri
 	var to: Vector3 = thing.call("centre")
 	var shove := (to - from)
 	shove.y = 0.0
-	thing.call("hurt", damage, (shove.normalized() + Vector3(0, 0.35, 0)) * push, effect)
+	thing.call("hurt", damage * forms.might(), (shove.normalized() + Vector3(0, 0.35, 0)) * push, effect)
 
 
 func shake(amount: float) -> void:
@@ -376,6 +405,7 @@ func _physics_process(delta: float) -> void:
 		end_slow_motion()
 		return
 	_no_crawl = maxf(0.0, _no_crawl - delta)
+	forms.update(delta)
 	if slowed and (player.input_locked or player.driving):
 		end_slow_motion()
 	if not ready_to_use():
@@ -388,13 +418,13 @@ func _physics_process(delta: float) -> void:
 		_chant = -1.0
 		return
 	_update_chant(delta)
-	if Input.is_action_pressed("throw") and REPEAT.has(current):
+	if Input.is_action_pressed("throw") and REPEAT.has(form_id()):
 		_repeat_in -= delta
 		if _repeat_in <= 0.0:
 			primary()
 	if _grabbed:
 		_hold_grab()
-	var streaming := Input.is_action_pressed("use_held") and (current == "fire" or current == "suit")
+	var streaming := Input.is_action_pressed("use_held") and STREAMS.has(form_id())
 	if not streaming:
 		_stop_jet()
 		return
@@ -408,15 +438,16 @@ func _physics_process(delta: float) -> void:
 			PowerFx.burst(root, hit["point"], colour(), 6, 3.0)
 			_sound("zap")
 		return
+	var blue := form_id() == "fire_blue"
 	if _jet == null:
-		_jet = PowerFx.particles(Color.WHITE, 110, 16.0, 0.16, 0.5)
+		_jet = PowerFx.particles(Color.WHITE, 110, 22.0 if blue else 16.0, 0.16, 0.5)
 		var mat := (_jet.mesh as BoxMesh).material as StandardMaterial3D
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.vertex_color_use_as_albedo = true
 		var heat := Gradient.new()  # yellow at your hand, red and thin at the end
-		heat.set_color(0, Color(1.0, 0.85, 0.35, 0.35))
-		heat.set_color(1, Color(0.9, 0.15, 0.05, 0.0))
-		heat.add_point(0.45, Color(1.0, 0.45, 0.1, 0.5))
+		heat.set_color(0, Color(0.85, 0.95, 1.0, 0.35) if blue else Color(1.0, 0.85, 0.35, 0.35))
+		heat.set_color(1, Color(0.1, 0.15, 0.9, 0.0) if blue else Color(0.9, 0.15, 0.05, 0.0))
+		heat.add_point(0.45, Color(0.2, 0.55, 1.0, 0.5) if blue else Color(1.0, 0.45, 0.1, 0.5))
 		_jet.color_ramp = heat
 		var spread_out := Curve.new()  # a thin jet that opens into a cloud
 		spread_out.max_value = 3.0
@@ -431,7 +462,7 @@ func _physics_process(delta: float) -> void:
 		player.head.add_child(_jet)
 	if _tick <= 0.0:
 		_tick = 0.15
-		cone(8.0, 0.88, 6.0, 1.5, "burn")
+		cone(12.0 if blue else 8.0, 0.88, 11.0 if blue else 6.0, 1.5, "burn")
 		_sound("flame")
 
 
@@ -464,7 +495,7 @@ func move(delta: float) -> bool:
 		"dash":
 			_do_dash()
 		_:
-			if current == "suit" and player.swimming and _pressed("jump"):
+			if _can_fly() and player.swimming and _pressed("jump"):
 				player.velocity.y = 6.0
 				_start_flying()  # straight up out of the water
 				return true
@@ -489,9 +520,10 @@ func _wanted() -> Vector2:
 func air_jump() -> bool:
 	if not ready_to_use():
 		return false
+	if _can_fly():
+		_start_flying()
+		return true
 	match current:
-		"suit":
-			_start_flying()
 		"fire":
 			player.velocity.y = 9.0
 			var forward := look()
@@ -511,9 +543,9 @@ func air_jump() -> bool:
 ## How fast you walk and swim with this power.
 func walk_scale(sprinting: bool) -> float:
 	if current != "speed":
-		return 1.0
+		return forms.pace()
 	var time := 1.0 / SLOW if slowed else 1.0  # the world slows down, you don't
-	return time * (RUN_FAST / 7.0 if sprinting else 1.0)
+	return forms.pace() * time * (RUN_FAST / 7.0 if sprinting else 1.0)
 
 
 func swim_scale() -> float:
@@ -900,9 +932,9 @@ func _blink() -> void:
 	player.toast("No room to land there.")
 
 
-func _blink_to(spot: Vector3) -> void:
+func _blink_to(spot: Vector3, except: Array[RID] = []) -> void:
 	var from: Vector3 = player.global_position
-	if not player._room_for_body(player.BODY_HEIGHT, spot):
+	if not player._room_for_body(player.BODY_HEIGHT, spot, except):
 		player.toast("Something's standing there now.")
 		return
 	PowerFx.burst(root, chest(), colour(), 40, 5.0)
@@ -914,15 +946,15 @@ func _blink_to(spot: Vector3) -> void:
 	_sound("zap")
 
 
-func _grab() -> void:
+func _grab(only_monsters := false) -> void:
 	var hit := aim(30.0)
 	var thing := hit["collider"] as Node3D
-	if thing is Pickable and _may_move(thing as Pickable) or thing is Monster:
+	if not only_monsters and thing is Pickable and _may_move(thing as Pickable) or thing is Monster:
 		_grabbed = thing
 	else:
 		var near := targets_near(hit["point"], 1.5)
 		for other in near:
-			if other is Pickable or other is Monster:
+			if other is Pickable and not only_monsters or other is Monster:
 				_grabbed = other
 				break
 	if _grabbed:
@@ -993,8 +1025,13 @@ func _chain() -> void:
 
 
 func _summon() -> void:
+	if is_instance_valid(familiar) and familiar.kind != form_id():
+		familiar.leave()  # a different fox answers
+		familiar = null
 	if not is_instance_valid(familiar):
 		familiar = Familiar.new()
+		familiar.kind = form_id()
+		familiar.colour = colour()
 		familiar.powers = self
 		root.add_child(familiar)
 		familiar.global_position = player.global_position + player.global_basis * Vector3(1.0, 1.6, -1.0)

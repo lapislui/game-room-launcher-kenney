@@ -28,7 +28,7 @@ A game launcher you walk around in. Your installed PC games are real-size game c
 
 The full list of updates, with every screenshot, is in [CHANGELOG.md](CHANGELOG.md).
 
-**Powers and monsters.** O picks one of 13 powers: web swinging, a flight suit, super speed, bending fire, water, earth and air, and magic from teleporting to a huge explosion. A rift in the woods west of the house lets out monsters to use them on. Your yard and the town stay safe.
+**Powers and monsters.** O picks one of 18 powers: web swinging, a flight suit, super speed, bending the elements, magic, a shadow army and more. R changes a power's form, 51 in all ([every form](docs/powers.md)). A rift in the woods west of the house sends out monsters in waves, with a boss every fifth. Turn them off in Settings, Monsters, or in the powers window. Your yard and the town stay safe.
 
 ![Flame jet on the training dummies, the Grand Explosion, web swinging downtown, the rift and its monsters, flying over town, and the powers window](docs/changelog/powers.jpg)
 
@@ -330,7 +330,7 @@ The save is `save.json` in the launcher's user folder (`%APPDATA%\Godot\app_user
 | B | Build mode (Tab: Place / Build, F: material, R: rotate, LMB: place) |
 | M | Island map |
 | K | Phone: live map, bus and ferry times, events, where everyone is |
-| O | Powers: pick one, then LMB and RMB use it (1-9 puts it away) |
+| O | Powers: pick one, then LMB and RMB use it (R changes its form, 1-9 puts it away) |
 | V | First / third person |
 | Middle mouse (hold) | Zoom 2x (binoculars selected + LMB: 5x) |
 | P | Photo mode |

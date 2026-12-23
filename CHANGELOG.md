@@ -2,6 +2,16 @@
 
 Every update to the Game Room Launcher, newest first. Screenshots are renders from the project, kept in [docs/changelog/](docs/changelog/). The player's guide is [README.md](README.md); the project overview is [PROJECT.md](PROJECT.md).
 
+## Power forms, monster waves and a health bar — December 2026
+
+![Lava, dragon's breath, the Fallen Star, a black hole, a shield prison, and the Rift King's wave](docs/changelog/power-forms.jpg)
+
+- **Powers have forms now: press R to change (D-pad right on a controller).** 18 powers, 51 forms, each with its own LMB and RMB. Fire turns into Blue Fire, Combustion and Cold Fire (lightning, and sending shots back). Water into Ice, Healing and Puppet. Earth into Sand, Metal and Lava. The powers window lists every form and how the power works; so does [docs/powers.md](docs/powers.md), with where each idea comes from.
+- **Five new powers:** Four Elements (all of them at once), Time (stop it, or go back 4 seconds), Shadow Army (raise the monsters you beat), Shield (blocks most damage, until it gets angry) and Devourer (eat a monster, use what it could do).
+- **Monsters come in waves.** Go near the rift and wave 1 starts. Each is bigger than the last, with 10 seconds and some health back in between. Every fifth is the Rift King. The top of the screen shows the wave and how many are left. Walk away and it stops; your best wave is saved. Rift bats are new.
+- **Turning monsters off is easy to find:** Settings has its own Monsters tab (all monsters, waves, night roaming, how hard, how many at once), and the powers window (O) has an on/off button.
+- **Your health bar is always on screen,** bottom right, with the number.
+
 ## Powers and monsters — December 2026
 
 ![Flame jet on the training dummies, the Grand Explosion, web swinging downtown, the rift with a golem, a wisp and a slime, flying over town, and the powers window](docs/changelog/powers.jpg)

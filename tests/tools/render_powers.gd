@@ -3,6 +3,7 @@ extends SceneTree
 ## window. Needs a display (Xvfb on Linux). From the project folder:
 ##   OUT=/some/folder xvfb-run -a -s "-screen 0 1280x720x24" godot --path . \
 ##     --rendering-driver opengl3 --resolution 1280x720 --script res://tests/tools/render_powers.gd
+## PART=first, forms or waves draws only those (run them side by side).
 ## Uses its own user:// files, never your save.
 
 var _main: Node3D
@@ -32,6 +33,17 @@ func _run() -> void:
 	for i in 30:
 		await physics_frame
 	_main.monsters.set_physics_process(false)
+	var part := OS.get_environment("PART")
+	if part.is_empty() or part == "first":
+		await _first_forms()
+	if part.is_empty() or part == "forms":
+		await _more_forms()
+	if part.is_empty() or part == "waves":
+		await _waves()
+	quit()
+
+
+func _first_forms() -> void:
 	var dummy: Vector3 = _main.world.get_node("TrainingDummy2").global_position
 	await _shot("fire", dummy + Vector3(6, 0.1, 1), dummy + Vector3(0, 1.2, 0), "fire", "use_held", 30)
 	await _shot("storm", dummy + Vector3(8, 0.1, 1), dummy + Vector3(0, 0.2, 0), "storm", "use_held", 2)
@@ -69,7 +81,64 @@ func _run() -> void:
 	for i in 10:
 		await physics_frame
 	await _save("window")
-	quit()
+
+
+func _more_forms() -> void:
+	var yard := Vector3(-8, 0.1, 13)
+	var shots := [
+		["fire_blue", "use_held", 25], ["fire_burst", "use_held", 22], ["water_heal", "use_held", 5], ["earth_lava", "use_held", 30],
+		["gravity_hole", "throw", 45], ["storm_black", "use_held", 33], ["master", "use_held", 9], ["nova_star", "throw", 60],
+		["shield", "use_held", 6], ["suit_nano", "throw", 5]]
+	for shot: Array in shots:
+		var foe: Monster = _main.monsters.spawn("golem", yard + Vector3(-7, 0.2, 0))
+		_choose(shot[0])
+		await _shot(shot[0], yard, foe.centre(), _powers.current, shot[1], shot[2])
+		_main.monsters.clear()
+		_powers.forms.reset()
+		for node in _main.world.get_node("PowerEffects").get_children():
+			node.queue_free()
+		for i in 5:
+			await physics_frame
+
+
+func _choose(form: String) -> void:
+	for power in Powers.LIST:
+		for k in (power["forms"] as Array).size():
+			if power["forms"][k]["id"] == form:
+				_powers.picked[power["id"]] = k
+				_powers.set_current(power["id"])
+
+
+func _waves() -> void:
+	var monsters: Monsters = _main.monsters
+	var rift: Vector3 = monsters.rift.global_position
+	_choose("shadow")
+	_player.global_position = rift + Vector3(12, 1, 4)
+	for i in 20:
+		await physics_frame
+	for k in 3:
+		monsters.spawn(["golem", "slime", "bat"][k], rift + Vector3(6, 0.5, k * 2.0)).hurt(9999.0, Vector3.ZERO, "")
+	await physics_frame
+	_powers.primary()
+	monsters.set_physics_process(true)
+	for i in 5:
+		await physics_frame
+	monsters.wave = 4
+	monsters._count = 0.0
+	_look_at(rift + Vector3(0, 2.0, 0))
+	for i in 110:
+		await physics_frame
+	_look_at(rift + Vector3(0, 2.0, 0))
+	await _save("wave")
+	_main.show_toast("")
+	_main._open_menu()
+	for page: Node in _main._menu.find_children("SettingsTabs", "TabContainer", true, false):
+		(page as TabContainer).current_tab = 2
+	_main._show_page(_main._menu)
+	for i in 5:
+		await process_frame
+	await _save("settings")
+	_main._close_menu()
 
 
 func _look_at(at: Vector3) -> void:

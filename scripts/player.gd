@@ -833,7 +833,7 @@ func _room_to_stand() -> bool:
 
 
 ## Room for your body at `height` where you are now (or at `at`).
-func _room_for_body(height: float, at: Variant = null) -> bool:
+func _room_for_body(height: float, at: Variant = null, except: Array[RID] = []) -> bool:
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = BODY_RADIUS - 0.05
 	capsule.height = maxf(height - 0.1, capsule.radius * 2.0)
@@ -841,9 +841,11 @@ func _room_for_body(height: float, at: Variant = null) -> bool:
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = capsule
 	query.transform = Transform3D(Basis.IDENTITY, base + Vector3(0, height / 2.0 + 0.05, 0))
-	query.exclude = [get_rid()]
+	var ignore: Array[RID] = [get_rid()]
+	ignore.append_array(except)
 	if held:
-		query.exclude.append(held.get_rid())
+		ignore.append(held.get_rid())
+	query.exclude = ignore
 	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 

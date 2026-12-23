@@ -48,19 +48,23 @@ var last_error := ""
 ## bus / services / boats: the town bus, the service vehicles' runs, the
 ## boats and the ferry. town_sounds: how loud the town is (0..1). events:
 ## little things happening around town; event_rate: how often (0.25..2).
-## monsters: the rift in the woods and what roams there at night.
+## monsters: all of them on or off; monster_waves: waves at the rift (off: just
+## a few hang about it); monster_night: some roam the woods after dark;
+## monster_level: how many and how hard they hit; monster_cap: most out at once.
 const WORLD_DEFAULTS := {
 	"npc_density": 1.0, "schedules": true, "curfew": 22.0, "day_minutes": 24.0,
 	"npc_range": 80.0, "npc_cap": 24, "npc_shadows": true, "house_lights": true,
 	"traffic_cars": 14, "parked_cars": 16, "traffic_lights": true, "traffic_range": 150.0,
 	"bus": true, "services": true, "boats": true, "town_sounds": 0.8,
 	"events": true, "event_rate": 1.0, "monsters": true,
+	"monster_waves": true, "monster_night": true, "monster_level": 1.0, "monster_cap": 8,
 }
 const WORLD_RANGES := {
 	"npc_density": [0.25, 1.0], "curfew": [20.0, 26.0], "day_minutes": [12.0, 120.0],
 	"npc_range": [40.0, 200.0], "npc_cap": [6, 40],
 	"traffic_cars": [0, 20], "parked_cars": [0, 40], "traffic_range": [60.0, 300.0],
 	"town_sounds": [0.0, 1.0], "event_rate": [0.25, 2.0],
+	"monster_level": [0.5, 2.0], "monster_cap": [3, 16],
 }
 
 const GRAPHICS_MODES := ["battery", "balanced", "high"]

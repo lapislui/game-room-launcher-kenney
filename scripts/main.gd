@@ -929,6 +929,11 @@ func _build_menu() -> void:
 	world_box.add_theme_constant_override("separation", 10)
 	world_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	world_scroll.add_child(world_box)
+	var monsters_box := VBoxContainer.new()
+	monsters_box.name = "Monsters"
+	monsters_box.add_theme_constant_override("separation", 12)
+	tabs.add_child(monsters_box)
+	_build_monsters_tab(monsters_box)
 	_menu_controls["sensitivity"] = _menu_slider(general, "Mouse sensitivity", 0.2, 4.0, 0.05, "%.2fx")
 	_menu_controls["fov"] = _menu_slider(general, "Field of view", 50.0, 110.0, 1.0, "%d°")
 	_menu_controls["volume"] = _menu_slider(general, "Volume", 0.0, 1.0, 0.01, "%.0f%%", 100.0)
@@ -1141,8 +1146,8 @@ A placeable selected in the hotbar shows its ghost outside build mode too: R rot
 hold E on a placed thing: pick it up (building pieces give their materials back)
 
 POWERS
-O pick a power (hero, bending, magic) or none    LMB and RMB use it    1-9 put it away
-The rift in the woods west of the house has monsters, and at night so do the woods
+O pick a power (hero, bending, magic, otherworld) or none    LMB and RMB use it    R changes its form    1-9 put it away
+Go near the rift in the woods west of the house and monsters come in waves; some roam at night. Turn them off in Settings, Monsters
 
 THE REST
 M map    K phone    O powers    J journal    N planner    P photo mode    Z (on the bed) sleep
@@ -1179,8 +1184,8 @@ func _menu_slider(box: VBoxContainer, text: String, min_value: float, max_value:
 	return slider
 
 
-const WORLD_SLIDERS := ["npc_density", "curfew", "day_minutes", "npc_range", "npc_cap", "traffic_cars", "parked_cars", "traffic_range", "town_sounds", "event_rate"]
-const WORLD_CHECKS := ["schedules", "npc_shadows", "house_lights", "traffic_lights", "bus", "services", "boats", "events", "monsters"]
+const WORLD_SLIDERS := ["npc_density", "curfew", "day_minutes", "npc_range", "npc_cap", "traffic_cars", "parked_cars", "traffic_range", "town_sounds", "event_rate", "monster_level", "monster_cap"]
+const WORLD_CHECKS := ["schedules", "npc_shadows", "house_lights", "traffic_lights", "bus", "services", "boats", "events", "monsters", "monster_waves", "monster_night"]
 
 
 ## The World tab: the town's people, their day, and how much of it is drawn.
@@ -1208,11 +1213,32 @@ func _build_world_tab(box: VBoxContainer) -> void:
 	_menu_controls["town_sounds"] = _menu_slider(box, "Town sounds", 0.0, 1.0, 0.05, "%d%%", 100.0)
 	_menu_controls["events"] = _menu_check(box, "Little events around town")
 	_menu_controls["event_rate"] = _menu_slider(box, "How often", 0.25, 2.0, 0.25, "%.2fx")
-	_menu_controls["monsters"] = _menu_check(box, "Monsters in the woods")
 	# The curfew reads as a clock time, not a number.
 	var curfew: HSlider = _menu_controls["curfew"]
 	var curfew_label := curfew.get_parent().get_child(2) as Label
 	curfew.value_changed.connect(func(value: float) -> void: curfew_label.text = HouseLights._clock(value))
+
+
+## The Monsters tab.
+func _build_monsters_tab(box: VBoxContainer) -> void:
+	_menu_controls["monsters"] = _menu_check(box, "Monsters (off: none anywhere)")
+	_menu_controls["monster_waves"] = _menu_check(box, "Waves at the rift (off: just a few hang about it)")
+	_menu_controls["monster_night"] = _menu_check(box, "Some roam the woods at night")
+	_menu_controls["monster_level"] = _menu_slider(box, "How hard", 0.5, 2.0, 0.25, "%.2fx")
+	_menu_controls["monster_cap"] = _menu_slider(box, "Most out at once", 3.0, 16.0, 1.0, "%d")
+	var note := Label.new()
+	note.text = "The rift is in the woods west of the house, marked on the map. Go near it and the waves begin; walk away and they stop. Every fifth wave is the Rift King. Your yard, the roads and the town are always safe."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
+	box.add_child(note)
+
+
+## Monsters on or off from outside the pause menu (the powers window).
+func set_monsters(on: bool) -> void:
+	settings.world["monsters"] = on
+	apply_world()
+	if not settings.save_settings():
+		show_toast(settings.last_error, true)
 
 
 func _menu_check(box: VBoxContainer, text: String) -> CheckButton:
@@ -1601,7 +1627,7 @@ func _build_powers() -> void:
 	hud.add_child(power_ui)
 	var power_hud := PowerHud.new()
 	hud.add_child(power_hud)
-	power_hud.setup(powers)
+	power_hud.setup(powers, monsters)
 	hud.move_child(power_hud, 1)
 	player.powers_requested.connect(open_powers)
 
@@ -1617,11 +1643,12 @@ func _on_knocked_out() -> void:
 	player.set_gliding(false)
 	player.velocity = Vector3.ZERO
 	player.global_position = PLAYER_SPAWN
+	powers.forms.reset()
 	powers.vitals.heal()
-	monsters.clear()
+	var how_far := monsters.knocked_out()
 	_fade.color.a = 1.0
 	create_tween().tween_property(_fade, "color:a", 0.0, 1.5)
-	show_toast("Knocked out! Someone carried you home.")
+	show_toast("Knocked out! Someone carried you home." + how_far)
 
 
 func open_journal() -> void:

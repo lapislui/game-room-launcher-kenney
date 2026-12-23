@@ -1,38 +1,59 @@
 class_name PowerHud
 extends VBoxContainer
-## Bottom right: the power you've picked and its buttons, and your health
-## when it isn't full.
+## Bottom right: your health, always there, then the power you've picked, its
+## form and its buttons. The wave you're on shows under the compass.
 
 var powers: Powers
 var _name: Label
 var _keys: Label
 var _bar: ProgressBar
 var _health: Label
+var _wave: Label
+var _monsters: Monsters
 
 
-func setup(owner_powers: Powers) -> void:
+func setup(owner_powers: Powers, owner_monsters: Monsters) -> void:
 	name = "PowerHud"
 	powers = owner_powers
+	_monsters = owner_monsters
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	alignment = BoxContainer.ALIGNMENT_END
 	set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	offset_left = -330
 	offset_right = -16
-	offset_top = -190
+	offset_top = -240
 	offset_bottom = -14
 	_health = _label(15)
-	_health.text = "Health"
 	_bar = ProgressBar.new()
 	_bar.custom_minimum_size = Vector2(0, 14)
 	_bar.show_percentage = false
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var fill := StyleBoxFlat.new()
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0, 0, 0, 0.55)
+	back.set_corner_radius_all(5)
+	_bar.add_theme_stylebox_override("background", back)
 	fill.bg_color = Color(0.95, 0.3, 0.35)
 	fill.set_corner_radius_all(5)
 	_bar.add_theme_stylebox_override("fill", fill)
 	add_child(_bar)
 	_name = _label(20)
 	_keys = _label(13)
+	_wave = Label.new()
+	_wave.name = "WaveLabel"
+	_wave.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wave.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_wave.add_theme_font_size_override("font_size", 24)
+	_wave.add_theme_constant_override("outline_size", 7)
+	_wave.add_theme_color_override("font_color", Color(0.85, 0.65, 1.0))
+	_wave.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	get_parent().add_child(_wave)
+	_wave.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_wave.offset_left = -220
+	_wave.offset_right = 220
+	_wave.offset_top = 52
+	_wave.offset_bottom = 88
+	_monsters.changed.connect(refresh)
 	powers.changed.connect(refresh)
 	powers.vitals.changed.connect(refresh)
 	refresh()
@@ -51,15 +72,17 @@ func _label(font_size: int) -> Label:
 
 
 func refresh() -> void:
-	var hurt := powers.vitals.health < Vitals.FULL
-	_health.visible = hurt
-	_bar.visible = hurt
+	_health.text = "Health  %d" % ceili(powers.vitals.health)
 	_bar.value = powers.vitals.health
+	_wave.text = _monsters.status()
 	var on := not powers.current.is_empty()
 	_name.visible = on
 	_keys.visible = on
 	if not on:
 		return
-	_name.text = str(Powers.info(powers.current)["name"]) + ("  (time slowed)" if powers.slowed else "")
-	_name.add_theme_color_override("font_color", powers.colour())
-	_keys.text = PowerUI.help_text(powers.current).replace("      ", "\n")
+	var states := powers.forms.active()
+	if powers.slowed:
+		states = "time slowed" if states.is_empty() else states + ", time slowed"
+	_name.text = str(powers.form()["title"]) + ("" if states.is_empty() else "\n(%s)" % states)
+	_name.add_theme_color_override("font_color", powers.colour().lightened(0.45))
+	_keys.text = PowerUI.help_text(powers.current, int(powers.picked.get(powers.current, 0))).replace("      ", "\n")

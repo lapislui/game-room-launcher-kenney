@@ -80,6 +80,8 @@ func collect(main: Node) -> Dictionary:
 			"driving": player.driving != null and player.driving == car,  # a borrowed town car isn't saved
 			"flashlight": player.flashlight_on,
 			"power": player.powers.current if player.powers else "",
+			"forms": player.powers.picked.duplicate() if player.powers else {},
+			"best_wave": main.monsters.best_wave if main.monsters else 0,
 		},
 		"doors": {},
 		"drawers": {},
@@ -286,7 +288,13 @@ func apply(main: Node, data: Dictionary) -> void:
 		if bool(p.get("flashlight", false)) != player.flashlight_on:
 			player.toggle_flashlight()
 		if player.powers:
+			player.powers.forms.reset()
+			var picked: Dictionary = p.get("forms", {})
+			for id: String in picked:
+				player.powers.picked[id] = int(picked[id])
 			player.powers.set_current(str(p.get("power", "")))
+		if main.monsters:
+			main.monsters.best_wave = int(p.get("best_wave", 0))
 		if bool(p.get("driving", false)) and car:
 			car.enter(player)
 	Sfx.muted = false

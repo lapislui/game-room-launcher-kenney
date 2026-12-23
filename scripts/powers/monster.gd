@@ -1,13 +1,15 @@
 class_name Monster
 extends CharacterBody3D
-## Something out of the rift. Three kinds: slimes hop at you, wisps float and
-## shoot, golems are slow and hit hard. They live in the woods: they won't
+## Something out of the rift. Slimes hop at you, bats swarm, wisps float and
+## shoot, golems are slow and hit hard, and the Rift King does all of it. They live in the woods: they won't
 ## come into your yard, onto a road or into town, and they only go for you.
 
 const KINDS := {
 	"slime": {"name": "Slime", "health": 45.0, "speed": 3.6, "damage": 8.0, "size": 0.5, "colour": Color(0.35, 0.9, 0.45), "weak": "burn", "say": "Jelly with opinions. Hates fire."},
 	"wisp": {"name": "Wisp", "health": 30.0, "speed": 4.5, "damage": 9.0, "size": 0.4, "colour": Color(0.75, 0.45, 1.0), "weak": "stun", "say": "Keeps its distance and spits sparks. Hates lightning."},
 	"golem": {"name": "Golem", "health": 160.0, "speed": 2.0, "damage": 24.0, "size": 1.0, "colour": Color(0.5, 0.5, 0.55), "weak": "wet", "say": "Slow, and hits like a truck. Water wears it down."},
+	"bat": {"name": "Rift Bat", "health": 18.0, "speed": 6.5, "damage": 5.0, "size": 0.3, "colour": Color(0.45, 0.2, 0.55), "weak": "ice", "say": "Comes in numbers. Ice drops it."},
+	"king": {"name": "Rift King", "health": 650.0, "speed": 2.6, "damage": 26.0, "size": 1.7, "colour": Color(0.3, 0.12, 0.42), "weak": "", "say": "Throws sparks in a fan and slams the ground. Keep moving."},
 }
 const SEES := 26.0
 const HIT_EVERY := 1.3
@@ -15,6 +17,10 @@ const HIT_EVERY := 1.3
 var monsters: Node  # Monsters
 var kind := "slime"
 var health := 1.0
+var full := 1.0
+var hunter := false  # part of a wave: it knows where you are
+var held_for := 0.0  # webbed, caged or gripped: can't move or hit
+var slowed_for := 0.0
 var burning := 0.0
 var frozen_for := 0.0
 var stunned := 0.0
@@ -28,12 +34,19 @@ var _age := randf() * 10.0
 var _look := Node3D.new()
 var _label: Label3D
 var _ice: MeshInstance3D
+var _bind: MeshInstance3D
+var _special := 4.0
 
 
-func setup(owner_monsters: Node, which: String) -> void:
+func setup(owner_monsters: Node, which: String, toughness := 1.0) -> void:
 	monsters = owner_monsters
 	kind = which
-	health = float(KINDS[kind]["health"])
+	full = float(KINDS[kind]["health"]) * toughness
+	health = full
+
+
+static func flies(which: String) -> bool:
+	return which == "wisp" or which == "bat"
 
 
 func _ready() -> void:
@@ -49,47 +62,76 @@ func _ready() -> void:
 	shape.position.y = radius
 	add_child(shape)
 	add_child(_look)
-	var shade: Color = KINDS[kind]["colour"]
-	var eye := PowerFx.glow(Color(1.0, 0.95, 0.6))
-	match kind:
-		"slime":
-			var body := Build.sphere_mesh(radius, Build.glow_material(shade, 0.35), Vector3(0, radius * 0.8, 0))
-			body.scale = Vector3(1.1, 0.8, 1.1)
-			_look.add_child(body)
-			_eyes(eye, 0.17, 0.5, 0.45)
-		"wisp":
-			_look.add_child(Build.sphere_mesh(radius * 0.6, PowerFx.glow(shade), Vector3(0, radius, 0)))
-			_look.add_child(Build.sphere_mesh(radius, PowerFx.glow(shade, 0.3), Vector3(0, radius, 0)))
-			var trail := PowerFx.particles(shade, 16, 0.6, 0.08, 0.8)
-			trail.position.y = radius
-			_look.add_child(trail)
-			_eyes(eye, 0.1, radius, 0.24)
-		"golem":
-			var stone := Build.material(shade, 0.95)
-			_look.add_child(Build.box_mesh(Vector3(1.5, 1.3, 1.0), stone, Vector3(0, 1.4, 0)))
-			_look.add_child(Build.box_mesh(Vector3(0.7, 0.6, 0.6), stone, Vector3(0, 2.35, -0.1)))
-			for side: float in [-1.0, 1.0]:
-				_look.add_child(Build.box_mesh(Vector3(0.45, 1.5, 0.5), stone, Vector3(side * 1.0, 1.2, -0.1)))
-				_look.add_child(Build.box_mesh(Vector3(0.5, 0.8, 0.5), stone, Vector3(side * 0.4, 0.4, 0)))
-			_look.add_child(Build.box_mesh(Vector3(0.3, 0.3, 0.05), PowerFx.glow(Color(0.3, 0.9, 1.0)), Vector3(0, 1.5, -0.51)))
-			_eyes(eye, 0.15, 2.4, 0.41)
+	dress(_look, kind, KINDS[kind]["colour"], Color(1.0, 0.95, 0.6))
 	_label = Label3D.new()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.font_size = 48
 	_label.pixel_size = 0.004
 	_label.outline_size = 12
-	_label.position.y = 2.95 if kind == "golem" else radius * 2.0 + 0.4
+	_label.position.y = {"golem": 2.95, "king": 5.4}.get(kind, radius * 2.0 + 0.4)
 	_label.visible = false
 	add_child(_label)
 	_ice = Build.box_mesh(Vector3.ONE * radius * 2.6, PowerFx.glow(Color(0.7, 0.92, 1.0), 0.45), Vector3(0, radius * 1.1, 0))
 	_ice.visible = false
 	add_child(_ice)
+	_bind = Build.sphere_mesh(radius * 1.5, PowerFx.glow(Color(0.9, 0.95, 1.0), 0.3), Vector3(0, radius * 1.1, 0))
+	_bind.visible = false
+	add_child(_bind)
 	Placeable.apply_layer(self, DayNight.OUTSIDE)
 
 
-func _eyes(mat: Material, apart: float, up: float, out: float) -> void:
+## Builds a monster's look (its shadow's too, in other colours).
+static func dress(look: Node3D, which: String, shade: Color, eyes: Color) -> void:
+	var radius: float = KINDS[which]["size"]
+	var eye := PowerFx.glow(eyes)
+	match which:
+		"slime":
+			var body := Build.sphere_mesh(radius, Build.glow_material(shade, 0.35), Vector3(0, radius * 0.8, 0))
+			body.scale = Vector3(1.1, 0.8, 1.1)
+			look.add_child(body)
+			_eyes(look, eye, 0.17, 0.5, 0.45)
+		"wisp":
+			look.add_child(Build.sphere_mesh(radius * 0.6, PowerFx.glow(shade), Vector3(0, radius, 0)))
+			look.add_child(Build.sphere_mesh(radius, PowerFx.glow(shade, 0.3), Vector3(0, radius, 0)))
+			var trail := PowerFx.particles(shade, 16, 0.6, 0.08, 0.8)
+			trail.position.y = radius
+			look.add_child(trail)
+			_eyes(look, eye, 0.1, radius, 0.24)
+		"bat":
+			var fur := Build.glow_material(shade, 0.25)
+			look.add_child(Build.sphere_mesh(radius * 0.6, fur, Vector3(0, radius, 0)))
+			for side: float in [-1.0, 1.0]:
+				var wing := Node3D.new()
+				wing.name = "Wing%d" % int(side)
+				wing.position = Vector3(side * 0.12, radius, 0)
+				wing.add_child(Build.box_mesh(Vector3(0.45, 0.03, 0.26), fur, Vector3(side * 0.24, 0, 0)))
+				look.add_child(wing)
+				look.add_child(Build.box_mesh(Vector3(0.05, 0.12, 0.03), fur, Vector3(side * 0.08, radius + 0.19, 0)))
+			_eyes(look, eye, 0.07, radius + 0.02, 0.16)
+		"golem", "king":
+			var stone := Build.material(shade, 0.95)
+			var body := look
+			if which == "king":
+				body = Node3D.new()
+				body.scale = Vector3.ONE * 1.75
+				look.add_child(body)
+				var gold := PowerFx.glow(Color(1.0, 0.75, 0.25))
+				for k in 5:  # a crown
+					var way := Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 5.0)
+					body.add_child(Build.box_mesh(Vector3(0.12, 0.35, 0.12), gold, Vector3(way.x * 0.28, 2.8, way.z * 0.25 - 0.1)))
+			body.add_child(Build.box_mesh(Vector3(1.5, 1.3, 1.0), stone, Vector3(0, 1.4, 0)))
+			body.add_child(Build.box_mesh(Vector3(0.7, 0.6, 0.6), stone, Vector3(0, 2.35, -0.1)))
+			for side: float in [-1.0, 1.0]:
+				body.add_child(Build.box_mesh(Vector3(0.45, 1.5, 0.5), stone, Vector3(side * 1.0, 1.2, -0.1)))
+				body.add_child(Build.box_mesh(Vector3(0.5, 0.8, 0.5), stone, Vector3(side * 0.4, 0.4, 0)))
+			var core := Color(0.3, 0.9, 1.0) if which == "golem" else Color(0.8, 0.3, 1.0)
+			body.add_child(Build.box_mesh(Vector3(0.3, 0.3, 0.05), PowerFx.glow(core), Vector3(0, 1.5, -0.51)))
+			_eyes(body, eye, 0.15, 2.4, 0.41)
+
+
+static func _eyes(look: Node3D, mat: Material, apart: float, up: float, out: float) -> void:
 	for side: float in [-1.0, 1.0]:
-		_look.add_child(Build.box_mesh(Vector3(0.09, 0.13, 0.06), mat, Vector3(side * apart, up, -out)))
+		look.add_child(Build.box_mesh(Vector3(0.09, 0.13, 0.06), mat, Vector3(side * apart, up, -out)))
 
 
 func size() -> float:
@@ -97,11 +139,11 @@ func size() -> float:
 
 
 func centre() -> Vector3:
-	return global_position + Vector3(0, 1.3 if kind == "golem" else size(), 0)
+	return global_position + Vector3(0, {"golem": 1.3, "king": 2.2}.get(kind, size()), 0)
 
 
 func describe() -> String:
-	return "%s. Health %d of %d. %s" % [KINDS[kind]["name"], ceili(health), roundi(float(KINDS[kind]["health"])), KINDS[kind]["say"]]
+	return "%s. Health %d of %d. %s" % [KINDS[kind]["name"], ceili(health), roundi(full), KINDS[kind]["say"]]
 
 
 # ---------------------------------------------------------------- being hit
@@ -111,19 +153,26 @@ func hurt(amount: float, push: Vector3, effect: String) -> void:
 		return
 	if effect == KINDS[kind]["weak"]:
 		amount *= 1.6
+	var firm := 0.35 if kind == "king" else 1.0  # the king shakes things off
 	match effect:
 		"burn":
 			burning = 3.0
 			frozen_for = 0.0
 		"ice":
-			frozen_for = 4.0
+			frozen_for = 4.0 * firm
 			burning = 0.0
 		"wet":
 			burning = 0.0
 		"stun":
-			stunned = maxf(stunned, 1.2)
+			stunned = maxf(stunned, 1.2 * firm)
+		"slow":
+			slowed_for = 2.5
+		"web", "cage", "hold":
+			held_for = maxf(held_for, {"web": 5.0, "cage": 6.0, "hold": 3.0}[effect] * firm)
+			((_bind.mesh as SphereMesh).material as StandardMaterial3D).albedo_color = {"web": Color(0.95, 0.97, 1.0, 0.45),
+				"cage": Color(0.4, 0.95, 0.6, 0.4), "hold": Color(0.8, 0.2, 0.35, 0.25)}[effect]
 	health -= amount
-	velocity += push * (0.35 if kind == "golem" else 1.0)
+	velocity += push * ({"golem": 0.35, "king": 0.1}.get(kind, 1.0) as float)
 	_stagger(push)
 	_label.text = "%s  %d" % [KINDS[kind]["name"], maxi(0, ceili(health))]
 	_label.visible = true
@@ -132,13 +181,13 @@ func hurt(amount: float, push: Vector3, effect: String) -> void:
 
 
 func _stagger(push: Vector3) -> void:
-	if push.length() > 3.0:
+	if push.length() > 3.0 and kind != "king":
 		stunned = maxf(stunned, 0.35)
 
 
 ## Held up by a power: goes where it's taken.
 func carry(speed: Vector3, seconds: float) -> void:
-	_carry_speed = speed
+	_carry_speed = speed * (0.25 if kind == "king" else 1.0)
 	_carried = seconds
 
 
@@ -152,7 +201,7 @@ func _die() -> void:
 # ---------------------------------------------------------------- every frame
 
 func _physics_process(delta: float) -> void:
-	if monsters.get("frozen"):
+	if monsters.call("is_still"):
 		return
 	_age += delta
 	_cool -= delta
@@ -169,8 +218,11 @@ func _physics_process(delta: float) -> void:
 			return
 	frozen_for = maxf(0.0, frozen_for - delta)
 	stunned = maxf(0.0, stunned - delta)
+	held_for = maxf(0.0, held_for - delta)
+	slowed_for = maxf(0.0, slowed_for - delta)
 	_ice.visible = frozen_for > 0.0
-	var flying := kind == "wisp"
+	_bind.visible = held_for > 0.0
+	var flying := flies(kind)
 	if _carried > 0.0:
 		_carried -= delta
 		velocity = velocity.lerp(_carry_speed, 0.4)
@@ -178,18 +230,21 @@ func _physics_process(delta: float) -> void:
 		if not flying or frozen_for > 0.0:
 			velocity.y -= 14.0 * delta
 		var walk := Vector3.ZERO
-		if frozen_for <= 0.0 and stunned <= 0.0:
-			walk = _decide(delta)
+		if frozen_for <= 0.0 and stunned <= 0.0 and held_for <= 0.0:
+			walk = _decide(delta) * (0.3 if slowed_for > 0.0 else 1.0)
 		var grip := clampf(delta * (6.0 if stunned <= 0.0 else 1.5), 0.0, 1.0)
 		velocity.x = lerpf(velocity.x, walk.x, grip)
 		velocity.z = lerpf(velocity.z, walk.z, grip)
 		if flying and frozen_for <= 0.0:
-			velocity.y = lerpf(velocity.y, (floor_y + 2.2 + sin(_age * 2.0) * 0.4 - global_position.y) * 2.0, grip)
+			velocity.y = lerpf(velocity.y, (floor_y + (2.2 if kind == "wisp" else 1.0) + sin(_age * 2.0) * 0.4 - global_position.y) * 2.0, grip)
 	move_and_slide()
 	if kind == "slime":
 		var squash := clampf(velocity.y * 0.05, -0.2, 0.25)
 		_look.scale = Vector3(1.0 - squash, 1.0 + squash, 1.0 - squash)
-	elif kind == "golem":
+	elif kind == "bat":
+		for side: float in [-1.0, 1.0]:
+			(_look.get_node("Wing%d" % int(side)) as Node3D).rotation.z = sin(_age * 22.0) * 0.7 * side
+	elif kind == "golem" or kind == "king":
 		_look.rotation.z = sin(_age * 5.0) * 0.05 * minf(1.0, velocity.length())
 
 
@@ -197,7 +252,7 @@ func _physics_process(delta: float) -> void:
 func _decide(delta: float) -> Vector3:
 	var speed: float = KINDS[kind]["speed"]
 	var prey: Vector3 = monsters.call("prey")
-	var hunting := prey.is_finite() and prey.distance_to(global_position) < SEES
+	var hunting := prey.is_finite() and (hunter or prey.distance_to(global_position) < SEES)
 	if hunting:
 		_goal = prey
 	else:
@@ -214,12 +269,14 @@ func _decide(delta: float) -> Vector3:
 	var dir := to / away
 	_look.rotation.y = lerp_angle(_look.rotation.y, atan2(-dir.x, -dir.z), clampf(delta * 6.0, 0.0, 1.0))
 	if hunting:
+		if kind == "king":
+			_king_moves(delta, prey, away)
 		if kind == "wisp":
 			if _cool <= 0.0 and away < 18.0:
 				_cool = 2.2
 				var shot := PowerBolt.make(monsters.get("powers"), centre(), (prey + Vector3(0, 1.0, 0) - centre()).normalized() * 13.0, KINDS[kind]["colour"], 0.14)
 				shot.from_monster = true
-				shot.damage = KINDS[kind]["damage"]
+				shot.damage = float(KINDS[kind]["damage"]) * float(monsters.get("level"))
 			if away < 9.0:
 				dir = -dir  # keeps its distance
 			elif away < 12.0:
@@ -240,3 +297,29 @@ func _decide(delta: float) -> Vector3:
 			velocity.y = 4.5
 		return dir * speed * (1.4 if not is_on_floor() else 0.3)
 	return dir * speed
+
+
+## The Rift King: a fan of sparks from afar, a slam up close.
+func _king_moves(delta: float, prey: Vector3, away: float) -> void:
+	_special -= delta
+	if _special > 0.0:
+		return
+	_special = 4.0
+	if away < 7.0:
+		PowerFx.ring(get_parent(), global_position, Color(0.8, 0.3, 1.0), 7.5, 0.8)  # a second to jump clear or get away
+		get_tree().create_timer(0.8, false, true).timeout.connect(_slam)
+		return
+	for k in 5:
+		var dir := (prey + Vector3(0, 1.0, 0) - centre()).normalized().rotated(Vector3.UP, (k - 2) * 0.16)
+		var shot := PowerBolt.make(monsters.get("powers"), centre(), dir * 14.0, Color(0.8, 0.35, 1.0), 0.2)
+		shot.from_monster = true
+		shot.damage = 12.0 * float(monsters.get("level"))
+
+
+func _slam() -> void:
+	if health <= 0.0 or monsters.call("is_still") or stunned > 0.0 or held_for > 0.0 or frozen_for > 0.0:
+		return
+	PowerFx.burst(get_parent(), global_position, Color(0.5, 0.3, 0.6), 60, 9.0, 0.2)
+	var prey: Vector3 = monsters.call("prey")
+	if prey.is_finite() and Vector2(prey.x - global_position.x, prey.z - global_position.z).length() < 7.5 and prey.y < global_position.y + 0.8:
+		monsters.call("bite", 30.0)

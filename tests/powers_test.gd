@@ -415,8 +415,8 @@ func _check_magic() -> void:
 	# Heal and appraise.
 	_powers.vitals.hurt(60.0)
 	await _stand(_yard(), _main.world.get_node("TrainingDummy1").centre(), "light")
-	if not _main.hud.get_node("PowerHud")._bar.visible:
-		_fail("Hurt, your health should show")
+	if _main.hud.get_node("PowerHud")._bar.value > 45.0:
+		_fail("Hurt, the health bar should say so")
 	await _tap("throw")
 	if _powers.vitals.health < Vitals.FULL:
 		_fail("Holy Light should heal you")
@@ -509,7 +509,9 @@ func _check_monsters() -> void:
 	_player.global_position = _yard()
 	if monsters.prey().is_finite():
 		_fail("You should be safe in your yard")
-	# The rift spawns up to its limit while you're near, and stops when turned off.
+	# Waves off (forms_test plays those): the rift keeps a few about while you're near, none when monsters are off.
+	_main.settings.world["monster_waves"] = false
+	_main.apply_world()
 	monsters.set_physics_process(true)
 	_player.global_position = rift + Vector3(12, 1.0, 0)
 	_powers.set_current("suit")
@@ -525,6 +527,7 @@ func _check_monsters() -> void:
 	if monsters.alive() != 0:
 		_fail("Turning monsters off should clear them")
 	_main.settings.world["monsters"] = true
+	_main.settings.world["monster_waves"] = true
 	_main.apply_world()
 	monsters.set_physics_process(false)
 	_player.input_locked = false
