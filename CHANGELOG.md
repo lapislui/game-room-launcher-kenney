@@ -1,0 +1,165 @@
+# Changelog
+
+Every update to the Game Room Launcher, newest first. Screenshots are renders from the project, kept in [docs/changelog/](docs/changelog/). The player's guide is [README.md](README.md); the project overview is [PROJECT.md](PROJECT.md).
+
+## See-through windows and game room curtains — December 2026
+
+![Game room windows with curtains open and shut, the window over the PC desk, the clinic and police station from the street, and Pixel Mart from inside](docs/changelog/windows-and-curtains.jpg)
+
+- **The game room has real windows.** There are three: two in the front wall and one over the PC desk, with glass you can see the garden and street through but can't walk through. The posters now hang between the windows, and extra bookcases on that wall skip them. The TV wall keeps its glowing panes on the outside.
+- **Purple blackout curtains** hang on every game room window. E draws a pair open or shut. They shut by themselves at nightfall and when a game starts (no glare on the TV), and open in the morning. You can always change them back by hand, and the save remembers them.
+- **You can see into town buildings.** The café, Pixel Mart, clinic and police station have see-through ground-floor glass. From the street you see the staff, counters and tables inside; from inside you look out through the same windows. The building no longer disappears when you walk in.
+
+## Town life, phase 4: ambient events, town sounds and the phone — December 2026
+
+![A busker in the park, a broken-down car, a picnic, dropped shopping, and the phone's Map, Transit and People apps](docs/changelog/town-life-phase4.jpg)
+
+- **Ambient events** start 25 to 120 m from you every few minutes, at most two at a time:
+  - **A busker** plays guitar in the park or on Main Street. Stay 20 s to listen.
+  - **A broken-down car** sits in a parking spot with its bonnet up and hazards blinking. Lend a repair kit for sunflower seeds.
+  - **Dropped shopping:** pick it up and hand it back for a coffee.
+  - **A picnic** in the park: say hello for a sandwich.
+
+  Events borrow residents who are free and tidy away once you're 60 m off.
+- **Town sounds:**
+  - engines of the nearest cars
+  - café chatter while it's open
+  - gulls over the harbour by day
+  - the town hall bell striking the hour from 8:00 to 20:00
+  - the bus's air brakes at stops and the ferry's horn
+
+  All of them are synthesized in code.
+- **The phone (K;** on a controller, Y on the island map**)** has four apps:
+  - **Map:** live, with three zooms.
+  - **Transit:** where the bus is heading, and ferry sailings.
+  - **Events:** how far each one is, and which way.
+  - **People:** where everyone is.
+- **World tab** gains a town sounds volume, and events on/off with how often they happen.
+- Everything stops while a game runs.
+
+## Town life, phase 3: bus, service vehicles, boats and the ferry — December 2026
+
+![The harbour at 10:00: the ferry moored with its gangway out, boats, and the TOWN LOOP bus on the harbour road](docs/changelog/town-life-phase3-harbour.jpg)
+
+![The ferry at the south pier](docs/changelog/town-life-phase3-ferry.jpg)
+
+- **Working vehicles** drive the streets on a schedule:
+  - **Police** patrol 7:00 to 19:00.
+  - **The ambulance** makes house calls at 10:30 and 17:00.
+  - **The fire crew** runs a drill at 11:00.
+  - **The garbage round** does the suburbs at 6:30.
+  - **Deliveries** reach the shops at 8:00 and 13:00.
+
+  They route to where they're going, pull in at the kerb or into a free spot, and park in bays outside their buildings.
+- **The TOWN LOOP bus** runs 6:00 to 23:00 round seven stops with shelters. E at a stop to ride; stand up to get off.
+- **Boats:**
+  - **The ferry** sails round the island at 8:00, 12:00, 16:00 and 20:00, with a gangway at the south pier. Walk aboard and it carries you.
+  - **Two fishing boats** go out at dawn and come back at 15:00.
+  - **A sailboat** tacks off the south coast.
+- Two traffic deadlocks fixed (side roads and left turns now accept a shorter gap after waiting).
+- **World tab** gains bus, services and boats switches.
+
+## Town life, phase 2: traffic, traffic lights and parked cars — December 2026
+
+![A crossing by day, parked cars to borrow, the same crossing at night, and the World tab](docs/changelog/town-life-phase2.jpg)
+
+- **Up to 20 AI cars:**
+  - They drive on the right and are busier at rush hours.
+  - Headlights come on after dark.
+  - They keep their distance and stop for you, for people and for parked things.
+  - They obey traffic lights (green 14 s, amber 3 s) and give way when turning left.
+- **48 roadside parking spots.** Parked cars can be borrowed with E, and go back to their spot once you've left them 90 m behind.
+- **World tab:** cars on the road, parked cars, draw distance, traffic lights on/off.
+
+## Town life, phase 1: 40 residents with homes, jobs and routines — December 2026
+
+![Main Street at lunch, inside the café and Pixel Mart, the suburbs and lit houses at 20:30, and the World tab](docs/changelog/town-life-phase1.jpg)
+
+- **40 named residents**, each with a house or flat, a job or routine, and their own character model.
+- **Daily routines:** they go to work, take lunch, run errands and go home at night, where their windows light up. Windows dim once it's late and go dark when they're asleep.
+- **One person per staff job,** with shift hours and a service: mechanic, fuel attendant, doctor, police, barista, shopkeeper, cook, librarian and more. Opening-hours signs by the doors say OPEN or CLOSED.
+- **Walk-in rooms** in the café, Pixel Mart, clinic and police front desk.
+- **Cheap on your PC:** only the nearest people are drawn and moving, the rest are simulated cheaply, and the whole town stops while a game runs.
+- **New World tab** in the pause menu's Settings: people out and about, daily routines, bedtime, length of a day, draw distance, most people drawn, shadows, lit windows.
+
+## Keybinds for everything — December 2026
+
+- T places in build mode and from the hotbar (left click still works).
+- Every mouse-only action now has a keyboard twin, so a touchpad can do everything:
+  - Y zooms (or middle mouse).
+  - U uses what you carry (or right click).
+  - [ and ] cycle the hotbar (or the mouse wheel).
+- With the TV remote up close: A/D or arrows change channel, Space/Enter/T play, X stops, F is power.
+- The help line and the Controls screen list them all; a test checks every action has a key.
+
+## A planned town across the island — December 2026
+
+- The town covers the island:
+  - **Downtown** towers.
+  - **Civic street:** town hall, police, fire station, hospital, school, library, post office, bank, museum.
+  - **Central Park**, with a fountain and a playground.
+  - A sports field.
+  - **The suburbs** on South and Maple Streets.
+  - An industrial zone.
+  - **The harbour:** quay, three piers, lighthouse, crane, containers and boats.
+- Built from Kenney City Kits (Commercial, Suburban, Industrial, Roads). The map shows the new streets and areas.
+- **Clickable TV remote:** right-click to hold it up close and click its buttons. PLAY puts the game in the console and starts it, STOP asks a running game to close, PWR toggles the TV.
+- **Collision audit tool** (`tests/tools/overlap_audit.gd`), plus fixes for every overlapping hitbox it found.
+
+## Game feel — December 2026
+
+- **Camera:**
+  - The field of view widens when you sprint, slide or drive fast.
+  - Hard landings and crashes shake the camera.
+  - The cockpit rumbles on the road.
+  - A soft vignette deepens underwater.
+- **Colour grading** by time of day: warm at golden hour, cooler at night.
+- **Sound spaces:** room echo indoors (bigger in the garage), and muffling underwater and in the cockpit.
+- **Sparkle bursts** when you find a shell or gem and when a game goes into the console.
+- **Balanced and High graphics only:** volumetric fog outdoors and dust motes in the rooms.
+
+## Kenney models — December 2026
+
+The Kenney edition starts: CC0 kits from https://kenney.nl replace models that were built in code or came from Poly Haven, each with the old one kept as a fallback.
+
+- **The car:** Car Kit sports sedan.
+- **Nature:** Nature Kit trees, rocks, bushes and ferns.
+- **Town:**
+  - City Kit buildings whose windows light up at night.
+  - Street lamps, benches, bins and fuel station props.
+- **Characters and food:**
+  - Townspeople are Mini Characters with their own animations.
+  - Caught fish come from the Survival Kit.
+  - Food Kit tomatoes, lettuce and the mug.
+- **Furniture:**
+  - Game room: Kenney sofa, coffee table, plants, desk, keyboard, mouse, floor lamp, rug and ceiling fan.
+  - Bedroom: bed, nightstand, dresser, table lamp and rug.
+- **Other kits:** Retro Urban planks and bricks, and a Toy Car Kit racer to throw about.
+- **CI** scans the Windows build for credentials before uploading it.
+
+## Before the Kenney edition — December 2026
+
+History carried over from [game-room-launcher](https://github.com/lapislui/game-room-launcher):
+
+- **Synvy:** your task app on the bench by the front door (sign in, tasks, friends, assigning, alerts).
+- **Desktop:** tray icon, Windows notifications and hide-to-tray. Townspeople bring planner reminders in person.
+- **Menus and building:** title screen, pause screen and build mode.
+- **Island life:** third person, photo mode, fishing, goals, collectibles, post, weather, wildlife, townspeople, the planner and music.
+- **Moving about:** crawl, slide, vault, climb, ladders, lean, head bob and surface footsteps.
+- **Tidy up:** H sends every loose thing floating home.
+- **Controllers and moves:** controller support, crouch, swimming, paraglider, sleep and the map.
+- **Inventory:** solar garden and road-trip gear.
+- **Saving:** save and load of the house, island, car and player; autosave; Start over.
+- **No progression:** fuel and everything else are free.
+- **Driving:** the sports car (cockpit and chase cameras, headlights, radio, cargo, fuel), the fuel station and the jerrycan.
+- **The island:** terrain, sea, day and night, the house exterior, the yard, garage, road, town and woods.
+- **Graphics:** Battery saver by default, and no drawing while a game runs or the window is minimised.
+- **The look:** neon lighting and real CC0 textures everywhere.
+- **Running games:** detected, and closed from the console or TV.
+- **The first phases:**
+  - a walkable 3D room with physics
+  - game cases that launch installed games
+  - scanning for installed games
+  - a hands-on room
+  - cover art from SteamGridDB
+  - shelves, sound, a settings menu and the Windows build

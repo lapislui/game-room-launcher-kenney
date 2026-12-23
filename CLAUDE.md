@@ -27,7 +27,7 @@ rm override.cfg
 
 ## Workflow
 
-1. Make the change, run the tests above.
+1. Make the change, run the tests above. Add the update to `CHANGELOG.md` and the README's "What's new", with any screenshots shown to Keval saved as JPEG in `docs/changelog/` (it has a `.gdignore`, so Godot doesn't import them).
 2. Grep for secrets before every commit and export (see Security):
    `git grep -nIE 'ghp_[A-Za-z0-9]{36}|github_pat_|sk-[A-Za-z0-9_-]{32,}|AKIA[0-9A-Z]{16}|xox[abp]-|PRIVATE KEY-----'`
 3. Commit to `main`, push, check GitHub Actions is green.

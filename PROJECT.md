@@ -2,7 +2,7 @@
 
 Owner: Keval ([lapislui](https://github.com/lapislui)) · Engine: Godot 4.8 (GDScript, Forward+) · Platform: Windows desktop · Status as of December 2026
 
-This file is the one-page picture of the whole project: what it is, how it's built, where things stand and what's next. The player-facing guide is [README.md](README.md), working rules for Claude sessions are in [CLAUDE.md](CLAUDE.md), and asset sources are in [CREDITS.md](CREDITS.md).
+This file is the one-page picture of the whole project: what it is, how it's built, where things stand and what's next. The player-facing guide is [README.md](README.md), every update with screenshots is in [CHANGELOG.md](CHANGELOG.md), working rules for Claude sessions are in [CLAUDE.md](CLAUDE.md), and asset sources are in [CREDITS.md](CREDITS.md).
 
 ---
 
@@ -22,14 +22,16 @@ Around that core is a small life sim. Step out of the front door and the house s
 | --- | --- |
 | Core launcher (library, scan, cover art, launch, running-game detection, close) | Done, covered by tests |
 | Rooms (game room, bedroom) and island (house, town, nature, sea, day/night) | Done |
-| Car, inventory, garden, solar power, build mode, fishing, collectibles, post, weather, wildlife, townspeople | Done |
+| Car, inventory, garden, solar power, build mode, fishing, collectibles, post, weather, wildlife | Done |
+| Town life: 40 residents, staff, traffic, bus, service vehicles, boats, events, town sounds, phone | Done (4 phases, PRs #5 and #6) |
+| Game room windows and curtains, see-through shop glass | Done (PR #7) |
 | Planner, alarms, tray icon, Windows notifications | Done. Tray and notifications still need testing on Keval's laptop |
 | Synvy integration | Done. Sign-in and task assign still need testing on Keval's laptop |
 | Kenney model migration | Mostly done (see section 7) |
 | CI (strict tests, Windows export, credential scan, artifact) | Green on `main` (run 50586483569, Dec 2026) |
 | Release `v1.0.0` | Not tagged. Only on Keval's explicit approval |
 
-Size: about 95 GDScript files, about 18,600 lines. 10 Kenney model folders and 28 Poly Haven model folders in `assets/models/`.
+Size: about 114 GDScript files, about 26,000 lines. 13 Kenney model folders and 28 Poly Haven model folders in `assets/models/`.
 
 ## 3. Tech stack
 
@@ -50,7 +52,9 @@ Size: about 95 GDScript files, about 18,600 lines. 10 Kenney model folders and 2
 - **Survival-lite:** inventory with hotbar and backpack, seeds, planters, watering and rain, harvests, solar panels, wind turbines, battery banks, lamps, rain barrel, storage crate and stalls.
 - **Build mode (B):** place decor on a 0.25 m grid, and build floors, walls, windows, doorways, stairs and roofs from planks, stone and glass.
 - **Moving about:** crouch, crawl, slide, vault, climb, ladders, lean, swim and dive, paraglider, and sleep from 22:00.
-- **Life:** fishing (glowfin at night), 30 shells and gems with a bedroom shelf, morning post and mailbox deliveries, weather that matters, wildlife, six townspeople with routes, chat and reminders, a journal of goals and achievements, photo mode, and "tidy up" (H), where everything floats home.
+- **Town life:** 40 residents with homes, jobs and daily routines, one person per staff job with shift hours and a service, walk-in rooms with see-through windows, lit windows at night, AI traffic with traffic lights, borrowable parked cars, a bus, service vehicles, a ferry and boats, ambient events, town sounds and the phone (K). All set in the pause menu's World tab, and frozen while a game runs.
+- **Windows:** three real game room windows with purple curtains (E; they shut at night and when a game starts).
+- **Life:** fishing (glowfin at night), 30 shells and gems with a bedroom shelf, morning post and mailbox deliveries, weather that matters, wildlife, townspeople who chat and bring reminders, a journal of goals and achievements, photo mode, and "tidy up" (H), where everything floats home.
 - **Planner and desktop:** to-dos and alarms on the real clock, heads-ups 10 minutes before, a townsperson who brings the reminder, a tray menu, notifications with Snooze and Dismiss, hide-to-tray, single instance.
 - **Feel and atmosphere** (`scripts/fx/effects.gd`, plus camera code in `player.gd` and `car.gd`):
   - In every mode: the field of view widens when you sprint, slide or drive fast; hard landings and crashes shake the camera; there's road rumble in the cockpit; and there's a soft vignette that deepens underwater.
@@ -68,15 +72,19 @@ scenes/main.tscn            Entry scene (root node + main.gd)
 scripts/main.gd             Wiring: rooms, shelves, HUD, menus, dialogs, scan and art flow
 scripts/rooms/              game_room.gd, bedroom.gd, furniture.gd (shared furniture builders)
 scripts/world/              island, world (terrain/sea), day_night, house_exterior, town, nature,
-                            weather, wildlife, collectibles, townspeople, post/mailbox, garage door
-scripts/vehicles/           car.gd, fuel_pump.gd, jerrycan.gd
+                            weather, wildlife, collectibles, townspeople, post/mailbox, garage door;
+                            town life: town_plan/town_districts (layout), residents, town_people,
+                            town_routes, town_places, staff_services, house_lights, interiors,
+                            traffic_lanes, town_traffic, service_fleet, town_boats,
+                            ambient_events, town_sounds
+scripts/vehicles/           car.gd, fuel_pump.gd, jerrycan.gd, parked_car.gd, town_bus.gd
 scripts/items/              item_db.gd (every item + its small model), inventory, placeable.gd,
                             placeables/ (panel, battery, turbine, lamps, planter, barrel, crate, decor),
                             item_systems, fishing, stalls, pickups, watering can, garden tap
 scripts/build/              build_mode.gd, structure.gd
-scripts/props/              pickable, shelf, door, drawer, switches, tv, remote, radio, chair,
+scripts/props/              pickable, shelf, door, drawer, switches, curtains, tv, remote, radio, chair,
                             console, led_strip, pc_monitor, arcade, ceiling_fan, ladder
-scripts/ui/                 inventory, map/compass, glyphs, menus, journal, planner, build bar, Synvy
+scripts/ui/                 inventory, map/compass, phone (K), glyphs, menus, journal, planner, build bar, Synvy
 scripts/synvy/              Synvy client and planner link
 scripts/desktop/            tray, notifier, desktop links, single-instance
 scripts/materials.gd        CC0 surfaces, model loading, Kenney swap/fit/recolour helpers
@@ -151,6 +159,8 @@ rm override.cfg
 ## 9. Dev tools
 
 - `tests/tools/render_room.gd`: screenshots under Xvfb. `ROOM=bedroom|game_room|items`, `ITEMS=` item IDs for the items line-up, `OPEN=1` opens the drawers, `OUT=` and `TAG=` name the files. Views include overview, bed, stand, dresser, ceiling, seating, PC corner and TV stand.
+- `tests/tools/render_town.gd`: town views (`VIEWS=park,harbour`, `NIGHT=1`).
+- `tests/tools/overlap_audit.gd`: colliding hitboxes and models across the whole world; must report 0 problems. Walk-in buildings marked `hollow` are skipped as solid boxes.
 - `tests/tools/model_size.gd`: a model's imported box, each part's box and its material names (`MODELS=res://...glb,...`).
 - `.claude/skills/kenney-swap/`: the step-by-step swap recipe: measure, fit, recolour, fallback, render, test, credit.
 
@@ -176,13 +186,13 @@ rm override.cfg
 
 1. Make the change on a branch.
 2. Run the strict tests. For visual changes, render before and after with `render_room.gd`.
-3. Credit any new asset and update `docs/kenney-progress.md` if models changed.
+3. Credit any new asset and update `docs/kenney-progress.md` if models changed. Add the update, with its screenshots (JPEG in `docs/changelog/`), to `CHANGELOG.md` and the README's "What's new".
 4. Run the secret grep, commit and push.
 5. Merge to `main` when Keval approves, then check GitHub Actions is green and grab the artifact.
 
 ## 13. Open items and roadmap
 
-- **Keval to test on his laptop:** Synvy sign-in and task assign, tray notifications, and the latest build's new models (desk, lamps, rug, toy car, fan, radio, placeables, planks and stone in hand).
+- **Keval to test on his laptop:** Synvy sign-in and task assign, tray notifications, the latest build's new models, the curtains shutting when a game starts (the tests only have fake game paths), and town-life performance on battery.
 - **Kenney leftovers:** wall lamp and rain barrel (need their glow and water-level logic moved onto a model), glass item, and the pendant if a better match turns up.
 - **No kit yet:** collectibles (shells, gems) and wildlife (birds, rabbits, butterflies).
 - **Possible new features with kits on hand:** a railway (Train Kit), more town variety (City Industrial and Suburban), and a toy car track (Toy Car Kit).
