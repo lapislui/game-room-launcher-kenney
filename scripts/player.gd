@@ -534,9 +534,37 @@ func sit(chair: Node) -> void:
 func stand_up() -> void:
 	if seated_on == null:
 		return
-	global_position = seated_on.get_stand_point()
+	global_position = _clear_stand_point(seated_on)
+	velocity = Vector3.ZERO
 	seated_on = null
 	_body_shape.disabled = false
+
+
+## Where to get up from a seat: its own spot in front, or, with something in
+## the way (the desk in front of its chair), the nearest clear spot round it.
+func _clear_stand_point(seat: Node) -> Vector3:
+	var front: Vector3 = seat.get_stand_point()
+	if seat is AnimatableBody3D or not seat is Node3D or _room_for_body(BODY_HEIGHT, front):
+		return front  # the bus always lets you off at its door
+	var centre: Vector3 = (seat as Node3D).global_position
+	centre.y = front.y
+	for further: float in [0.0, 0.3, 0.6]:
+		for degrees: float in [0.0, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0, 180.0]:
+			var out := (front - centre).rotated(Vector3.UP, deg_to_rad(degrees))
+			var spot := centre + out + out.normalized() * further
+			if _room_for_body(BODY_HEIGHT, spot) and _nothing_between(centre, spot, seat):
+				return spot
+	return front
+
+
+## No wall between a seat and a spot beside it (checked at chest height).
+func _nothing_between(from: Vector3, to: Vector3, seat: Node) -> bool:
+	var up := Vector3(0, 1.2, 0)
+	var query := PhysicsRayQueryParameters3D.create(from + up, to + up)
+	query.exclude = [get_rid()]
+	if seat is CollisionObject3D:
+		query.exclude = [get_rid(), (seat as CollisionObject3D).get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
 

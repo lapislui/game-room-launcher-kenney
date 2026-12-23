@@ -76,7 +76,7 @@ func _run() -> void:
 	await _check_door()
 	await _check_drawer()
 	_check_lights_and_flashlight()
-	_check_seats()
+	await _check_seats()
 	_check_radio_and_remote()
 	await _check_menu()
 	await _check_pc_and_arcade()
@@ -487,6 +487,39 @@ func _check_seats() -> void:
 		_player._on_interact_pressed()
 		if _player.seated_on != null or _player._body_shape.disabled:
 			_fail("E did not stand back up from %s" % path)
+		await _check_stood_clear(path)
+	# Somebody's put a box where you'd get up from the sofa: get up beside it.
+	var sofa := _main.get_node("GameRoom/Sofa")
+	var box := StaticBody3D.new()
+	box.add_child(Build.box_shape(Vector3(0.5, 1.0, 0.5), Vector3(0, 0.5, 0)))
+	_main.add_child(box)
+	box.global_position = sofa.get_stand_point()
+	await _frames(2)
+	sofa.use(_player)
+	_player.stand_up()
+	if not _player._room_for_body(_player.BODY_HEIGHT):
+		_fail("Standing up with the way blocked put you inside the box")
+	box.free()
+
+
+## Just stood up from a seat: not inside furniture, and free to walk off.
+func _check_stood_clear(path: String) -> void:
+	if not _player._room_for_body(_player.BODY_HEIGHT):
+		_fail("Standing up from %s put you inside something at %s" % [path, _player.global_position])
+	var from: Vector3 = _player.global_position
+	var furthest := 0.0
+	for action: String in ["move_forward", "move_back", "move_left", "move_right"]:
+		_player.global_position = from
+		_player.velocity = Vector3.ZERO
+		Input.action_press(action)
+		await _frames(40)
+		Input.action_release(action)
+		var moved: Vector3 = _player.global_position - from
+		furthest = maxf(furthest, Vector2(moved.x, moved.z).length())
+	_player.global_position = from
+	_player.velocity = Vector3.ZERO
+	if furthest < 1.0:
+		_fail("Stuck after standing up from %s: could only walk %.2f m" % [path, furthest])
 
 
 func _check_radio_and_remote() -> void:

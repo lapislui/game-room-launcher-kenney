@@ -28,6 +28,8 @@ A game launcher you walk around in. Your installed PC games are real-size game c
 
 The full list of updates, with every screenshot, is in [CHANGELOG.md](CHANGELOG.md).
 
+**Getting up from the gaming chair.** You no longer get stuck between the chair and the PC desk: with something in front of a seat, you get up beside it.
+
 **See-through windows and curtains.** The game room has three real windows, two in the front wall and one over the PC desk. Each has purple blackout curtains: E draws them, they shut at nightfall and when you start a game from the room, and they open in the morning. The café, Pixel Mart, clinic and police station have see-through ground-floor glass, so you can see in from the street and out from inside.
 
 ![Game room windows with curtains open and shut, the window over the PC desk, the clinic and police station from the street, and Pixel Mart from inside](docs/changelog/windows-and-curtains.jpg)

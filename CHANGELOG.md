@@ -2,6 +2,10 @@
 
 Every update to the Game Room Launcher, newest first. Screenshots are renders from the project, kept in [docs/changelog/](docs/changelog/). The player's guide is [README.md](README.md); the project overview is [PROJECT.md](PROJECT.md).
 
+## Getting up from the gaming chair — December 2026
+
+- **You no longer get stuck between the gaming chair and the PC desk.** Standing up used to put you inside the desk. Now, when something is in the way in front of a seat, you get up at the nearest clear spot beside it. This goes for the sofa, bean bag, bed and benches too.
+
 ## See-through windows and game room curtains — December 2026
 
 ![Game room windows with curtains open and shut, the window over the PC desk, the clinic and police station from the street, and Pixel Mart from inside](docs/changelog/windows-and-curtains.jpg)
