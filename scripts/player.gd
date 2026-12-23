@@ -20,6 +20,7 @@ signal toast_requested(text: String)
 signal hotbar_changed
 signal sleep_requested
 signal map_requested
+signal phone_requested
 signal tidy_requested
 signal view_changed(third_person: bool)
 signal photo_requested
@@ -229,6 +230,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			toggle_flashlight()
 		elif event.is_action_pressed("map"):
 			map_requested.emit()
+		elif event.is_action_pressed("phone"):
+			phone_requested.emit()
 		return
 
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
@@ -274,6 +277,8 @@ func on_action(event: InputEvent) -> void:
 		sleep_requested.emit()
 	elif event.is_action_pressed("map"):
 		map_requested.emit()
+	elif event.is_action_pressed("phone"):
+		phone_requested.emit()
 	elif event.is_action_pressed("tidy_up"):
 		tidy_requested.emit()
 	elif event.is_action_pressed("view_toggle"):

@@ -108,7 +108,7 @@ A starter crate in the garage has a couple of planters, seeds, the watering can,
 - **Swim**: walk out into the sea and once it's past your waist you swim. You float at the surface; Space swims up, Ctrl / C dives (the screen goes blue-green under water). Walk back up the beach to get out.
 - **Paraglider**: with one in your backpack (one's in the starter crate, more at ROAD READY), jump again while in the air and it opens. You sink at about 1.8 m/s and fly forward at 8 m/s: W dives faster, S slows you down, A and D drift sideways, Space lets go. It folds away when you land or hit the water. The hills are the place to launch from.
 - **Sleep**: sit on the bed, and from 6 pm press Z to sleep till 7:00. The night passes properly: watered crops grow, turbines charge batteries, rain barrels fill. The game saves as you wake.
-- **Compass and map**: the bar at the top shows your heading and markers for home, the car, town, the fuel station and the market, with the distance to whichever you're facing. The minimap in the top-right corner turns with you. M opens the whole island map.
+- **Compass and map**: the bar at the top shows your heading and markers for home, the car, town, the fuel station and the market, with the distance to whichever you're facing. The minimap in the top-right corner turns with you. M opens the whole island map. K takes out your phone: a live map of the island (the bus, the ferry and boats, service vehicles, little events going on and people out and about), when the bus and ferry run, what's happening around town and where everyone is.
 
 ## Title screen and pause screen
 
@@ -276,6 +276,7 @@ The save is `save.json` in the launcher's user folder (`%APPDATA%\Godot\app_user
 | Z | On the bed, after 6 pm: sleep till morning |
 | B | Build mode (Tab: Place / Build, F: material, R: rotate, LMB: place) |
 | M | Island map |
+| K | Phone: live map, bus and ferry times, events, where everyone is |
 | V | First / third person |
 | Middle mouse (hold) | Zoom 2x (binoculars selected + LMB: 5x) |
 | P | Photo mode |

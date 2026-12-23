@@ -40,6 +40,7 @@ var drops_root: Node3D  # goods dropped on the ground
 var item_systems: ItemSystems
 var inventory_ui: InventoryUI
 var map_hud: MapHUD
+var phone: PhoneUI
 var hud: CanvasLayer
 var _fade: ColorRect  # black, for falling asleep
 var _underwater: ColorRect
@@ -57,6 +58,8 @@ var planner_path := "user://planner.json"
 var town_people: TownPeople
 var traffic: TownTraffic
 var boats: TownBoats
+var town_sounds: TownSounds
+var events: AmbientEvents
 var fishing: Fishing
 var photo_mode: PhotoMode
 var journal_ui: JournalUI
@@ -150,7 +153,7 @@ var _power_timer := 0.0
 ## Frame cap while you're in the room, per graphics mode (0 = the monitor's refresh rate).
 const MODE_FPS := {"battery": 30, "balanced": 60, "high": 0}
 const BACKGROUND_FPS := 10
-const WALK_HINT := "WASD move   Shift sprint   E use / pocket   hold E carry   1-9 / [ ] select   Tab backpack   LMB use / throw   RMB / U use carried   Q drop   G pocket carried   B build   T place   R rotate   C crouch / crawl   Alt+A/D lean   Space at a ledge climb / vault   Y zoom   M map   V view   P photo   J journal   N planner   H tidy up   F flashlight   Z sleep (bed)   Esc menu"
+const WALK_HINT := "WASD move   Shift sprint   E use / pocket   hold E carry   1-9 / [ ] select   Tab backpack   LMB use / throw   RMB / U use carried   Q drop   G pocket carried   B build   T place   R rotate   C crouch / crawl   Alt+A/D lean   Space at a ledge climb / vault   Y zoom   M map   K phone   V view   P photo   J journal   N planner   H tidy up   F flashlight   Z sleep (bed)   Esc menu"
 const DRIVE_HINT := "W drive   S brake / reverse   A D steer   Space handbrake   C camera   L lights   R radio   E get out   Esc menu"  # tabbed out, room still visible on another screen
 const HIDDEN_FPS := 2  # minimised, or a game is running: nothing is drawn
 
@@ -263,6 +266,7 @@ func _setup_input_map() -> void:
 		"crouch": [KEY_CTRL],
 		"crouch_toggle": [KEY_C],
 		"map": [KEY_M],
+		"phone": [KEY_K],
 		"sleep": [KEY_Z],
 		"tidy_up": [KEY_H],
 		"lean": [KEY_ALT],
@@ -799,6 +803,13 @@ func _build_hud() -> void:
 		structures.append(Rect2(centre.x - size.x / 2.0, centre.y - size.z / 2.0, size.x, size.z))
 	structures.append_array(TownPlan.footprints())
 	map_hud.setup(player, world.island, structures, map_markers)
+	phone = PhoneUI.new()
+	hud.add_child(phone)
+	phone.setup(self, map_hud.map_texture)
+	phone.closed.connect(func() -> void:
+		map_hud.visible = true
+		_unlock_input())
+	player.phone_requested.connect(toggle_phone)
 
 	inventory_ui = InventoryUI.new()
 	hud.add_child(inventory_ui)
@@ -1123,7 +1134,7 @@ A placeable selected in the hotbar shows its ghost outside build mode too: R rot
 hold E on a placed thing: pick it up (building pieces give their materials back)
 
 THE REST
-M map    J journal    N planner    P photo mode    Z (on the bed) sleep
+M map    K phone    J journal    N planner    P photo mode    Z (on the bed) sleep
 TV remote (hold it, RMB or U): click its buttons, or A/D or arrows change channel, Space / Enter / T play, X stop, F power, RMB / U / E / Esc put it down
 Esc pause    In the car: W/S drive, A/D steer, Space handbrake, C camera, L lights, R radio, E get out
 
@@ -1157,8 +1168,8 @@ func _menu_slider(box: VBoxContainer, text: String, min_value: float, max_value:
 	return slider
 
 
-const WORLD_SLIDERS := ["npc_density", "curfew", "day_minutes", "npc_range", "npc_cap", "traffic_cars", "parked_cars", "traffic_range"]
-const WORLD_CHECKS := ["schedules", "npc_shadows", "house_lights", "traffic_lights", "bus", "services", "boats"]
+const WORLD_SLIDERS := ["npc_density", "curfew", "day_minutes", "npc_range", "npc_cap", "traffic_cars", "parked_cars", "traffic_range", "town_sounds", "event_rate"]
+const WORLD_CHECKS := ["schedules", "npc_shadows", "house_lights", "traffic_lights", "bus", "services", "boats", "events"]
 
 
 ## The World tab: the town's people, their day, and how much of it is drawn.
@@ -1183,6 +1194,9 @@ func _build_world_tab(box: VBoxContainer) -> void:
 	_menu_controls["bus"] = _menu_check(box, "Town bus (E at a stop to ride)")
 	_menu_controls["services"] = _menu_check(box, "Police, ambulance, fire, bins and deliveries")
 	_menu_controls["boats"] = _menu_check(box, "Boats and the island ferry")
+	_menu_controls["town_sounds"] = _menu_slider(box, "Town sounds", 0.0, 1.0, 0.05, "%d%%", 100.0)
+	_menu_controls["events"] = _menu_check(box, "Little events around town")
+	_menu_controls["event_rate"] = _menu_slider(box, "How often", 0.25, 2.0, 0.25, "%.2fx")
 	# The curfew reads as a clock time, not a number.
 	var curfew: HSlider = _menu_controls["curfew"]
 	var curfew_label := curfew.get_parent().get_child(2) as Label
@@ -1292,6 +1306,10 @@ func apply_world() -> void:
 		traffic.apply_world(settings.world)
 	if boats:
 		boats.apply_world(settings.world)
+	if town_sounds:
+		town_sounds.apply_world(settings.world)
+	if events:
+		events.apply_world(settings.world)
 
 
 ## Battery saver turns off the screen-space effects, shadows and decorative
@@ -1361,6 +1379,10 @@ func _update_power() -> void:
 		traffic.frozen = hidden
 	if boats:
 		boats.frozen = hidden
+	if town_sounds:
+		town_sounds.frozen = hidden
+	if events:
+		events.frozen = hidden
 	if hidden:
 		Engine.max_fps = HIDDEN_FPS
 	elif not _focused:
@@ -1383,6 +1405,11 @@ func _notification(what: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if map_hud and map_hud.is_full_map_open() and event is InputEventJoypadButton and event.is_action_pressed("inventory"):
+		toggle_map()  # Y on the map: the phone
+		toggle_phone()
+		get_viewport().set_input_as_handled()
+		return
 	if map_hud and map_hud.is_full_map_open() and (event.is_action_pressed("map") or event.is_action_pressed("menu")
 			or (event.is_action_pressed("ui_cancel") and event is InputEventJoypadButton)):
 		toggle_map()
@@ -1444,6 +1471,16 @@ func _build_life() -> void:
 	boats.build(self)
 	if settings:
 		boats.apply_world(settings.world)
+	town_sounds = TownSounds.new()
+	world.add_child(town_sounds)
+	town_sounds.build(self)
+	if settings:
+		town_sounds.apply_world(settings.world)
+	events = AmbientEvents.new()
+	world.add_child(events)
+	events.build(self)
+	if settings:
+		events.apply_world(settings.world)
 	planner.travel_seconds = town_people.travel_seconds
 	planner.send_messenger.connect(town_people.send)
 	fishing = Fishing.new(self)
@@ -1531,7 +1568,7 @@ func open_photo_mode() -> void:
 
 func _any_window_open() -> bool:
 	return is_menu_open() or inventory_ui.is_open() or map_hud.is_full_map_open() or sleeping \
-		or journal_ui.visible or planner_ui.visible or letter_ui.visible or (synvy_ui != null and synvy_ui.visible) or photo_mode.active
+		or (phone != null and phone.is_open()) or journal_ui.visible or planner_ui.visible or letter_ui.visible or (synvy_ui != null and synvy_ui.visible) or photo_mode.active
 
 
 ## A reminder from the planner: a banner (an alarm keeps ringing until
@@ -1639,6 +1676,20 @@ func map_markers() -> Array:
 	if car and player.driving != car:
 		markers.append(["Car", car.global_position, Color(0.75, 0.45, 1.0)])
 	return markers
+
+
+## K: your phone (map, bus and ferry times, events, where everyone is).
+func toggle_phone() -> void:
+	if phone == null:
+		return
+	if phone.is_open():
+		phone.set_open(false)
+		return
+	if _any_window_open():
+		return
+	phone.set_open(true)
+	map_hud.visible = false  # the phone has the map: no minimap underneath
+	_lock_input()
 
 
 func toggle_map() -> void:

@@ -46,17 +46,20 @@ var last_error := ""
 ## traffic_cars: most cars out at the busiest hours; parked_cars: cars on the
 ## driveways you can borrow; traffic_range: how near cars are drawn.
 ## bus / services / boats: the town bus, the service vehicles' runs, the
-## boats and the ferry.
+## boats and the ferry. town_sounds: how loud the town is (0..1). events:
+## little things happening around town; event_rate: how often (0.25..2).
 const WORLD_DEFAULTS := {
 	"npc_density": 1.0, "schedules": true, "curfew": 22.0, "day_minutes": 24.0,
 	"npc_range": 80.0, "npc_cap": 24, "npc_shadows": true, "house_lights": true,
 	"traffic_cars": 14, "parked_cars": 16, "traffic_lights": true, "traffic_range": 150.0,
-	"bus": true, "services": true, "boats": true,
+	"bus": true, "services": true, "boats": true, "town_sounds": 0.8,
+	"events": true, "event_rate": 1.0,
 }
 const WORLD_RANGES := {
 	"npc_density": [0.25, 1.0], "curfew": [20.0, 26.0], "day_minutes": [12.0, 120.0],
 	"npc_range": [40.0, 200.0], "npc_cap": [6, 40],
 	"traffic_cars": [0, 20], "parked_cars": [0, 40], "traffic_range": [60.0, 300.0],
+	"town_sounds": [0.0, 1.0], "event_rate": [0.25, 2.0],
 }
 
 const GRAPHICS_MODES := ["battery", "balanced", "high"]

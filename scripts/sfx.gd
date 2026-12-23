@@ -34,9 +34,40 @@ static func stream(sound: String) -> AudioStreamWAV:
 	return _cache[sound]
 
 
+## Makes the slow sounds (the town's loops, the bell) on a worker thread, so
+## the first time one plays nothing stutters. `ready(sound)` says when it's in.
+static func prepare(sounds: Array[String]) -> void:
+	var todo: Array[String] = []
+	for sound in sounds:
+		if not _cache.has(sound):
+			todo.append(sound)
+	if todo.is_empty():
+		return
+	WorkerThreadPool.add_task(func() -> void:
+		var made := {}
+		for sound in todo:
+			made[sound] = _make(sound)
+		_store.call_deferred(made))
+
+
+static func _store(made: Dictionary) -> void:
+	for sound: String in made:
+		if not _cache.has(sound):
+			_cache[sound] = made[sound]
+
+
+static func ready(sound: String) -> bool:
+	return _cache.has(sound)
+
+
 static func names() -> Array[String]:
 	return ["click", "door_open", "door_close", "drawer", "pickup", "throw", "thud", "chime", "step", "sit", "engine",
-		"step_wood", "step_grass", "step_sand", "step_road", "step_stone", "step_water", "step_metal", "knock", "hey"]
+		"step_wood", "step_grass", "step_sand", "step_road", "step_stone", "step_water", "step_metal", "knock", "hey",
+		"gull", "bell", "horn", "air_brake", "chatter", "busker"]
+
+
+## Sounds made to loop seamlessly (the town's background beds).
+const LOOPS := ["chatter", "busker"]
 
 
 static func _make(sound: String) -> AudioStreamWAV:
@@ -135,10 +166,105 @@ static func _make(sound: String) -> AudioStreamWAV:
 				var on := 1.0 if t < 0.38 or t > 0.5 else 0.0
 				var fade := minf(t * 30.0, 1.0) * minf((0.9 - t) * 20.0, 1.0)
 				return sin(TAU * f * t) * 0.22 * on * fade)
+		"gull":  # a herring gull: two falling cries
+			samples = _render(1.0, func(t: float) -> float:
+				var out := 0.0
+				for start: float in [0.0, 0.42]:
+					var h := t - start
+					if h >= 0.0 and h < 0.34:
+						var f := 1900.0 - 1300.0 * h
+						var env := sin(PI * h / 0.34)
+						out += (sin(TAU * f * h) * 0.5 + sin(TAU * f * 2.0 * h) * 0.2 + rng.randf_range(-1, 1) * 0.12) * env
+				return out * 0.5)
+		"bell":  # the town hall bell: one strike, ringing out
+			samples = _render(3.5, func(t: float) -> float:
+				var out := 0.0
+				var partials := [[0.5, 0.5, 0.6], [1.0, 1.0, 0.9], [1.19, 0.6, 1.3], [1.5, 0.4, 1.6], [2.0, 0.3, 2.2], [2.74, 0.2, 3.0]]
+				for p: Array in partials:
+					out += sin(TAU * 330.0 * float(p[0]) * t) * float(p[1]) * exp(-t * float(p[2]))
+				return out * 0.3 * minf(t * 400.0, 1.0))
+		"horn":  # the ferry's deep horn
+			samples = _lowpass(_render(2.2, func(t: float) -> float:
+				var a := fmod(t * 98.0, 1.0) * 2.0 - 1.0
+				var b := fmod(t * 147.0, 1.0) * 2.0 - 1.0
+				var env := minf(t * 6.0, 1.0) * minf((2.2 - t) * 4.0, 1.0)
+				return (a * 0.5 + b * 0.35) * env), 0.12)
+		"air_brake":  # the bus pulling up: a hiss of air
+			samples = _render(0.9, func(t: float) -> float:
+				return rng.randf_range(-1, 1) * 0.35 * minf(t * 40.0, 1.0) * exp(-t * 3.5))
+			var smooth := 0.0  # take the low rumble out: what's left hisses
+			for i in samples.size():
+				smooth += 0.08 * (samples[i] - smooth)
+				samples[i] -= smooth
+		"chatter":  # people talking in the café, a murmur that never says a word
+			samples = _chatter(rng)
+		"busker":  # a guitar picking through four chords, over and over
+			samples = _busker()
 		_:
 			push_warning("Unknown sound '%s'" % sound)
 			samples = _render(0.01, func(_t: float) -> float: return 0.0)
-	return _to_wav(samples)
+	var wav := _to_wav(samples)
+	if sound in LOOPS:
+		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		wav.loop_end = samples.size()
+	return wav
+
+
+## Six seconds of several voices: syllables at a talking pace, each a buzz
+## through a vowel-ish band, softened so no words come through. The ends
+## fade into each other so it loops without a seam.
+static func _chatter(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var seconds := 6.0
+	var count := int(seconds * RATE)
+	var out := PackedFloat32Array()
+	out.resize(count)
+	for voice in 4:
+		var pitch := rng.randf_range(110.0, 230.0)
+		var t := rng.randf_range(0.0, 0.5)
+		while t < seconds:
+			var length := rng.randf_range(0.08, 0.22)
+			var vowel := rng.randf_range(500.0, 1100.0)
+			var start := int(t * RATE)
+			var n := int(length * RATE)
+			for i in n:
+				var k := (start + i) % count  # wraps round: seamless loop
+				var h := float(i) / RATE
+				var env := sin(PI * h / length)
+				var buzz := fmod(h * pitch, 1.0) * 2.0 - 1.0
+				out[k] += (buzz * 0.3 + sin(TAU * vowel * h) * 0.25 + rng.randf_range(-1, 1) * 0.08) * env * 0.35
+			t += length + rng.randf_range(0.03, 0.12) + (rng.randf_range(0.3, 0.9) if rng.randf() < 0.12 else 0.0)
+	return _lowpass(out, 0.18)
+
+
+## A plucked guitar (Karplus-Strong strings) arpeggiating C, G, Am, F, two
+## bars each, 8 seconds in all; the last note dies away into the first.
+static func _busker() -> PackedFloat32Array:
+	var chords := [[130.81, 164.81, 196.0, 261.63], [98.0, 146.83, 196.0, 246.94], [110.0, 164.81, 220.0, 261.63], [87.31, 130.81, 174.61, 220.0]]
+	var seconds := 8.0
+	var count := int(seconds * RATE)
+	var out := PackedFloat32Array()
+	out.resize(count)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var beat := 0.25
+	var pattern := [0, 2, 1, 3, 2, 1, 3, 2]
+	for c in chords.size():
+		for b in 8:
+			var freq: float = chords[c][pattern[b]]
+			var start := int((c * 2.0 + b * beat) * RATE)
+			var period := int(RATE / freq)
+			var ring := PackedFloat32Array()
+			ring.resize(period)
+			for i in period:
+				ring[i] = rng.randf_range(-1, 1)
+			var n := int(1.6 * RATE)
+			for i in n:
+				var j := i % period
+				var nxt := (i + 1) % period
+				var value := ring[j]
+				ring[j] = 0.497 * (ring[j] + ring[nxt])
+				out[(start + i) % count] += value * 0.3
+	return _lowpass(out, 0.5)
 
 
 static func _render(seconds: float, wave: Callable) -> PackedFloat32Array:

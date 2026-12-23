@@ -18,6 +18,7 @@ const SIT_LIFT := 0.42
 const CLIPS := {
 	"stand": "idle", "walk": "walk", "sit": "sit", "sit_read": "sit", "sit_sip": "sit",
 	"sit_wave": "sit", "wave": "interact-right", "knock": "interact-right",
+	"strum": "interact-right", "tinker": "interact-right",
 }
 const LOOPING := ["idle", "walk", "sprint", "sit", "interact-right"]
 

@@ -1,6 +1,6 @@
 # Credits
 
-The music in `assets/music/` and the ambient sounds in `assets/ambient/` (birds, crickets, waves, wind, rain) were generated for this project from scratch, in code: no samples and no existing tunes. They're released under CC0 like the rest.
+The music in `assets/music/` and the ambient sounds in `assets/ambient/` (birds, crickets, waves, wind, rain) were generated for this project from scratch, in code: no samples and no existing tunes. So are the town sounds made at run time in `scripts/sfx.gd` (gulls, the town hall bell, the ferry horn, the bus's air brakes, café chatter and the busker's guitar). They're released under CC0 like the rest.
 
 The item icons in `assets/icons/` were drawn for this project (in code, with cairo) and are released under CC0 like the rest. All items, names and art are original.
 
