@@ -93,6 +93,7 @@ func _run() -> void:
 	await _check_town_life()
 	await _check_traffic()
 	await _check_services_and_boats()
+	await _check_events_sounds_phone()
 	await _check_building()
 	await _check_desktop()
 	await _check_synvy()
@@ -3122,6 +3123,171 @@ func _check_services_and_boats() -> void:
 	main._update_power()
 	main.settings.world = LauncherSettings.WORLD_DEFAULTS.duplicate()
 	main.apply_world()
+	_player.global_position = start
+	_player.velocity = Vector3.ZERO
+	main.day_night.set_hour(12.0)
+	await _frames(3)
+
+
+func _check_events_sounds_phone() -> void:
+	var main: Node = _main
+	var events: AmbientEvents = main.events
+	var sounds: TownSounds = main.town_sounds
+	var phone: PhoneUI = main.phone
+	var start := _player.global_position
+	if events == null or sounds == null or phone == null:
+		_fail("The town needs its events, sounds and the phone")
+		return
+	# Town sounds: the slow ones are made off the main thread, then play.
+	var waited := 0.0
+	while not Sfx.ready("busker") and waited < 20.0:
+		await _seconds(0.25)
+		waited += 0.25
+	for sound: String in TownSounds.MADE_LATER:
+		if not Sfx.ready(sound) or Sfx.stream(sound).data.size() < 1000:
+			_fail("The town sound '%s' should be made" % sound)
+	if Sfx.stream("chatter").loop_mode != AudioStreamWAV.LOOP_FORWARD:
+		_fail("The café murmur should loop")
+	main.day_night.set_hour(8.95)
+	await _frames(2)
+	sounds.heard.clear()
+	main.day_night.set_hour(9.02)
+	await _seconds(3.0)
+	var bells := sounds.heard.filter(func(h: Array) -> bool: return h[0] == "bell").size()
+	if bells < 1:
+		_fail("The town hall bell should strike at 9:00 (heard %s)" % str(sounds.heard))
+	# Events: each starts near you with people, talks, rewards, and tidies away.
+	events.end_all()  # any that came up by themselves during the earlier checks
+	main.day_night.set_hour(13.0)
+	_player.global_position = Vector3(60.0, 0.5, 30.0)
+	_player.velocity = Vector3.ZERO
+	await _frames(5)
+	var inv: Inventory = _player.inventory
+	inv.clear()
+	for kind: String in AmbientEvents.KINDS:
+		var e := events.start(kind)
+		if e.is_empty():
+			_fail("The '%s' event should start at 13:00 near the town centre" % kind)
+			continue
+		var at: Vector3 = e["at"]
+		var d := Vector2(at.x - _player.global_position.x, at.z - _player.global_position.z).length()
+		if d < AmbientEvents.NEAR - 1.0 or d > AmbientEvents.FAR + 1.0 or (e["people"] as Array).is_empty():
+			_fail("The '%s' event should be %d-%d m away with someone there (%.0f m)" % [kind, AmbientEvents.NEAR, AmbientEvents.FAR, d])
+	if events.current.size() != AmbientEvents.KINDS.size():
+		_fail("All four events should be on (%d)" % events.current.size())
+	if not events.start("busker").is_empty():
+		_fail("Only one busker at a time")
+	var by_kind := {}
+	for e in events.current:
+		by_kind[e["kind"]] = e
+		for person: Townsperson in e["people"]:
+			if person.plan_key != "event" or not person.get_prompt().contains(person.person_name):
+				_fail("%s should be taken up with the %s (%s, '%s')" % [person.person_name, e["kind"], person.plan_key, person.get_prompt()])
+	if by_kind.has("breakdown"):
+		var e: Dictionary = by_kind["breakdown"]
+		var person: Townsperson = e["people"][0]
+		person.use(_player)
+		if bool(e["solved"]):
+			_fail("Without a repair kit the car shouldn't get fixed")
+		_player.give("repair_kit", 1)
+		person.use(_player)
+		if not bool(e["solved"]) or inv.count_of("repair_kit") != 0 or inv.count_of("seeds_sunflower") != 3:
+			_fail("Lending a repair kit should fix the car and earn seeds")
+		if not main.traffic.reserved_spots.has(int(e["spot"])):
+			_fail("The broken-down car's parking spot should be kept for it")
+	if by_kind.has("groceries"):
+		var e: Dictionary = by_kind["groceries"]
+		var person: Townsperson = e["people"][0]
+		if (e["pickups"] as Array).size() != AmbientEvents.SHOPPING.size():
+			_fail("The dropped shopping should lie about")
+		_player.give("tomato", 2)
+		person.use(_player)
+		if bool(e["solved"]) or int(e["returned"]) != 2:
+			_fail("Handing back part of the shopping should count it (%d)" % int(e["returned"]))
+		_player.give("lettuce", 1)
+		_player.give("snack", 1)
+		person.use(_player)
+		if not bool(e["solved"]) or inv.count_of("coffee") != 1 or inv.count_of("tomato") != 0:
+			_fail("Handing back all the shopping should earn a coffee")
+	if by_kind.has("picnic"):
+		var e: Dictionary = by_kind["picnic"]
+		(e["people"][0] as Townsperson).use(_player)
+		if inv.count_of("snack") != 1:
+			_fail("The picnic should share a sandwich")
+	# The phone: K opens it, every app has something to say, it locks your moves.
+	var k := InputEventKey.new()
+	k.physical_keycode = KEY_K
+	k.pressed = true
+	_player.on_action(k)
+	if not phone.is_open() or not _player.input_locked or main.map_hud.visible:
+		_fail("K should open the phone (and lock walking, and hide the minimap)")
+	if phone.map_dots().filter(func(dot: Array) -> bool: return dot[0] == "Event").size() != events.current.size():
+		_fail("The phone's map should show each event")
+	var transit := "\n".join(phone.transit_lines())
+	if not transit.contains("Town Loop bus") or not transit.contains("ferry") or not transit.contains("Next sailing"):
+		_fail("The phone's transit app should give the bus and the ferry times:\n" + transit)
+	var listed := "\n".join(phone.event_lines())
+	for e in events.current:
+		if not listed.contains(str(e["title"])):
+			_fail("The phone should list '%s'" % e["title"])
+	if phone.people_lines().size() != main.town_people.people.size() * 2:
+		_fail("The phone should list everyone in town")
+	for k_app in PhoneUI.APPS.size():
+		phone.open_app(k_app)
+		await _frames(1)
+	main.toggle_phone()
+	if phone.is_open() or _player.input_locked or not main.map_hud.visible:
+		_fail("Closing the phone should give back walking and the minimap")
+	main.toggle_map()
+	main._unhandled_input(k)  # K on the island map: over to the phone
+	if not phone.is_open() or main.map_hud.is_full_map_open():
+		_fail("K on the island map should switch to the phone")
+	main.toggle_phone()
+	# You walk off: once they're over, the events tidy away and people go back to their day.
+	for e in events.current:
+		e["age"] = AmbientEvents.LASTS + 1.0
+	_player.global_position = Vector3(-150.0, 1.0, -150.0)
+	await _frames(3)
+	if not events.current.is_empty() or not main.town_people.claimed.is_empty():
+		_fail("Events should tidy away once you've gone (%d left)" % events.current.size())
+	await _frames(2)
+	if main.get_tree().get_nodes_in_group("townsperson").any(func(n: Node) -> bool: return n.find_child("Guitar", true, false) != null):
+		_fail("The busker's guitar should go when the event does")
+	# A reminder needs someone who's in an event: the event ends and they go.
+	_player.global_position = Vector3(60.0, 0.5, 30.0)
+	await _frames(3)
+	var control := events.start("picnic")
+	if control.is_empty():
+		_fail("A picnic should start again back in town")
+	else:
+		var friend: Townsperson = (control["people"] as Array)[0]
+		main.town_people._free_from_event(friend)
+		if events.current.has(control) or main.town_people.claimed.has(friend.person_name):
+			_fail("A reminder taking %s should end the picnic" % friend.person_name)
+	events.end_all()
+	# Settings and the freeze: with events off, nothing starts even where it could.
+	var busker := events.start("busker")
+	if busker.is_empty():
+		_fail("A busker should start in town with events on")
+	events.end_all()
+	main.settings.world["events"] = false
+	main.settings.world["town_sounds"] = 0.0
+	main.apply_world()
+	if events.enabled or sounds.level > 0.0 or not events.start("busker").is_empty():
+		_fail("The events and town sounds settings should apply")
+	for k_style: String in [Glyphs.KEYBOARD, Glyphs.XBOX, Glyphs.PLAYSTATION]:
+		var hint := PhoneUI.hint_for(k_style)
+		if k_style == Glyphs.PLAYSTATION and (hint.contains("LB") or not hint.contains("Circle")):
+			_fail("The phone hint should name PlayStation buttons: " + hint)
+	main.in_tray = true
+	main._update_power()
+	if not events.frozen or not sounds.frozen:
+		_fail("While a game runs events and town sounds should stop")
+	main.in_tray = false
+	main._update_power()
+	main.settings.world = LauncherSettings.WORLD_DEFAULTS.duplicate()
+	main.apply_world()
+	inv.clear()
 	_player.global_position = start
 	_player.velocity = Vector3.ZERO
 	main.day_night.set_hour(12.0)

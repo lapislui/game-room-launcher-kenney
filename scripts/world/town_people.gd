@@ -72,6 +72,7 @@ var frozen := false:
 		if thawing:
 			snap_all(true)  # the town caught up while you played
 var homes := {}  # name -> TownPlaces key
+var claimed := {}  # name -> plan, while an ambient event has them (AmbientEvents)
 var _days := {}  # name -> Residents.schedule
 var _tick := 0.0
 var _seats := {}  # "cafe:2" -> who's sitting there
@@ -152,6 +153,8 @@ func goes_out(person: Townsperson) -> bool:
 
 ## Where `person` should be right now (a place key).
 func place_now(person: Townsperson) -> String:
+	if claimed.has(person.person_name):
+		return "event"
 	var dh := Residents.day_hour(main.day_night.hour if main.day_night else 12.0)
 	if not goes_out(person):
 		return "home"
@@ -165,6 +168,8 @@ func place_now(person: Townsperson) -> String:
 ##   there), face, sit, door (the building they step out of)
 func plan_for(person: Townsperson, key: String) -> Dictionary:
 	match key:
+		"event":
+			return claimed.get(person.person_name, {"area": TownPlaces.area("stroll")})
 		"home":
 			return {"point": TownPlaces.door(person.home_key), "inside": true, "face": TownPlaces.facing_in(person.home_key)}
 		"work":
@@ -402,6 +407,41 @@ func nearest(reach: float) -> Townsperson:
 
 
 ## The six friends who run planner errands.
+## An ambient event borrows `person`: they walk to the plan's spot and stay
+## there (pose, sit, face), and talk about the event while it's on.
+func claim(person: Townsperson, plan: Dictionary, talk: Dictionary) -> void:
+	claimed[person.person_name] = plan
+	person.event_talk = talk
+	_set_plan(person, "event", Residents.day_hour(main.day_night.hour if main.day_night else 12.0))
+	if not person.visible:
+		person.arrive_now()  # nobody sees them walk over: they're already there
+
+
+## Back to their day: walking off to it, or (`snap`, after a jump of the
+## clock) already there.
+func release(person: Townsperson, snap := false) -> void:
+	claimed.erase(person.person_name)
+	person.event_talk = {}
+	if snap:
+		_set_plan(person, place_now(person), Residents.day_hour(main.day_night.hour if main.day_night else 12.0))
+		person.arrive_now()
+	else:
+		person.plan_key = ""  # the next tick gives them their plan again
+
+
+## Who an event could borrow: out and about, not working, not bringing you
+## a reminder, not already in an event.
+func free_for_event(hour: float) -> Array[Townsperson]:
+	var out: Array[Townsperson] = []
+	for person in people:
+		if person.on_duty() or person.messenger and person.busy() or claimed.has(person.person_name):
+			continue
+		if person.work != "" and Residents.is_open(person.work, hour):
+			continue
+		out.append(person)
+	return out
+
+
 func messengers() -> Array[Townsperson]:
 	var out: Array[Townsperson] = []
 	for person in people:
@@ -428,6 +468,8 @@ func pick(item: Dictionary) -> Townsperson:
 		if person.busy():
 			continue
 		var score := route_length(_flat(person.global_position), goal) + (0.0 if person.visible else 1000.0)
+		if claimed.has(person.person_name):
+			score += 5000.0  # busy with an event: only if nobody else can come
 		if score < best_score:
 			best_score = score
 			best = person
@@ -453,6 +495,7 @@ func wait_for(item: Dictionary) -> void:
 		return
 	var seat := free_bench()
 	if seat:
+		_free_from_event(person)
 		person.wait_on(item, seat)
 
 
@@ -477,7 +520,17 @@ func free_bench() -> Node3D:
 func send(item: Dictionary) -> void:
 	var person := pick(item)
 	if person:
+		_free_from_event(person)
 		person.send(item)
+
+
+## A reminder comes first: someone in an event leaves it (and it ends).
+func _free_from_event(person: Townsperson) -> void:
+	if claimed.has(person.person_name):
+		if main.events:
+			main.events.let_go(person)
+		else:
+			release(person)
 
 
 ## Where a messenger heads for: you, or the front door if you're indoors.

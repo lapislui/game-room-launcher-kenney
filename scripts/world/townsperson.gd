@@ -66,6 +66,8 @@ var _greet_cool := 0.0
 var _you_were_indoors := true
 ## Who they are in town (set by TownPeople).
 var messenger := false  # one of the six friends who run planner errands
+## While an ambient event has them: {"prompt": String, "use": Callable(player) -> String}.
+var event_talk := {}
 var work := ""  # Residents.JOBS key, or ""
 var home_key := ""
 ## Their day: the place key they're on, what it means (TownPeople.plan_for)
@@ -137,6 +139,8 @@ func _ready() -> void:
 
 
 func get_prompt() -> String:
+	if state == "wander" and not event_talk.is_empty():
+		return "[E]  %s: %s" % [person_name, event_talk["prompt"]]
 	var service := StaffServices.offer(self)
 	if state == "wander" and not service.is_empty():
 		return "[E]  %s: %s" % [person_name, service]
@@ -156,6 +160,8 @@ func use(player: Node) -> void:
 		"stay", "knock":
 			say("Right, I'll leave you to it. See you!", 4.0)
 			_go_back()
+		_ when not event_talk.is_empty():
+			say((event_talk["use"] as Callable).call(player), 7.0)
 		_:
 			if not StaffServices.offer(self).is_empty():
 				say(StaffServices.serve(self, player), 7.0)
@@ -296,6 +302,8 @@ func _physics_process(delta: float) -> void:
 		idle = "sit_read" if _reading else "sit_sip"
 	elif sitting and not moving:
 		idle = "sit"
+	elif plan.has("pose") and not moving and _at_spot(me):
+		idle = plan["pose"]  # busking, fixing an engine...
 	var pose := _pose if _pose_time > 0.0 else ("walk" if moving else idle)
 	look.animate(delta, pose, _speed if moving else 0.0)
 
