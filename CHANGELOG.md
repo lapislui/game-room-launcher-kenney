@@ -51,7 +51,7 @@ Every update to the Game Room Launcher, newest first. Screenshots are renders fr
   - **Deliveries** reach the shops at 8:00 and 13:00.
 
   They route to where they're going, pull in at the kerb or into a free spot, and park in bays outside their buildings.
-- **The TOWN LOOP bus** runs 6:00 to 23:00 round seven stops with shelters. E at a stop to ride; stand up to get off.
+- **The TOWN LOOP bus** runs 6:00 to 23:00 round seven stops with shelters. While it waits at a stop, look at the bus and press E to ride; stand up to get off.
 - **Boats:**
   - **The ferry** sails round the island at 8:00, 12:00, 16:00 and 20:00, with a gangway at the south pier. Walk aboard and it carries you.
   - **Two fishing boats** go out at dawn and come back at 15:00.

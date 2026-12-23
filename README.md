@@ -36,7 +36,7 @@ The full list of updates, with every screenshot, is in [CHANGELOG.md](CHANGELOG.
 
 ![A busker, a broken-down car, a picnic, dropped shopping, and the phone's apps](docs/changelog/town-life-phase4.jpg)
 
-**Town life, phase 3: bus, services and boats.** Police patrols, ambulance calls, a fire drill, bin rounds and deliveries all drive the streets. The TOWN LOOP bus runs round seven stops (E at a stop to ride). The ferry sails round the island four times a day, and fishing boats and a sailboat work the coast.
+**Town life, phase 3: bus, services and boats.** Police patrols, ambulance calls, a fire drill, bin rounds and deliveries all drive the streets. The TOWN LOOP bus runs round seven stops: look at the bus while it waits at a stop and press E to ride. The ferry sails round the island four times a day, and fishing boats and a sailboat work the coast.
 
 | The harbour at 10:00 | The ferry at the south pier |
 | --- | --- |
@@ -204,7 +204,7 @@ Forty people live in town, each with a house or flat, their own look and a day o
 The streets are busy too:
 - **Traffic:** up to 20 cars drive on the right, obey traffic lights and stop for you. Any of the 48 parked cars can be borrowed with E.
 - **Service vehicles:** police patrol, the ambulance makes house calls, the fire crew drills, the bin lorry does its round and vans deliver to the shops.
-- **The TOWN LOOP bus** runs 6:00 to 23:00 round seven stops; E at a stop to ride.
+- **The TOWN LOOP bus** runs 6:00 to 23:00 round seven stops; while it waits at a stop, look at it and press E to ride.
 - **Boats:** the ferry sails round the island at 8:00, 12:00, 16:00 and 20:00 (walk aboard at the south pier), and fishing boats and a sailboat work the coast.
 - **Little events:** now and then something happens nearby. A busker plays, a car breaks down, someone drops their shopping, friends have a picnic. Help out for a small reward.
 - **Sounds:** the town has its own: engines, café chatter, gulls, the town hall bell and the ferry horn.

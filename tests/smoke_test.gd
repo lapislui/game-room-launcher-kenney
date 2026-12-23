@@ -3322,6 +3322,25 @@ func _check_windows_and_curtains() -> void:
 		pane = glass.get_surface_override_material(0) as BaseMaterial3D
 	if pane == null or pane.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
 		_fail("The game room's window glass should be see-through")
+	# Bookcases for a huge library stay inside the room, apart, and clear of
+	# the windows and their drawn-back curtains (each window plus 0.15 m a side).
+	var foot: Array[Rect2] = []
+	for xform: Transform3D in room.bookcase_transforms(27):
+		var half := xform.basis * Vector3(GameRoom.BOOKCASE_WIDTH / 2.0, 0, 0.15)
+		var r := Rect2(Vector2(xform.origin.x, xform.origin.z) - Vector2(absf(half.x), absf(half.z)), Vector2(absf(half.x), absf(half.z)) * 2.0)
+		if not Rect2(-GameRoom.SIZE.x / 2.0, -GameRoom.SIZE.z / 2.0, GameRoom.SIZE.x, GameRoom.SIZE.z).grow(0.01).encloses(r):
+			_fail("A bookcase at %s pokes out of the room" % str(xform.origin))
+		for other in foot:
+			if other.grow(-0.02).intersects(r.grow(-0.02)):
+				_fail("Bookcases at %s and %s overlap" % [str(other.get_center()), str(r.get_center())])
+		for spec: Array in GameRoom.WINDOWS:
+			var c: float = spec[1]
+			var span := GameRoom.WINDOW_WIDTH / 2.0 + 0.15
+			var zone := Rect2(c - span, GameRoom.SIZE.z / 2.0 - 0.4, span * 2.0, 0.4) if spec[0] == "south" \
+				else Rect2(-GameRoom.SIZE.x / 2.0, c - span, 0.4, span * 2.0)
+			if zone.grow(-0.02).intersects(r):
+				_fail("A bookcase at %s stands in front of a window" % str(xform.origin))
+		foot.append(r)
 	# E on a curtain draws it; it slides across.
 	var c: Curtains = room.curtains[0]
 	room.set_curtains(true)

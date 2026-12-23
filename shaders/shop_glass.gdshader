@@ -2,7 +2,9 @@ shader_type spatial;
 // A Kenney building with walk-in rooms: its painted window glass (the texels
 // in glass_uv) turns see-through below glass_top (world height, the room's
 // ceiling), so you see into the room from the street and out from inside.
-// Drawn both sides: from inside you see the walls' backs, lit the right way.
+// Drawn both sides: from inside you see the walls' backs. With cull_disabled
+// Godot already flips NORMAL for back faces before fragment() runs, so they're
+// lit the right way without flipping it again here.
 render_mode cull_disabled, depth_prepass_alpha;
 
 uniform sampler2D albedo_tex : source_color, filter_nearest;
@@ -19,9 +21,6 @@ void vertex() {
 void fragment() {
 	vec3 colour = texture(albedo_tex, UV).rgb;
 	bool glass = UV.x >= glass_uv.x && UV.x <= glass_uv.z && UV.y >= glass_uv.y && UV.y <= glass_uv.w && world_y < glass_top;
-	if (!FRONT_FACING) {
-		NORMAL = -NORMAL;
-	}
 	if (glass) {
 		ALBEDO = mix(colour, tint, 0.45);
 		ALPHA = 0.14;

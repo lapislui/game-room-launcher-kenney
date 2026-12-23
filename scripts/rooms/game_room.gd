@@ -75,25 +75,44 @@ const LEDGE_WIDTH := 1.45
 const BOOKCASE_WIDTH := 1.1
 
 
-## Bookcases (spine-out) for everything else: west wall near the spawn first,
-## then the east wall, then the south wall. Extra ones keep going along the
-## south wall.
+## Bookcases (spine-out) for everything else. Wall spots first, each clear
+## of the windows (and their drawn-back curtains), the doors, the corner
+## plants, the dartboard and the PC desk: west by the spawn, east, the front
+## wall south of the bedroom door and north of the PC desk, then the front
+## wall either side of and between the windows. A big library then gets freestanding back-to-back
+## rows in the open floor between the sofa and where you come in.
 func bookcase_transforms(count: int) -> Array[Transform3D]:
 	var west := -SIZE.x / 2.0 + 0.16
 	var east := SIZE.x / 2.0 - 0.16
 	var south := SIZE.z / 2.0 - 0.16
+	var to_east := Basis(Vector3.UP, PI / 2.0)  # backs to the west wall
+	var to_west := Basis(Vector3.UP, -PI / 2.0)
+	var to_north := Basis(Vector3.UP, PI)
 	var spots: Array[Transform3D] = [
-		Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(west, 0, 1.1)),
-		Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(west, 0, 2.3)),
-		Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(east, 0, -2.2)),
-		Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(east, 0, -0.9)),
+		Transform3D(to_east, Vector3(west, 0, 1.1)),
+		Transform3D(to_east, Vector3(west, 0, 2.3)),
+		Transform3D(to_west, Vector3(east, 0, -2.2)),
+		Transform3D(to_west, Vector3(east, 0, -0.9)),
+		Transform3D(to_west, Vector3(east, 0, 3.1)),  # south of the bedroom door
+		Transform3D(to_west, Vector3(east, 0, 0.3)),  # north of the light switch
+		Transform3D(to_east, Vector3(west, 0, -3.0)),  # north of the PC desk
+		# The front wall last: these stand in front of the posters.
+		Transform3D(to_north, Vector3(-2.6, 0, south)),
+		Transform3D(to_north, Vector3(2.6, 0, south)),
+		Transform3D(to_north, Vector3(0.0, 0, south)),  # between the windows
 	]
-	var x := -2.6
-	while spots.size() < count:
-		var blocks_window := window_holes("south").any(func(hole: Array) -> bool: return x > float(hole[0]) - 0.55 and x < float(hole[2]) + 0.55)
-		if not blocks_window:
-			spots.append(Transform3D(Basis(Vector3.UP, PI), Vector3(x, 0, south)))
-		x += 1.2
+	# Freestanding rows, back to back, clear of the sofa, the spawn and the doors.
+	for row: Array in [[1.45, Basis.IDENTITY.rotated(Vector3.UP, PI), [-2.4, -1.2, 0.0, 1.2, 2.4]],
+			[1.75, Basis.IDENTITY, [-2.4, -1.2, 0.0, 1.2, 2.4]],
+			[2.75, Basis.IDENTITY.rotated(Vector3.UP, PI), [-2.4, -1.2, 1.2, 2.4]],  # the spawn stays clear
+			[3.05, Basis.IDENTITY, [-2.4, -1.2, 1.2, 2.4]]]:
+		for x: float in row[2]:
+			spots.append(Transform3D(row[1], Vector3(x, 0, float(row[0]))))
+	if count > spots.size():
+		push_warning("GameRoom: %d bookcases asked for, room for %d; the rest share the last spot." % [count, spots.size()])
+		while spots.size() < count:
+			spots.append(spots[-1])
+	spots.resize(count)
 	return spots
 
 
