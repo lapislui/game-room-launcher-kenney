@@ -15,9 +15,10 @@ extends Node3D
 const DIR := "res://assets/models/kenney_watercraft/"
 const RING := 172.0  # the ferry's course round the island, from Island.CENTER
 const FERRY_SCALE := 1.5
-const FERRY_SPEED := 6.0
+const FERRY_SPEED := 6.0  # cruising speed, faster on short days (see ferry_pace)
 const FERRY_TIMES := [8.0, 12.0, 16.0, 20.0]
-const FERRY_TURNAROUND := 40.0  # seconds at the pier at least, to get on and off
+const FERRY_TURNAROUND := 40.0  # seconds at the pier at least, to get on and off (half a game hour at most)
+const FERRY_GAP := 4.0  # game hours between sailings: a cruise and its turnaround fit in it
 ## The ferry model, in its own units: where the water comes up to, the deck,
 ## the deckhouse and the gangway gap in the rails (both sides, near the stern).
 const WATERLINE := 2.6
@@ -40,6 +41,7 @@ class Boat:
 	var dist := 0.0
 	var speed := 0.0
 	var top_speed := 4.0
+	var accel := 0.5
 	var moving := false
 	var loop := false  # the sailboat goes round and round
 	var bob := 0.0  # phase
@@ -279,7 +281,7 @@ func _physics_process(delta: float) -> void:
 func _schedule(hour: float) -> void:
 	if not enabled:
 		return
-	if not ferry.moving and _time - _docked_at >= FERRY_TURNAROUND:
+	if not ferry.moving and _time - _docked_at >= ferry_pace()["turnaround"]:
 		# Each sailing until the next one's due: on a short day a cruise can
 		# run past the next time, and that sailing leaves late, not never.
 		for k in FERRY_TIMES.size():
@@ -326,12 +328,35 @@ func _send(boat: Boat, course: PackedVector2Array) -> void:
 func depart_ferry() -> void:
 	if ferry.moving:
 		return
+	var pace := ferry_pace()
+	ferry.top_speed = pace["speed"]
+	ferry.accel = pace["accel"]
 	_set_gangway(false)
 	ferry.course = ferry_course()
 	ferry.cum = _cum(ferry.course)
 	ferry.dist = 0.0
 	ferry.speed = 0.0
 	ferry.moving = true
+
+
+## How fast the ferry sails and how long it waits at the pier, so that a
+## cruise and its turnaround fit the gap between sailings (with a little to spare) at
+## the current day length (on a 12-minute day four game hours are only two
+## real minutes): {speed, accel, turnaround}, in metres and real seconds.
+static var _ferry_length := -1.0
+
+
+static func ferry_pace() -> Dictionary:
+	var hour := DayNight.day_minutes * 60.0 / 24.0  # real seconds per game hour
+	var turnaround := minf(FERRY_TURNAROUND, hour * 0.5)
+	if _ferry_length < 0.0:
+		var course := ferry_course()
+		_ferry_length = _cum(course)[course.size() - 1]
+	var length := _ferry_length
+	var budget := FERRY_GAP * hour * 0.95 - turnaround
+	# Speeding up and easing in alongside cost about 15 s more.
+	var speed := maxf(FERRY_SPEED, length / maxf(budget - 15.0, 1.0))
+	return {"speed": speed, "accel": maxf(0.5, speed / 12.0), "turnaround": turnaround}
 
 
 ## Back at the pier at once, gangway out (used by the tests).
@@ -350,8 +375,8 @@ func _sail(boat: Boat, delta: float) -> void:
 	var left := total - boat.dist
 	var target := boat.top_speed
 	if not boat.loop:
-		target = minf(target, sqrt(2.0 * 0.35 * maxf(0.0, left)) + 0.2)  # ease in alongside
-	boat.speed = move_toward(boat.speed, target, 0.5 * delta)
+		target = minf(target, sqrt(2.0 * 0.7 * boat.accel * maxf(0.0, left)) + 0.2)  # ease in alongside
+	boat.speed = move_toward(boat.speed, target, boat.accel * delta)
 	boat.dist += boat.speed * delta
 	if boat.loop:
 		boat.dist = fmod(boat.dist, total)

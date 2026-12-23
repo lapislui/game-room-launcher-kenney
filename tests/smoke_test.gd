@@ -3055,6 +3055,25 @@ func _check_services_and_boats() -> void:
 	await _seconds(8.0)
 	if ferry.pos.distance_to(ferry_from) < 5.0 or not boats.aboard(_player):
 		_fail("The ferry should sail off with you aboard (moved %.1f m, aboard %s)" % [ferry.pos.distance_to(ferry_from), boats.aboard(_player)])
+	# Every sailing keeps its slot at any day length: a cruise and its
+	# turnaround fit in the gap between sailings (sailed here frame by frame).
+	boats.frozen = true
+	var day_was := DayNight.day_minutes
+	for minutes: float in [12.0, 24.0, 120.0]:
+		DayNight.day_minutes = minutes
+		boats.dock_ferry()
+		boats.depart_ferry()
+		var took := 0.0
+		while ferry.moving and took < 3600.0:
+			boats._sail(ferry, 1.0 / 30.0)
+			took += 1.0 / 30.0
+		var gap := TownBoats.FERRY_GAP * minutes * 60.0 / 24.0
+		var turnaround: float = TownBoats.ferry_pace()["turnaround"]
+		if ferry.moving or took + turnaround > gap:
+			_fail("On a %d-minute day the ferry's cruise (%.0f s) and turnaround (%.0f s) should fit the %.0f s between sailings" % [minutes, took, turnaround, gap])
+	DayNight.day_minutes = day_was
+	boats.dock_ferry()
+	boats.frozen = false
 	# Settings and the freeze.
 	main.settings.world["bus"] = false
 	main.settings.world["services"] = false
