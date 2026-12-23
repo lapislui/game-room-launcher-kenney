@@ -75,6 +75,8 @@ const LEDGE_WIDTH := 1.45
 const BOOKCASE_WIDTH := 1.1
 
 
+const BOOKCASE_SPOTS := 28  # wall spots plus the freestanding rows below
+
 ## Bookcases (spine-out) for everything else. Wall spots first, each clear
 ## of the windows (and their drawn-back curtains), the doors, the corner
 ## plants, the dartboard and the PC desk: west by the spawn, east, the front

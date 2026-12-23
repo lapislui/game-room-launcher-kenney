@@ -3325,7 +3325,10 @@ func _check_windows_and_curtains() -> void:
 	# Bookcases for a huge library stay inside the room, apart, and clear of
 	# the windows and their drawn-back curtains (each window plus 0.15 m a side).
 	var foot: Array[Rect2] = []
-	for xform: Transform3D in room.bookcase_transforms(27):
+	var all_spots := room.bookcase_transforms(GameRoom.BOOKCASE_SPOTS)
+	if all_spots.size() != GameRoom.BOOKCASE_SPOTS or all_spots[-1] == all_spots[-2]:
+		_fail("There should be %d distinct bookcase spots" % GameRoom.BOOKCASE_SPOTS)
+	for xform: Transform3D in all_spots:
 		var half := xform.basis * Vector3(GameRoom.BOOKCASE_WIDTH / 2.0, 0, 0.15)
 		var r := Rect2(Vector2(xform.origin.x, xform.origin.z) - Vector2(absf(half.x), absf(half.z)), Vector2(absf(half.x), absf(half.z)) * 2.0)
 		if not Rect2(-GameRoom.SIZE.x / 2.0, -GameRoom.SIZE.z / 2.0, GameRoom.SIZE.x, GameRoom.SIZE.z).grow(0.01).encloses(r):
