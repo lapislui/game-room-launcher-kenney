@@ -228,11 +228,15 @@ static func turn(id: int, next: int) -> Array[Vector2]:
 	return out
 
 
-## How fast to take the turn from lane `id` into `next`.
+## How fast to take the turn from lane `id` into `next`. Straight on into a
+## short stretch: slow enough to still stop at the crossing on its far end.
 static func turn_speed(id: int, next: int) -> float:
 	var dot := (lanes[id]["dir"] as Vector2).dot(lanes[next]["dir"])
 	if dot > 0.7:
-		return float(lanes[next]["limit"])
+		var limit := float(lanes[next]["limit"])
+		if kinds[lanes[next]["to"]] == "plain":
+			return limit
+		return minf(limit, maxf(TURN_SPEED, sqrt(1.6 * TownTraffic.BRAKE * maxf(0.0, float(lanes[next]["length"]) - 3.0))))
 	return UTURN_SPEED if dot < -0.7 else TURN_SPEED
 
 

@@ -11,6 +11,7 @@ Every update to the Game Room Launcher, newest first. Screenshots are renders fr
 - **Monsters come in waves.** Go near the rift and wave 1 starts. Each is bigger than the last, with 10 seconds and some health back in between. Every fifth is the Rift King. The top of the screen shows the wave and how many are left. Walk away and it stops; your best wave is saved. Rift bats are new.
 - **Turning monsters off is easy to find:** Settings has its own Monsters tab (all monsters, waves, night roaming, how hard, how many at once), and the powers window (O) has an on/off button.
 - **Your health bar is always on screen,** bottom right, with the number.
+- **Fixed:** cars no longer overshoot the lights at the end of a very short stretch of road.
 
 ## Powers and monsters — December 2026
 

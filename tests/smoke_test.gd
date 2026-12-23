@@ -2949,7 +2949,8 @@ func _check_traffic() -> void:
 	var red_ok := true
 	for v in traffic.vehicles:
 		if v.in_use and TrafficLanes.kinds[v.node] == "signal" and traffic.light_state(v.node, v.axis) == "red" \
-				and v.dist < v.stop_at - 6.0 and v.stop_at - v.dist < 12.0 and v.speed > 9.0:
+				and v.dist < v.stop_at - 6.0 and v.stop_at - v.dist < 12.0 \
+				and v.speed > traffic._stop_speed(v.stop_at - v.dist - v.half_length - 0.3) + 1.5:  # its braking curve, with a little give
 			red_ok = false
 	if not red_ok:
 		_fail("A car close to a red light should be braking")
