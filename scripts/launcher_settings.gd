@@ -45,10 +45,13 @@ var last_error := ""
 ## how many people are drawn and moving for real (the rest are simulated).
 ## traffic_cars: most cars out at the busiest hours; parked_cars: cars on the
 ## driveways you can borrow; traffic_range: how near cars are drawn.
+## bus / services / boats: the town bus, the service vehicles' runs, the
+## boats and the ferry.
 const WORLD_DEFAULTS := {
 	"npc_density": 1.0, "schedules": true, "curfew": 22.0, "day_minutes": 24.0,
 	"npc_range": 80.0, "npc_cap": 24, "npc_shadows": true, "house_lights": true,
 	"traffic_cars": 14, "parked_cars": 16, "traffic_lights": true, "traffic_range": 150.0,
+	"bus": true, "services": true, "boats": true,
 }
 const WORLD_RANGES := {
 	"npc_density": [0.25, 1.0], "curfew": [20.0, 26.0], "day_minutes": [12.0, 120.0],

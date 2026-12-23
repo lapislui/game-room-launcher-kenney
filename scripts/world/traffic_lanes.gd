@@ -30,9 +30,11 @@ static var kinds: Array[String] = []
 static var priority_axis: Array[int] = []
 static var _out: Dictionary = {}  # node -> Array of lane ids leaving it
 static var _spots: Array = []
+static var _hops: Array = []  # [from lane][to lane] -> the next lane to take (-1: no way)
 
 
 static func build() -> void:
+	_hops.clear()
 	if not lanes.is_empty():
 		return
 	nodes = TownRoutes.graph_points().duplicate()
@@ -136,6 +138,53 @@ static func next_options(id: int) -> Array[int]:
 static func stub(id: int) -> bool:
 	var lane := lanes[id]
 	return out_of(lane["to"]).size() == 1 and nodes[lane["from"]].distance_to(nodes[lane["to"]]) < 10.0
+
+
+## The lane to take after `from` on the shortest way (by length) to the
+## start of lane `to`. With from == to it's the way round the block back to
+## it. -1 if there's no way.
+static func hop(from: int, to: int) -> int:
+	if _hops.is_empty():
+		_make_hops()
+	return _hops[from][to]
+
+
+static func _make_hops() -> void:
+	_hops.clear()
+	for source in lanes.size():
+		var row: Array[int] = []
+		row.resize(lanes.size())
+		row.fill(-1)
+		var best: Array[float] = []
+		best.resize(lanes.size())
+		best.fill(INF)
+		var done: Array[bool] = []
+		done.resize(lanes.size())
+		done.fill(false)
+		for first in next_options(source):
+			best[first] = 0.0
+			row[first] = first
+		while true:
+			var pick := -1
+			for k in lanes.size():
+				if not done[k] and best[k] < INF and (pick < 0 or best[k] < best[pick]):
+					pick = k
+			if pick < 0:
+				break
+			done[pick] = true
+			for next in next_options(pick):
+				var cost := best[pick] + float(lanes[pick]["length"])
+				if cost < best[next]:
+					best[next] = cost
+					row[next] = row[pick]
+		_hops.append(row)
+
+
+## Lane and distance along it (from its start) of the kerb beside parking
+## spot `spot`, on the side the spot is on.
+static func spot_lane(spot: int) -> Array:
+	var data: Array = parking_spots()[spot]
+	return nearest(data[2], data[1])
 
 
 ## Pick the next lane: mostly straight on, sometimes a turn.

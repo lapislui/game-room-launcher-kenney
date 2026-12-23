@@ -47,6 +47,8 @@ static func ignored(body: Node) -> bool:
 		return true  # a person
 	if body.is_in_group("traffic"):
 		return true  # a car driving past: it keeps its distance by itself
+	if body.is_in_group("boats"):
+		return true  # out at sea, or the ferry with its gangway resting on the pier
 	return false
 
 

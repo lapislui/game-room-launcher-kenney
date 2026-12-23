@@ -16,7 +16,8 @@ extends Node3D
 const MODEL_DIR := "res://assets/models/kenney_car_kit/"
 const MODELS := ["sedan", "hatchback-sports", "suv", "suv-luxury", "taxi", "van", "delivery", "truck"]
 const SCALE := 1.3
-const PARKED_AWAY := Vector3(0.0, -400.0, 0.0)  # where pooled cars wait (the room is at the origin)  # the same as your car
+  # the same as your car
+const PARKED_AWAY := Vector3(0.0, -400.0, 0.0)  # where pooled cars wait (the room is at the origin)
 const ROAD_Y := Island.FLAT + 0.04
 const ACCEL := 2.8
 const BRAKE := 6.5
@@ -73,6 +74,19 @@ class Vehicle:
 	var static_block := false
 	var ghost_until := 0.0
 	var gap := INF  # room ahead, re-measured every few steps
+	## Service vehicles (ServiceFleet): their job ("bus", "police"...), the
+	## kerb stops still to make ({lane, s, wait, tag}), where on the route the
+	## next stop is, how long it's waited there, roof beacons, and pulling
+	## into a bay ({from, to, t}).
+	var role := ""
+	var goals: Array[Dictionary] = []
+	var halt_at := INF
+	var dwell := 0.0
+	var beacons: Array[MeshInstance3D] = []
+	var flashing := false
+	var parking := {}
+	var rest_until := -1.0  # pulled into a spot on a visit, until then
+	var rest_done := Callable()
 
 
 var main: Node
@@ -89,6 +103,11 @@ var parked: Array[ParkedCar] = []
 var borrowed: Array[Car] = []
 ## Traffic lights: {node, axis, lamps [red, amber, green], state}.
 var signals: Array[Dictionary] = []
+## Parking spots kept for bus stops and service bays (no parked cars there).
+var reserved_spots := {}
+var fleet: ServiceFleet
+## A service vehicle reached a stop (and waited there): (vehicle, its goal).
+signal halted(v: Vehicle, goal: Dictionary)
 var _spot_taken := {}  # parking spot index -> ParkedCar
 var _rng := RandomNumberGenerator.new()
 var _time := 0.0
@@ -115,6 +134,9 @@ func build(owner_main: Node) -> void:
 	_lamp_off = Build.material(Color(0.12, 0.12, 0.13), 0.6)
 	_build_signals()
 	_build_pads()
+	fleet = ServiceFleet.new()
+	add_child(fleet)
+	fleet.build(self, main)  # before the parked cars: it keeps its bays and stops free
 	_sync_parked()
 	for _k in _wanted():
 		_spawn(false)
@@ -145,17 +167,17 @@ static func model_box(model: Node3D) -> AABB:
 	return box
 
 
-func _new_vehicle() -> Vehicle:
+func _new_vehicle(custom_model: Node3D = null, custom_body: AnimatableBody3D = null) -> Vehicle:
 	var v := Vehicle.new()
 	v.index = vehicles.size()
-	var body := AnimatableBody3D.new()
+	var body := custom_body if custom_body else AnimatableBody3D.new()
 	body.name = "Traffic%d" % v.index
 	body.collision_mask = 0
 	body.add_to_group("traffic")
 	body.position = PARKED_AWAY  # waiting in the pool: far from anything it could hit
 	add_child(body)
 	v.body = body
-	var model := car_model(MODEL_DIR + str(MODELS[v.index % MODELS.size()]) + ".glb")
+	var model := custom_model if custom_model else car_model(MODEL_DIR + str(MODELS[v.index % MODELS.size()]) + ".glb")
 	var box := AABB(Vector3(-1.0, 0, -2.0), Vector3(2.0, 1.5, 4.0))
 	if model:
 		body.add_child(model)
@@ -213,6 +235,67 @@ func _show(v: Vehicle, on: bool) -> void:
 
 func _place_body(v: Vehicle) -> void:
 	v.body.global_transform = Transform3D(Basis(Vector3.UP, v.yaw), Vector3(v.pos.x, ROAD_Y, v.pos.y))
+	if v.body.has_method("carry_rider"):
+		v.body.carry_rider()
+
+
+# ---------------------------------------------------------------- service vehicles
+
+## A vehicle for the fleet: its own model (or body), kept out of the pool.
+## Starts off the road; `send_out` puts it on.
+func service_vehicle(role: String, model: Node3D, body: AnimatableBody3D = null, beacons := false) -> Vehicle:
+	var v := _new_vehicle(model, body)
+	v.role = role
+	if beacons:
+		var box := model_box(model) if model else AABB(Vector3(-1, 0, -2), Vector3(2, 1.6, 4))
+		var mats := [Build.glow_material(Color(1.0, 0.1, 0.1), 4.0), Build.glow_material(Color(0.15, 0.35, 1.0), 4.0)]
+		for k in 2:
+			var lamp := Build.box_mesh(Vector3(0.35, 0.14, 0.3), mats[k], Vector3((k - 0.5) * 0.55, box.end.y + 0.07, box.get_center().z + 0.2))
+			lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			lamp.visible = false
+			v.body.add_child(lamp)
+			v.beacons.append(lamp)
+	return v
+
+
+## Put `v` on the road at `along` metres down `lane` (pulling out from `from`
+## if given), heading for its goals.
+func send_out(v: Vehicle, lane: int, along: float, from: Variant = null) -> void:
+	v.in_use = true
+	v.speed = 0.0
+	v.parking = {}
+	v.dwell = 0.0
+	_set_route(v, lane, along, from)
+	_sample(v)
+	v.yaw = atan2(v.heading.x, v.heading.y)
+	v.lamps.visible = _night
+	_show(v, v.pos.distance_to(_you()) < view_range if main and main.player else false)
+
+
+## Pull `v` off the road into `to` (a bay); `done` is called once it's in.
+func park_in(v: Vehicle, to: Vector2, done: Callable, stay := -1.0) -> void:
+	v.parking = {"from": v.pos, "to": to, "t": 0.0, "done": done, "stay": stay}
+
+
+## A free parking spot within `reach` of `point` whose kerb lane has room to
+## pull in and out, or -1. `busy` are spots other visits are using.
+func free_spot_near(point: Vector2, reach: float, busy: Dictionary) -> int:
+	var spots := TrafficLanes.parking_spots()
+	var best := -1
+	var best_d := reach
+	for k in spots.size():
+		if reserved_spots.has(k) or _spot_taken.has(k) or busy.has(k):
+			continue
+		var d := (spots[k][0] as Vector2).distance_to(point)
+		if d >= best_d:
+			continue
+		var at: Array = TrafficLanes.spot_lane(k)
+		var length := float(TrafficLanes.lanes[int(at[0])]["length"])
+		if float(at[1]) < 8.0 or float(at[1]) > length - 7.0 or TrafficLanes.stub(int(at[0])):
+			continue
+		best = k
+		best_d = d
+	return best
 
 
 # ---------------------------------------------------------------- routes
@@ -222,7 +305,9 @@ func _place_body(v: Vehicle) -> void:
 func _set_route(v: Vehicle, lane: int, along: float, from: Variant = null) -> void:
 	var l: Dictionary = TrafficLanes.lanes[lane]
 	v.lane = lane
-	v.next = TrafficLanes.pick_next(lane, _rng)
+	while not v.goals.is_empty() and int(v.goals[0]["lane"]) == lane and float(v.goals[0]["wait"]) <= 0.0:
+		halted.emit(v, v.goals.pop_front())  # just driving past it
+	v.next = _choose_next(v, lane, along)
 	v.node = l["to"]
 	v.axis = l["axis"]
 	v.turn_speed = TrafficLanes.turn_speed(lane, v.next)
@@ -241,10 +326,34 @@ func _set_route(v: Vehicle, lane: int, along: float, from: Variant = null) -> vo
 			total += pts[k - 1].distance_to(pts[k])
 		v.cum.append(total)
 	v.stop_at = v.cum[stop_index]
+	v.halt_at = INF
+	if not v.goals.is_empty() and int(v.goals[0]["lane"]) == lane and float(v.goals[0]["s"]) >= along + 0.5:
+		var lane_start := v.cum[stop_index - 1] - clampf(along, 0.0, float(l["length"]))
+		v.halt_at = lane_start + float(v.goals[0]["s"])
 	v.dist = 0.0
 	v.seg = 0
 	v.waited = 0.0
 	v.stuck = 0.0
+
+
+## Where `v` goes at the end of `lane`: on towards its next stop if it has
+## one, else wherever (mostly straight on).
+func _choose_next(v: Vehicle, lane: int, along: float) -> int:
+	if v.goals.is_empty():
+		return TrafficLanes.pick_next(lane, _rng)
+	var target := int(v.goals[0]["lane"])
+	if target == lane and float(v.goals[0]["s"]) >= along + 0.5:
+		# Stops on this lane first: then on towards the first one past them.
+		var k := 0
+		var last_s := along
+		while k < v.goals.size() and int(v.goals[k]["lane"]) == lane and float(v.goals[k]["s"]) >= last_s + 0.5:
+			last_s = float(v.goals[k]["s"])
+			k += 1
+		if k >= v.goals.size():
+			return TrafficLanes.pick_next(lane, _rng)
+		target = int(v.goals[k]["lane"])
+	var step := TrafficLanes.hop(lane, target)
+	return step if step >= 0 else TrafficLanes.pick_next(lane, _rng)
 
 
 ## Position and direction `d` metres along the route.
@@ -285,8 +394,27 @@ func _physics_process(delta: float) -> void:
 
 
 func _drive(v: Vehicle, delta: float) -> void:
+	if not v.parking.is_empty():
+		_pull_in(v, delta)
+		return
+	if v.rest_until >= 0.0:
+		v.speed = 0.0
+		if _time >= v.rest_until:
+			v.rest_until = -1.0
+			var then := v.rest_done
+			v.rest_done = Callable()
+			then.call()
+		return
 	var lane: Dictionary = TrafficLanes.lanes[v.lane]
 	var target: float = lane["limit"]
+	if v.halt_at < INF:
+		var room := v.halt_at - v.dist
+		target = minf(target, _stop_speed(room - 0.1))
+		if room < 0.5 and v.speed < 0.6:
+			v.speed = 0.0
+			v.dwell += delta
+			if v.dwell >= float(v.goals[0]["wait"]):
+				_halt_done(v)
 	if v.dist < v.stop_at:
 		var to_line := v.stop_at - v.dist - v.half_length
 		target = minf(target, sqrt(v.turn_speed * v.turn_speed + BRAKE * maxf(0.0, v.stop_at - v.dist)))
@@ -325,6 +453,56 @@ func _drive(v: Vehicle, delta: float) -> void:
 		var spin := v.speed * delta / v.wheel_radius
 		for wheel in v.wheels:
 			wheel.rotate_x(spin)
+		if not v.beacons.is_empty():
+			var on := v.flashing and fmod(_time, 0.5) < 0.25
+			v.beacons[0].visible = v.flashing and on
+			v.beacons[1].visible = v.flashing and not on
+	if v.halt_at < INF and v.dist > v.halt_at:
+		v.dist = v.halt_at  # never past the stop
+
+
+## Done at a stop: on to the next (the fleet may add more, or park it).
+func _halt_done(v: Vehicle) -> void:
+	var goal: Dictionary = v.goals.pop_front()
+	v.halt_at = INF
+	v.dwell = 0.0
+	halted.emit(v, goal)
+	if v.in_use and v.parking.is_empty() and not v.goals.is_empty() and int(v.goals[0]["lane"]) == v.lane \
+			and int(goal["lane"]) == v.lane and float(v.goals[0]["s"]) > float(goal["s"]) + 0.5:
+		v.halt_at = v.dist + float(v.goals[0]["s"]) - float(goal["s"])  # the next stop's further along
+
+
+## Off the road into a bay beside the pavement, then parked.
+func _pull_in(v: Vehicle, delta: float) -> void:
+	var t: float = minf(1.0, float(v.parking["t"]) + delta / 2.5)
+	v.parking["t"] = t
+	var from: Vector2 = v.parking["from"]
+	var to: Vector2 = v.parking["to"]
+	v.pos = from.lerp(to, smoothstep(0.0, 1.0, t))
+	v.speed = 0.0
+	if v.shown:
+		_place_body(v)
+	if t >= 1.0:
+		var done: Callable = v.parking["done"]
+		var stay: float = v.parking.get("stay", -1.0)
+		v.parking = {}
+		if stay >= 0.0:
+			v.rest_until = _time + stay  # a visit: wait here, then carry on
+			v.rest_done = done
+		else:
+			retire(v)
+			done.call()
+
+
+## Take a service vehicle off the road (back into storage, not the pool).
+func retire(v: Vehicle) -> void:
+	v.in_use = false
+	v.rest_until = -1.0
+	v.parking = {}
+	v.goals.clear()
+	v.halt_at = INF
+	v.flashing = false
+	_show(v, false)
 
 
 func _stop_speed(room: float) -> float:
@@ -351,7 +529,7 @@ func _may_go(v: Vehicle, to_line: float) -> bool:
 		"priority":
 			if v.axis == TrafficLanes.priority_axis[node]:
 				return not _crossing_used(v) and not _oncoming(v)
-			return v.waited > 0.6 and not _crossing_used(v) and not _priority_coming(node)
+			return v.waited > 0.6 and not _crossing_used(v) and not _priority_coming(v)
 	return _take_turns(v)
 
 
@@ -417,17 +595,25 @@ func _oncoming(v: Vehicle) -> bool:
 		if other == v or not other.in_use or other.node != v.node or other.dist >= other.stop_at:
 			continue
 		if (TrafficLanes.lanes[other.lane]["dir"] as Vector2).dot(dv) < -0.7 and not _turns_left(other) \
-				and other.speed > 0.5 and (other.stop_at - other.dist) / other.speed < 3.5:  # a gap: go
+				and other.speed > 0.5 and (other.stop_at - other.dist) / other.speed < _gap_needed(v, 3.5):
 			return true
 	return false
 
 
+## The gap (seconds until the other car arrives) `v` waits for: shorter once
+## it's been waiting a while, like any driver on a busy road.
+func _gap_needed(v: Vehicle, calm: float) -> float:
+	return lerpf(calm, 1.4, clampf((v.waited - 6.0) / 6.0, 0.0, 1.0))
+
+
 ## A car on the through road close to the T: the side road waits.
-func _priority_coming(node: int) -> bool:
+func _priority_coming(v: Vehicle) -> bool:
+	var node := v.node
 	var axis: int = TrafficLanes.priority_axis[node]
+	var gap := _gap_needed(v, 4.0)
 	for other in vehicles:
 		if other.in_use and other.node == node and other.axis == axis and other.dist < other.stop_at \
-				and other.stop_at - other.dist < 24.0 and other.speed > 0.5:
+				and other.speed > 0.5 and (other.stop_at - other.dist) / other.speed < gap:
 			return true
 	return false
 
@@ -444,9 +630,12 @@ func _gap_ahead(v: Vehicle) -> float:
 	var points: Array[Vector3] = []  # x, z, radius
 	var owners: Array[Vehicle] = []  # the car each point belongs to (null: you, a person...)
 	if _time >= v.ghost_until:
+		var clearing := v.dist > v.stop_at - 0.5  # in the crossing: get out of it
 		for o in vehicles:
 			if o == v or not o.in_use or o.pos.distance_squared_to(v.pos) > reach_sq:
 				continue
+			if clearing and o.lane != v.lane and o.lane != v.next and o.dist < o.stop_at and o.speed < 1.0:
+				continue  # waiting at its line on another road (its nose may poke over): not in our way
 			for k in 3:
 				var p := o.pos + o.heading * o.half_length * 0.75 * float(k - 1)
 				points.append(Vector3(p.x, p.y, 1.0))
@@ -507,7 +696,7 @@ func _unstick(v: Vehicle, gap: float, delta: float) -> void:
 func _collect_obstacles() -> void:
 	_obstacles.clear()
 	var player: Node3D = main.player
-	if player.get("driving") == null:
+	if player.get("driving") == null and player.get("seated_on") == null:  # sitting: on a bench, or aboard the bus
 		_obstacles.append(Vector3(player.global_position.x, player.global_position.z, 0.5))
 	for node in get_tree().get_nodes_in_group("car"):
 		var car := node as Node3D
@@ -533,14 +722,14 @@ func _slow_tick() -> void:
 			_show(v, near)
 	var count := 0
 	for v in vehicles:
-		if v.in_use:
+		if v.in_use and v.role == "":
 			count += 1
 	var want := _wanted()
 	if count < want:
 		_spawn(true)
 	elif count > want:
 		for v in vehicles:
-			if v.in_use and not v.shown:
+			if v.in_use and not v.shown and v.role == "":
 				v.in_use = false
 				break
 	var night: bool = main.day_night.is_night if main.day_night else false
@@ -550,6 +739,8 @@ func _slow_tick() -> void:
 			v.lamps.visible = night
 	_update_signals()
 	_return_borrowed()
+	if fleet:
+		fleet.tick()
 
 
 func _you() -> Vector2:
@@ -606,7 +797,7 @@ func _spawn(out_of_sight: bool) -> bool:
 			continue
 		var v: Vehicle = null
 		for spare in vehicles:
-			if not spare.in_use:
+			if not spare.in_use and spare.role == "":
 				v = spare
 				break
 		if v == null:
@@ -732,7 +923,7 @@ func _sync_parked() -> void:
 	for k in order:
 		if parked.size() >= want:
 			break
-		if _spot_taken.has(k) or (spots[k][0] as Vector2).distance_to(you) < 12.0:
+		if _spot_taken.has(k) or reserved_spots.has(k) or (fleet and fleet.visiting(k)) or (spots[k][0] as Vector2).distance_to(you) < 12.0:
 			continue
 		_park_at(k, MODEL_DIR + str(MODELS[(k * 3 + 1) % MODELS.size()]) + ".glb")
 
@@ -786,6 +977,8 @@ func apply_world(world: Dictionary) -> void:
 	max_cars = int(world.get("traffic_cars", max_cars))
 	lights_on = bool(world.get("traffic_lights", lights_on))
 	view_range = float(world.get("traffic_range", view_range))
+	if fleet:
+		fleet.apply_world(world)
 	var new_parked := int(world.get("parked_cars", parked_count))
 	if new_parked != parked_count:
 		parked_count = new_parked
@@ -794,10 +987,10 @@ func apply_world(world: Dictionary) -> void:
 		_slow_tick()
 
 
-## Cars out driving right now.
+## Cars out driving right now (not counting the bus and service vehicles).
 func active_count() -> int:
 	var count := 0
 	for v in vehicles:
-		if v.in_use:
+		if v.in_use and v.role == "":
 			count += 1
 	return count

@@ -537,6 +537,17 @@ func _boat(parent: Node3D, at: Vector3, colour: Color) -> void:
 	boat.name = "Boat"
 	boat.position = at
 	parent.add_child(boat)
+	# A Watercraft Kit speedboat, long side along the pier (the kit's boats point +z).
+	var path := "res://assets/models/kenney_watercraft/boat-speed-a.glb"
+	var scene := load(path) as PackedScene if ResourceLoader.exists(path) else null
+	if scene:
+		var model := scene.instantiate() as Node3D
+		model.scale = Vector3.ONE * 2.2
+		model.position.y = -0.4 * 2.2 + 0.4
+		model.rotation.y = PI / 2.0
+		boat.add_child(model)
+		boat.add_child(Build.box_shape(Vector3(3.4 * 2.2, 1.4 * 2.2, 1.7 * 2.2), Vector3(0, 0.7 * 2.2 - 0.48, 0)))
+		return
 	var hull := Build.material(colour, 0.6)
 	boat.add_child(Build.box_mesh(Vector3(7.0, 1.4, 2.6), hull, Vector3(0, 0.4, 0)))
 	boat.add_child(Build.box_mesh(Vector3(2.0, 1.4, 2.0), hull, Vector3(3.6, 0.4, 0), Vector3(0, PI / 4.0, 0)))

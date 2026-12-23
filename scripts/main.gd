@@ -56,6 +56,7 @@ var planner: Planner
 var planner_path := "user://planner.json"
 var town_people: TownPeople
 var traffic: TownTraffic
+var boats: TownBoats
 var fishing: Fishing
 var photo_mode: PhotoMode
 var journal_ui: JournalUI
@@ -1157,7 +1158,7 @@ func _menu_slider(box: VBoxContainer, text: String, min_value: float, max_value:
 
 
 const WORLD_SLIDERS := ["npc_density", "curfew", "day_minutes", "npc_range", "npc_cap", "traffic_cars", "parked_cars", "traffic_range"]
-const WORLD_CHECKS := ["schedules", "npc_shadows", "house_lights", "traffic_lights"]
+const WORLD_CHECKS := ["schedules", "npc_shadows", "house_lights", "traffic_lights", "bus", "services", "boats"]
 
 
 ## The World tab: the town's people, their day, and how much of it is drawn.
@@ -1179,6 +1180,9 @@ func _build_world_tab(box: VBoxContainer) -> void:
 	_menu_controls["parked_cars"] = _menu_slider(box, "Parked cars to borrow", 0.0, 40.0, 1.0, "%d")
 	_menu_controls["traffic_range"] = _menu_slider(box, "Cars drawn within", 60.0, 300.0, 10.0, "%d m")
 	_menu_controls["traffic_lights"] = _menu_check(box, "Traffic lights (off: cars take turns)")
+	_menu_controls["bus"] = _menu_check(box, "Town bus (E at a stop to ride)")
+	_menu_controls["services"] = _menu_check(box, "Police, ambulance, fire, bins and deliveries")
+	_menu_controls["boats"] = _menu_check(box, "Boats and the island ferry")
 	# The curfew reads as a clock time, not a number.
 	var curfew: HSlider = _menu_controls["curfew"]
 	var curfew_label := curfew.get_parent().get_child(2) as Label
@@ -1286,6 +1290,8 @@ func apply_world() -> void:
 		town_people.apply_world(settings.world)
 	if traffic:
 		traffic.apply_world(settings.world)
+	if boats:
+		boats.apply_world(settings.world)
 
 
 ## Battery saver turns off the screen-space effects, shadows and decorative
@@ -1353,6 +1359,8 @@ func _update_power() -> void:
 		town_people.frozen = hidden  # a game's running: the town waits (and catches up after)
 	if traffic:
 		traffic.frozen = hidden
+	if boats:
+		boats.frozen = hidden
 	if hidden:
 		Engine.max_fps = HIDDEN_FPS
 	elif not _focused:
@@ -1431,6 +1439,11 @@ func _build_life() -> void:
 	traffic.build(self)
 	if settings:
 		traffic.apply_world(settings.world)
+	boats = TownBoats.new()
+	world.add_child(boats)
+	boats.build(self)
+	if settings:
+		boats.apply_world(settings.world)
 	planner.travel_seconds = town_people.travel_seconds
 	planner.send_messenger.connect(town_people.send)
 	fishing = Fishing.new(self)

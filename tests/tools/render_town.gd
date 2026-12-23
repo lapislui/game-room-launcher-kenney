@@ -23,6 +23,7 @@ const VIEWS := {
 	"traffic": [Vector3(60.0, 2.0, 30.0), Vector3(30.0, 1.0, 25.0)],
 	"signal": [Vector3(39.0, 3.2, 21.0), Vector3(45.0, 3.4, 21.0)],
 	"parking": [Vector3(66.0, 6.0, -2.0), Vector3(80.0, 0.0, 5.0)],
+	"ferry": [Vector3(186.0, 9.0, 34.0), Vector3(201.0, 1.0, 10.0)],  # the ferry at the south pier
 	"cafe": [],  # inside the café, the shop, the clinic and the police desk
 	"shop": [],
 	"clinic": [],

@@ -92,6 +92,7 @@ func _run() -> void:
 	await _check_life()
 	await _check_town_life()
 	await _check_traffic()
+	await _check_services_and_boats()
 	await _check_building()
 	await _check_desktop()
 	await _check_synvy()
@@ -2985,6 +2986,95 @@ func _check_traffic() -> void:
 	main.day_night.set_hour(12.0)
 	_player.global_position = start
 	_player.velocity = Vector3.ZERO
+	await _frames(3)
+
+
+func _check_services_and_boats() -> void:
+	var main: Node = _main
+	var fleet: ServiceFleet = main.traffic.fleet
+	var boats: TownBoats = main.boats
+	var start := _player.global_position
+	if fleet == null or fleet.bays.size() != 5 or fleet.stops.size() < 5 or fleet.bus == null or boats == null:
+		_fail("The town needs its service fleet (%s), bus stops and boats" % (str(fleet.bays.keys()) if fleet else "none"))
+		return
+	main.day_night.set_hour(10.0)
+	await _seconds(0.5)
+	# The fire truck goes out with its beacons on, and parks back in its bay.
+	var fire: TownTraffic.Vehicle = fleet.bays["fire"]["vehicle"]
+	var bay: StaticBody3D = fleet.bays["fire"]["body"]
+	if not fleet.dispatch("fire") or not fire.in_use or bay.visible or not fire.flashing:
+		_fail("Dispatching the fire truck should take it out of its bay with its beacons on")
+	var from := fire.pos
+	await _seconds(4.0)
+	if fire.pos.distance_to(from) < 5.0:
+		_fail("The fire truck should drive off (%.1f m)" % fire.pos.distance_to(from))
+	fleet._park_now("fire")
+	if fire.in_use or not bay.visible:
+		_fail("Parked again, the fire truck should stand in its bay")
+	# The bus: get on at a stop, ride, get off.
+	var bus := fleet.bus
+	var waited := 0.0
+	while not bus.at_stop() and waited < 40.0:
+		await _seconds(0.5)
+		waited += 0.5
+	if not bus.at_stop() or not bus.get_prompt().contains("Ride the bus"):
+		_fail("The bus should come to a stop and offer a ride ('%s')" % bus.get_prompt())
+	else:
+		_player.global_position = bus.get_stand_point() + Vector3(0, 0.3, 0)
+		_player.velocity = Vector3.ZERO
+		await _frames(2)
+		bus.use(_player)
+		var seat_from := _player.global_position
+		await _seconds(12.0)
+		if _player.seated_on != bus or _player.global_position.distance_to(bus.get_seat_feet()) > 0.2:
+			_fail("Riding the bus you should stay in your seat (seated %s)" % str(_player.seated_on))
+		if _player.global_position.distance_to(seat_from) < 5.0:
+			_fail("The bus should carry you along (%.1f m)" % _player.global_position.distance_to(seat_from))
+		_player.stand_up()
+		if _player.seated_on != null:
+			_fail("Standing up should get you off the bus")
+	# The ferry: walk aboard over the gangway, and it carries you.
+	var ferry := boats.ferry
+	boats.dock_ferry()  # it may be out on an earlier cruise
+	await _frames(3)
+	if ferry.moving or boats.gangway.disabled:
+		_fail("Moored, the ferry should have its gangway out")
+	_player.global_position = Vector3(196.5, 0.4, 14.0)
+	_player.velocity = Vector3.ZERO
+	await _frames(20)
+	Input.action_press("move_right")
+	for _i in 90:
+		_player.rotation.y = 0.0
+		await physics_frame
+	Input.action_release("move_right")
+	await _frames(10)
+	if not boats.aboard(_player):
+		_fail("You should be able to walk aboard the ferry over the gangway (%s)" % str(_player.global_position))
+	boats.depart_ferry()
+	var ferry_from := ferry.pos
+	await _seconds(8.0)
+	if ferry.pos.distance_to(ferry_from) < 5.0 or not boats.aboard(_player):
+		_fail("The ferry should sail off with you aboard (moved %.1f m, aboard %s)" % [ferry.pos.distance_to(ferry_from), boats.aboard(_player)])
+	# Settings and the freeze.
+	main.settings.world["bus"] = false
+	main.settings.world["services"] = false
+	main.settings.world["boats"] = false
+	main.apply_world()
+	if fleet.bus_on or fleet.services_on or boats.enabled:
+		_fail("The bus, services and boats switches should apply")
+	main.in_tray = true
+	main._update_power()
+	var held_at := ferry.pos
+	await _seconds(1.0)
+	if ferry.pos != held_at or not boats.frozen:
+		_fail("While a game runs the boats should stop")
+	main.in_tray = false
+	main._update_power()
+	main.settings.world = LauncherSettings.WORLD_DEFAULTS.duplicate()
+	main.apply_world()
+	_player.global_position = start
+	_player.velocity = Vector3.ZERO
+	main.day_night.set_hour(12.0)
 	await _frames(3)
 
 
