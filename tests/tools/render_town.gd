@@ -81,7 +81,9 @@ func _run() -> void:
 			var inside: Vector2 = room["inside"]
 			var staff: Vector2 = room["staff"]
 			spot = [Vector3(inside.x, Interiors.FLOOR_TOP + 1.6, inside.y), Vector3(staff.x, Interiors.FLOOR_TOP + 1.2, staff.y)]
-		# Only people near you are shown: stand the player at the camera.
+		# Only people near you are shown: stand the player at the camera (out at
+		# sea that's on the sea floor: no swimming, no underwater tint).
+		main.player.water_level = -1000.0
 		main.player.global_position = Vector3(spot[0].x, main.world.island.height_at(spot[0].x, spot[0].z) + 0.1, spot[0].z)
 		main.player.velocity = Vector3.ZERO
 		cam.look_at_from_position(spot[0], spot[1])

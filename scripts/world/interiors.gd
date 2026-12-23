@@ -127,6 +127,14 @@ func _build_room(key: String, room: Dictionary, building: Node3D) -> void:
 	]
 	for s: Array in shapes:
 		walls.add_child(Build.box_shape(s[0], s[1]))
+	# The raised floor you walk on, and a short ramp up to it through the doorway.
+	walls.add_child(Build.box_shape(Vector3(width - WALL, 0.12, depth - WALL), Vector3(0, 0.06, 0)))
+	var edge := hd - WALL / 2.0
+	var run := 0.8
+	var tilt := atan2(0.12, run)
+	var ramp := Build.box_shape(Vector3(DOOR_WIDTH, 0.06, run / cos(tilt)), Vector3(0, 0.06 - cos(tilt) * 0.03, edge + run / 2.0 - sin(tilt) * 0.03))
+	ramp.rotation.x = tilt
+	walls.add_child(ramp)
 	# What you see from inside (the outside model is hidden then).
 	var inner := Node3D.new()
 	inner.name = "Room"
@@ -188,7 +196,7 @@ func _build_room(key: String, room: Dictionary, building: Node3D) -> void:
 				bed.name = "Bed"
 				bed.position = Vector3(-signf(seat_x) * (hw - WALL - 0.8), 0.0, 0.3)
 				bed.add_child(Build.box_mesh(Vector3(0.9, 0.55, 2.0), Build.material(Color(0.95, 0.97, 1.0), 0.6), Vector3(0, 0.4, 0)))
-				bed.add_child(Build.box_shape(Vector3(0.9, 0.67, 2.0), Vector3(0, 0.335, 0)))
+				bed.add_child(Build.box_shape(Vector3(0.9, 0.55, 2.0), Vector3(0, 0.395, 0)))  # on the raised floor
 				inner.add_child(bed)
 			else:
 				inner.add_child(Build.box_mesh(Vector3(1.6, 1.0, 0.04), Build.material(Color(0.85, 0.75, 0.55), 0.9), Vector3(counter_at.x, 1.7, -hd + WALL + 0.03)))

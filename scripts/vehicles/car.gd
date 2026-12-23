@@ -333,7 +333,7 @@ func get_prompt() -> String:
 		return ""
 	var state := "Fuel %d%%   Condition %d%%" % [roundi(fuel_share() * 100.0), roundi(condition * 100.0)]
 	if borrowed:
-		return "[E]  Get in (borrowed: leave it anywhere)      [Tab]  Boot      %s" % state
+		return "[E]  Get in (borrowed: leave it anywhere)      %s" % state
 	return "[E]  Get in the car      [Tab]  Boot      %s" % state
 
 
@@ -436,8 +436,10 @@ func toggle_radio() -> void:
 
 # ---------------------------------------------------------------- cargo
 
+## A borrowed town car takes nothing: it isn't saved, and it drives off home
+## once you leave it, so whatever was in it would be lost.
 func can_store() -> bool:
-	return driver == null and cargo.size() < CARGO_SLOTS
+	return not borrowed and driver == null and cargo.size() < CARGO_SLOTS
 
 
 ## Puts something you're carrying on the passenger seat / footwell.

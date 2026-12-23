@@ -546,9 +546,42 @@ func _crosses(from: Vector2, to: Vector2, box: Rect2) -> bool:
 	return false
 
 
-## Outside the fence: along the streets' pavements (TownRoutes).
+## Outside the fence: along the streets' pavements (TownRoutes). In or out
+## of a room (the café, the shop, the clinic, the police desk) goes through
+## its doorway, never through a wall.
 func _outside_path(from: Vector2, to: Vector2) -> Array[Vector2]:
-	return TownRoutes.path(from, to)
+	var room_from := _room_at(from)
+	var room_to := _room_at(to)
+	if not room_from.is_empty() and room_from == room_to:
+		return [to]  # about the same room
+	var start := from
+	var points: Array[Vector2] = []
+	if not room_from.is_empty():
+		points.append(room_from["inside"])
+		points.append(room_from["door"])
+		start = room_from["door"]
+	var end := to if room_to.is_empty() else (room_to["door"] as Vector2)
+	points.append_array(TownRoutes.path(start, end))
+	if not room_to.is_empty():
+		points.append(room_to["inside"])
+		points.append(to)
+	return points
+
+
+static var _rooms: Array[Dictionary] = []
+
+
+## The room `point` is in, if any (its Interiors.info).
+static func _room_at(point: Vector2) -> Dictionary:
+	if _rooms.is_empty():
+		for key: String in Interiors.KIND:
+			var room := Interiors.info(key)
+			if not room.is_empty():
+				_rooms.append(room)
+	for room in _rooms:
+		if (room["rect"] as Rect2).has_point(point):
+			return room
+	return {}
 
 
 static func _flat(v: Vector3) -> Vector2:

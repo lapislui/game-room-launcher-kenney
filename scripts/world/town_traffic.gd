@@ -138,6 +138,7 @@ func build(owner_main: Node) -> void:
 	add_child(fleet)
 	fleet.build(self, main)  # before the parked cars: it keeps its bays and stops free
 	_sync_parked()
+	World._set_outside_layer(self)  # built after the world's pass: lit by the sun and moon too
 	for _k in _wanted():
 		_spawn(false)
 
@@ -199,6 +200,7 @@ func _new_vehicle(custom_model: Node3D = null, custom_body: AnimatableBody3D = n
 		v.lamps.add_child(Build.box_mesh(Vector3(0.3, 0.12, 0.04), _tail_mat, Vector3(x, lamp_y, box.position.z - 0.02)))
 	for mesh: GeometryInstance3D in v.lamps.find_children("*", "GeometryInstance3D", true, false):
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	World._set_outside_layer(body)
 	_show(v, false)
 	vehicles.append(v)
 	return v
@@ -253,6 +255,7 @@ func service_vehicle(role: String, model: Node3D, body: AnimatableBody3D = null,
 			var lamp := Build.box_mesh(Vector3(0.35, 0.14, 0.3), mats[k], Vector3((k - 0.5) * 0.55, box.end.y + 0.07, box.get_center().z + 0.2))
 			lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			lamp.visible = false
+			lamp.layers = DayNight.OUTSIDE
 			v.body.add_child(lamp)
 			v.beacons.append(lamp)
 	return v
@@ -937,6 +940,7 @@ func _park_at(spot: int, path: String) -> void:
 	pc.rotation.y = atan2(heading.x, heading.y)
 	add_child(pc)
 	pc.setup(self, path, spot)
+	World._set_outside_layer(pc)
 	parked.append(pc)
 	_spot_taken[spot] = pc
 
@@ -947,6 +951,7 @@ func borrow(pc: ParkedCar, player: Node) -> Car:
 	car.borrowed = true
 	car.fuel = _rng.randf_range(0.45, 0.9) * Car.FUEL_CAPACITY
 	add_child(car)
+	World._set_outside_layer(car)
 	car.global_transform = Transform3D(pc.global_basis, pc.global_position + Vector3(0, 0.6, 0))
 	main.watch_car(car)
 	parked.erase(pc)

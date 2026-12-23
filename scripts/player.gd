@@ -1535,6 +1535,9 @@ func _open_inventory() -> void:
 			did("open_starter")
 		elif focused.name == "Mailbox":
 			did("open_mailbox")
+	elif focused and focused.is_in_group("car") and focused.get("borrowed"):
+		toast("It's a borrowed car: keep your things in your own")
+		open_container(null, "")
 	elif focused and focused.is_in_group("car"):
 		open_container(focused.boot, "Car boot")
 	else:

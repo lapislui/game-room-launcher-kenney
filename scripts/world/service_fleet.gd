@@ -49,7 +49,8 @@ var stops: Array[Dictionary] = []
 var bus: TownBus
 var bus_vehicle: TownTraffic.Vehicle
 var _done_today := {}  # run key -> true
-var _visiting := {}  # parking spot -> role, while a vehicle's pulled in there
+var _visiting := {}  # parking spot -> tag, from planning a visit until it's over
+var _in_spot := {}  # role -> the spot it's pulled into right now
 var _last_hour := -1.0
 var _rng := RandomNumberGenerator.new()
 
@@ -305,8 +306,10 @@ func _on_halted(v: TownTraffic.Vehicle, goal: Dictionary) -> void:
 func _visit(v: TownTraffic.Vehicle, goal: Dictionary) -> void:
 	var spot := int(goal["spot"])
 	var data: Array = TrafficLanes.parking_spots()[spot]
+	_in_spot[v.role] = spot
 	traffic.park_in(v, data[0], func() -> void:
 		_visiting.erase(spot)
+		_in_spot.erase(v.role)
 		if str(goal["tag"]) in ["call", "drill"]:
 			v.flashing = false
 		var at: Array = TrafficLanes.spot_lane(spot)
@@ -323,7 +326,15 @@ func _parked(role: String) -> void:
 
 ## Off the road at once (out of sight, or the services were switched off).
 func _park_now(role: String) -> void:
-	traffic.retire(bays[role]["vehicle"])
+	# Let go of the spots it was going to visit, or is in.
+	var v: TownTraffic.Vehicle = bays[role]["vehicle"]
+	for goal: Dictionary in v.goals:
+		if goal.has("spot"):
+			_visiting.erase(int(goal["spot"]))
+	if _in_spot.has(role):
+		_visiting.erase(int(_in_spot[role]))
+		_in_spot.erase(role)
+	traffic.retire(v)
 	_parked(role)
 
 

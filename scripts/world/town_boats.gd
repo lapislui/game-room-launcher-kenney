@@ -69,9 +69,14 @@ func build(owner_main: Node) -> void:
 	main = owner_main
 	name = "Boats"
 	_build_ferry()
-	_build_fishing("fishing_a", "boat-fishing-small", Vector2(176.0, -27.0), Vector2(160.8, -91.8))
-	_build_fishing("fishing_b", "boat-tug-a", Vector2(188.0, -27.0), Vector2(132.0, -118.5))
+	# Two lanes along the coast, 6 m apart, so neither crosses the other's
+	# mooring, course or fishing spot (and both stay inside the ferry's ring).
+	_build_fishing("fishing_a", "boat-fishing-small", Vector2(176.0, -27.0), 158.0, -0.70,
+			[Vector2(182.0, -33.0), Vector2(195.0, -33.0)])
+	_build_fishing("fishing_b", "boat-tug-a", Vector2(188.0, -27.0), 164.0, -0.95,
+			[Vector2(197.0, -27.0)])
 	_build_sailboat()
+	World._set_outside_layer(self)  # built after the world's pass: lit by the sun and moon too
 
 
 # ---------------------------------------------------------------- courses
@@ -212,19 +217,19 @@ func _set_gangway(out: bool) -> void:
 	gangway_mesh.visible = out
 
 
-func _build_fishing(role: String, model: String, mooring: Vector2, ground: Vector2) -> void:
+func _build_fishing(role: String, model: String, mooring: Vector2, radius: float, ground_angle: float, exit: Array[Vector2]) -> void:
 	var boat := _new_boat(role, DIR + model + ".glb", BOAT_SCALE, 0.45, mooring, Vector2(1, 0))
 	boat.top_speed = 4.5
 	boat.body.add_child(Build.box_shape(Vector3(1.7, 1.6, 3.6) * BOAT_SCALE, Vector3(0, 0.8 * BOAT_SCALE, 0)))
-	# East out of the harbour past the pier ends, then along the coast at 160 m.
-	var pts: Array[Vector2] = [mooring, Vector2(197.0, mooring.y), ring_point(160.0, -0.24)]
-	var from := -0.24
-	var to := atan2(ground.y - Island.CENTER.y, ground.x - Island.CENTER.x)
-	var a := from - 0.12
-	while a > to:
-		pts.append(ring_point(160.0, a))
+	# Out of the harbour past the pier ends, then north along its lane.
+	var pts: Array[Vector2] = [mooring]
+	pts.append_array(exit)
+	var last := exit[exit.size() - 1]
+	var a := atan2(last.y - Island.CENTER.y, last.x - Island.CENTER.x) - 0.12
+	while a > ground_angle:
+		pts.append(ring_point(radius, a))
 		a -= 0.12
-	pts.append(ground)
+	pts.append(ring_point(radius, ground_angle))
 	_out_course[role] = smooth(pts)
 
 
@@ -260,7 +265,7 @@ func _physics_process(delta: float) -> void:
 	_last_hour = hour
 	_schedule(hour)
 	for boat in boats:
-		if boat.moving:
+		if boat.moving and (enabled or not boat.loop):  # switched off: the sailboat waits where it is
 			_sail(boat, delta)
 		# A gentle bob for the small boats (the ferry's too big to notice, and
 		# it carries you).
@@ -275,25 +280,31 @@ func _schedule(hour: float) -> void:
 	if not enabled:
 		return
 	if not ferry.moving and _time - _docked_at >= FERRY_TURNAROUND:
-		for time: float in FERRY_TIMES:
+		# Each sailing until the next one's due: on a short day a cruise can
+		# run past the next time, and that sailing leaves late, not never.
+		for k in FERRY_TIMES.size():
+			var time: float = FERRY_TIMES[k]
+			var until: float = FERRY_TIMES[k + 1] if k + 1 < FERRY_TIMES.size() else 24.0
 			var key := "ferry@%.0f" % time
-			if not _done_today.has(key) and hour >= time and hour < time + 1.0:
+			if not _done_today.has(key) and hour >= time and hour < until:
 				_done_today[key] = true
 				depart_ferry()
+				break
 	for role: String in ["fishing_a", "fishing_b"]:
 		var boat := _boat(role)
 		if boat == null or boat.moving:
 			continue
+		# Stopped, it's either at its mooring or out at its fishing spot.
 		var lag := 0.25 if role == "fishing_b" else 0.0
-		if not _done_today.has(role + "_out") and hour >= FISHING_OUT + lag and hour < FISHING_BACK:
+		var home := boat.pos.distance_to(_out_course[role][0]) < 1.0
+		var fishing_hours := hour >= FISHING_OUT + lag and hour < FISHING_BACK + lag
+		if home and fishing_hours and not _done_today.has(role + "_out"):
 			_done_today[role + "_out"] = true
 			_send(boat, _out_course[role])
-		elif not _done_today.has(role + "_back") and hour >= FISHING_BACK + lag:
-			_done_today[role + "_back"] = true
-			if boat.pos.distance_to(_out_course[role][0]) > 1.0:
-				var back: PackedVector2Array = (_out_course[role] as PackedVector2Array).duplicate()
-				back.reverse()
-				_send(boat, back)
+		elif not home and not fishing_hours:
+			var back: PackedVector2Array = (_out_course[role] as PackedVector2Array).duplicate()
+			back.reverse()
+			_send(boat, back)
 
 
 func _boat(role: String) -> Boat:

@@ -1205,13 +1205,13 @@ func _open_menu() -> void:
 	_menu_controls["sensitivity"].set_value_no_signal(settings.mouse_sensitivity)
 	_menu_controls["fov"].set_value_no_signal(settings.fov)
 	_menu_controls["volume"].set_value_no_signal(settings.volume)
+	_menu_controls["music"].set_value_no_signal(settings.music_volume)
 	for key in ["sensitivity", "fov", "volume", "music"]:
 		_menu_controls[key].value_changed.emit(_menu_controls[key].value)  # refresh the number labels
 	_menu_controls["invert_y"].set_pressed_no_signal(settings.invert_y)
 	_menu_controls["show_hints"].set_pressed_no_signal(settings.show_hints)
 	_menu_controls["head_bob"].set_pressed_no_signal(settings.head_bob)
 	_menu_controls["third_person"].set_pressed_no_signal(settings.third_person)
-	_menu_controls["music"].set_value_no_signal(settings.music_volume)
 	_menu_controls["graphics"].select(LauncherSettings.GRAPHICS_MODES.find(settings.graphics))
 	_menu_controls["close_action"].select(LauncherSettings.CLOSE_ACTIONS.find(settings.close_action))
 	_menu_controls["notifications"].set_pressed_no_signal(settings.notifications)
