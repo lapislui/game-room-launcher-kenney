@@ -94,6 +94,7 @@ func _run() -> void:
 	await _check_traffic()
 	await _check_services_and_boats()
 	await _check_events_sounds_phone()
+	await _check_windows_and_curtains()
 	await _check_building()
 	await _check_desktop()
 	await _check_synvy()
@@ -3294,6 +3295,91 @@ func _check_events_sounds_phone() -> void:
 	await _frames(3)
 
 
+## The game room's real windows and curtains, and the see-through shop windows.
+func _check_windows_and_curtains() -> void:
+	var main: Node = _main
+	var room: GameRoom = main.game_room
+	if room.curtains.size() != GameRoom.WINDOWS.size():
+		_fail("Every game room window should have curtains (%d)" % room.curtains.size())
+		return
+	# Out through a window: the glass stops you, but nothing else is in the way.
+	var space := (main as Node3D).get_world_3d().direct_space_state
+	for k in GameRoom.WINDOWS.size():
+		var spec: Array = GameRoom.WINDOWS[k]
+		var mid_y: float = float(spec[2]) + float(spec[3]) / 2.0
+		var inside := Vector3(float(spec[1]), mid_y, GameRoom.SIZE.z / 2.0 - 0.6) if spec[0] == "south" \
+			else Vector3(-GameRoom.SIZE.x / 2.0 + 0.6, mid_y, float(spec[1]))
+		var outside := Vector3(inside.x, mid_y, inside.z + 1.6) if spec[0] == "south" else Vector3(inside.x - 1.6, mid_y, inside.z)
+		var origin: Vector3 = room.global_position
+		var ray := PhysicsRayQueryParameters3D.create(origin + inside, origin + outside)
+		ray.exclude = [_player.get_rid(), room.curtains[k].get_rid()]
+		var hit := space.intersect_ray(ray)
+		if hit.is_empty() or not str(hit["collider"].name).begins_with("Window"):
+			_fail("Window %d should be glass you can't walk through (hit %s)" % [k, str(hit.get("collider"))])
+	var glass := room.get_node("Window0").get_child(0) as MeshInstance3D
+	var pane := glass.mesh.surface_get_material(0) as BaseMaterial3D if glass.material_override == null else glass.material_override as BaseMaterial3D
+	if glass.get_surface_override_material(0) != null:
+		pane = glass.get_surface_override_material(0) as BaseMaterial3D
+	if pane == null or pane.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+		_fail("The game room's window glass should be see-through")
+	# Bookcases for a huge library stay inside the room, apart, and clear of
+	# the windows and their drawn-back curtains (each window plus 0.15 m a side).
+	var foot: Array[Rect2] = []
+	var all_spots := room.bookcase_transforms(GameRoom.BOOKCASE_SPOTS)
+	if all_spots.size() != GameRoom.BOOKCASE_SPOTS or all_spots[-1] == all_spots[-2]:
+		_fail("There should be %d distinct bookcase spots" % GameRoom.BOOKCASE_SPOTS)
+	for xform: Transform3D in all_spots:
+		var half := xform.basis * Vector3(GameRoom.BOOKCASE_WIDTH / 2.0, 0, 0.15)
+		var r := Rect2(Vector2(xform.origin.x, xform.origin.z) - Vector2(absf(half.x), absf(half.z)), Vector2(absf(half.x), absf(half.z)) * 2.0)
+		if not Rect2(-GameRoom.SIZE.x / 2.0, -GameRoom.SIZE.z / 2.0, GameRoom.SIZE.x, GameRoom.SIZE.z).grow(0.01).encloses(r):
+			_fail("A bookcase at %s pokes out of the room" % str(xform.origin))
+		for other in foot:
+			if other.grow(-0.02).intersects(r.grow(-0.02)):
+				_fail("Bookcases at %s and %s overlap" % [str(other.get_center()), str(r.get_center())])
+		for spec: Array in GameRoom.WINDOWS:
+			var c: float = spec[1]
+			var span := GameRoom.WINDOW_WIDTH / 2.0 + 0.15
+			var zone := Rect2(c - span, GameRoom.SIZE.z / 2.0 - 0.4, span * 2.0, 0.4) if spec[0] == "south" \
+				else Rect2(-GameRoom.SIZE.x / 2.0, c - span, 0.4, span * 2.0)
+			if zone.grow(-0.02).intersects(r):
+				_fail("A bookcase at %s stands in front of a window" % str(xform.origin))
+		foot.append(r)
+	# E on a curtain draws it; it slides across.
+	var c: Curtains = room.curtains[0]
+	room.set_curtains(true)
+	await _seconds(0.8)
+	if c.cover() > 0.05 or c.get_prompt() != "[E]  Close curtains":
+		_fail("Open curtains should be drawn back (cover %.2f)" % c.cover())
+	c.use(_player)
+	await _seconds(0.8)
+	if c.is_open or c.cover() < 0.95 or c.get_prompt() != "[E]  Open curtains":
+		_fail("E should shut the curtains (cover %.2f)" % c.cover())
+	if not room.curtains[1].is_open:
+		_fail("E on one window's curtains shouldn't shut the others")
+	# Nightfall shuts them all, morning opens them; you can open them again at night.
+	main.day_night.set_hour(17.0)
+	main.day_night.set_hour(23.0)
+	if room.curtains.any(func(x: Curtains) -> bool: return x.is_open):
+		_fail("The curtains should shut at nightfall")
+	room.curtains[2].use(_player)
+	if not room.curtains[2].is_open:
+		_fail("You should be able to open the curtains at night")
+	main.day_night.set_hour(8.0)
+	if not room.curtains.all(func(x: Curtains) -> bool: return x.is_open):
+		_fail("The curtains should open in the morning")
+	main.day_night.set_hour(12.0)
+	# The walk-in buildings: their model's glass is see-through, rooms on show.
+	var interiors: Interiors = main.world.town.interiors
+	for key: String in Interiors.KEYS:
+		if not interiors.glazed(key):
+			_fail("%s should have see-through windows" % key)
+			continue
+		var node := interiors.get_node(key.substr(key.find(":") + 1).to_pascal_case().replace(" ", "")) as Node3D
+		var inner := node.get_node("Room") as Node3D
+		if not inner.visible or (inner.get_node("RoomWalls") as Node3D).visible:
+			_fail("%s: from outside you should see into the room through the model's own walls" % key)
+
+
 func _check_building() -> void:
 	var main: Node = _main
 	_player.stand_up()
@@ -3508,6 +3594,8 @@ func _check_save_load() -> void:
 	var car: Car = main.car
 	main.day_night.paused = true
 	main.day_night.set_hour(21.25)
+	for i in main.game_room.curtains.size():
+		main.game_room.curtains[i].set_open(i != 1, false)  # nightfall shut them; two opened again by hand
 	main.game_room.door.use(_player)
 	main.game_room.front_door.use(_player)
 	var drawer: Node = main.get_node("Bedroom/Dresser/Drawer1")
@@ -3586,6 +3674,9 @@ func _check_save_load() -> void:
 		_fail("Open doors should still be open")
 	if not loaded.get_node("Bedroom/Dresser/Drawer1").is_open:
 		_fail("The open drawer should still be open")
+	var curtains_back: Array = loaded.game_room.curtains.map(func(c: Curtains) -> bool: return c.is_open)
+	if curtains_back != [true, false, true]:
+		_fail("The game room's curtains should be as they were left (%s)" % str(curtains_back))
 	if loaded.game_room.light_switch.is_on or loaded.tv.is_on or not loaded.bedroom.radio.is_on:
 		_fail("Lights, TV and radio should be as they were left")
 	if loaded.get_node("Bedroom/Mug").global_position.distance_to(mug_at) > 0.3:

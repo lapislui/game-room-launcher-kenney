@@ -4,7 +4,7 @@
 
 > **New Kenney models supported, models credited to Kenney.** This repo continues [game-room-launcher](https://github.com/lapislui/game-room-launcher) with its full history. Kenney's CC0 kits (https://kenney.nl) are replacing the models that were built in code. Every kit used is listed in [CREDITS.md](CREDITS.md).
 
-A game launcher you walk around in. Your installed PC games are real-size game cases in a 3D gamer's room built in Godot 4.8: your most recently played stand face-out on wall ledges by the TV, the rest spine-out in bookcases. Pick one up, turn it over, carry it to the console and drop it in, and the game starts. The launcher knows when a game is running, however you started it, and can close it for you. The room is meant to be handled like Phasmophobia or Nomad Drive: doors, drawers, light switches, a flashlight, a TV and a remote, a radio, chairs and a bed to sit in, things to pick up and throw. Step out of the front door and the house sits on an island, with a yard and garage, a road into a small town, woods and hills, the sea, and a sun and moon going round. There's a sports car in the garage.
+A game launcher you walk around in. Your installed PC games are real-size game cases in a 3D gamer's room built in Godot 4.8: your most recently played stand face-out on wall ledges by the TV, the rest spine-out in bookcases. Pick one up, turn it over, carry it to the console and drop it in, and the game starts. The launcher knows when a game is running, however you started it, and can close it for you. The room is meant to be handled like Phasmophobia or Nomad Drive: doors, drawers, light switches, a flashlight, a TV and a remote, a radio, chairs and a bed to sit in, things to pick up and throw. Step out of the front door and the house sits on an island, with a yard and garage, a road into a town of forty people with traffic, a bus and a ferry, woods and hills, the sea, and a sun and moon going round. There's a sports car in the garage.
 
 ![The game room: RGB strips, neon sign, wall TV, recently played games on the ledges, sofa, PC desk, arcade cabinet](docs/room.png)
 
@@ -23,6 +23,32 @@ A game launcher you walk around in. Your installed PC games are real-size game c
 | ![The car on the road to town](docs/car.png) | ![The cockpit view](docs/cockpit.png) |
 
 *Renders from the project. Cover art in these shots is placeholder posters; in use it comes from SteamGridDB.*
+
+## What's new
+
+The full list of updates, with every screenshot, is in [CHANGELOG.md](CHANGELOG.md).
+
+**See-through windows and curtains.** The game room has three real windows, two in the front wall and one over the PC desk. Each has purple blackout curtains: E draws them, they shut at nightfall and when you start a game from the room, and they open in the morning. The café, Pixel Mart, clinic and police station have see-through ground-floor glass, so you can see in from the street and out from inside.
+
+![Game room windows with curtains open and shut, the window over the PC desk, the clinic and police station from the street, and Pixel Mart from inside](docs/changelog/windows-and-curtains.jpg)
+
+**Town life, phase 4: events, sounds and the phone.** Little events pop up near you: a busker, a broken-down car, dropped shopping, a picnic. The town has its own sounds: engines, café chatter, gulls, the hourly bell, bus brakes and the ferry horn. K opens a phone with a live map, transit, events and people.
+
+![A busker, a broken-down car, a picnic, dropped shopping, and the phone's apps](docs/changelog/town-life-phase4.jpg)
+
+**Town life, phase 3: bus, services and boats.** Police patrols, ambulance calls, a fire drill, bin rounds and deliveries all drive the streets. The TOWN LOOP bus runs round seven stops: look at the bus while it waits at a stop and press E to ride. The ferry sails round the island four times a day, and fishing boats and a sailboat work the coast.
+
+| The harbour at 10:00 | The ferry at the south pier |
+| --- | --- |
+| ![The harbour: ferry, boats and the bus](docs/changelog/town-life-phase3-harbour.jpg) | ![The ferry](docs/changelog/town-life-phase3-ferry.jpg) |
+
+**Town life, phase 2: traffic.** Up to 20 AI cars obey traffic lights and stop for you. There are 48 parking spots, and any parked car can be borrowed with E.
+
+![A crossing by day, parked cars, the crossing at night, and the World tab](docs/changelog/town-life-phase2.jpg)
+
+**Town life, phase 1: 40 residents.** Everyone has a home, a job or routine, and a daily schedule. One person staffs each job: mechanic, doctor, barista and so on. You can walk into the café, Pixel Mart, clinic and police desk. Windows light up when people are home. Everything is set in the pause menu's World tab.
+
+![Main Street, the café and Pixel Mart inside, the suburbs at night, and the World tab](docs/changelog/town-life-phase1.jpg)
 
 ## Download
 
@@ -45,6 +71,7 @@ To build the .exe yourself: install the 4.8 export templates (Editor > Manage Ex
 - **The ledges** beside the TV hold your 20 most recently played games face-out. Everything else stands spine-out in bookcases, filled from eye level. Hold E on a case to take it off the shelf: it turns its cover towards you. Press E on a shelf to put back any of its cases you left lying around.
 - **The PC** opens the game library: add one game by picking its .exe, scan for games, and set the cover art key.
 - **The arcade cabinet** drops a random game from your library into the console.
+- **The windows**: two in the front wall and one over the PC desk, real glass onto the garden and the street. Heavy purple curtains: E draws them open or shut, they shut themselves at nightfall and when you start a game from the room (no glare on the TV) and open in the morning, and the save keeps them as you left them.
 
 **The bedroom**, through the door, lit for the evening by a violet LED strip and the bedside lamp: a herringbone parquet floor, plastered walls, a bed with linen sheets, a knitted blanket and throw pillows that you can sit on, a dresser with three working drawers, a nightstand with a drawer (the TV remote is in it, and things in drawers ride along when you open them), a boombox playing a chiptune loop generated in code, an alarm clock, a bedside lamp, a ceiling fan that turns, a wall clock, a framed photo on the dresser, a picture frame over the bed, a wicker basket, a rug, a poster, and a window onto a moonlit night.
 
@@ -54,7 +81,17 @@ The furniture, decor and surfaces use free CC0 photo-scanned textures and models
 
 ## The island
 
-Out of the front door (the south wall of the game room) is the yard: a path to the gate and the mailbox, a fence round the plot, a fire pit with benches, and the garage, whose roller door opens with E (it's empty for now: the car comes later). The road runs past the gate, over the hills and into town: an arcade, a game shop, a cafe, a mart, a workshop, a diner and a block of flats round one street, with neon signs, benches and street lamps. Beyond that it's hills and woods down to the beach and the sea; invisible walls out in the water stop you walking off the edge.
+Out of the front door (the south wall of the game room) is the yard: a path to the gate and the mailbox, a fence round the plot, a fire pit with benches, and the garage, whose roller door opens with E (the sports car lives there). The road runs past the gate, over the hills and into a town that covers most of the island. Main Street has the arcade, game shop, café, Pixel Mart, workshop, diner and flats, with neon signs. Beyond it:
+
+- **Downtown:** the towers.
+- **The civic street:** town hall, police, fire station, hospital, school, library, post office, bank and museum.
+- **Central Park:** a fountain and a playground.
+- **The sports field.**
+- **The suburbs:** houses on South and Maple Streets.
+- **The industrial zone.**
+- **The harbour:** a quay, three piers, a lighthouse, a crane and containers.
+
+The forest is kept. Past the town it's hills and woods down to the beach and the sea; invisible walls out in the water stop you walking off the edge.
 
 A day lasts 24 minutes (a game hour a real minute). The sun rises in the east and sets in the west, the sky goes from blue through sunset orange to night, and at night the street lamps, the porch light and the town's windows come on. The rooms keep their own neon lighting whatever the time: only the outside is lit by the sun and moon (it's on its own render layer), and the ambient light eases between the room's and the sky's as you walk through a door.
 
@@ -162,7 +199,17 @@ Clear, cloudy, windy, foggy or rainy, changing every few game hours. The sky gre
 
 Flocks of birds wheel over the hills by day and gulls circle the shore; rabbits graze in the meadows and bolt if you get close; butterflies flit round the garden by day and fireflies drift over the yard at night.
 
-Six people live in town (Asha, Ravi, Meera, Tom, Lina and Old Joe). They stroll the pavements and the market, stop to look at you when you're near, and E gets a line from them: news, tips and hints. At night most go home; the night owls stay out.
+Forty people live in town, each with a house or flat, their own look and a day of their own. They go to work, have lunch, run errands and head home at night, and their windows light up while they're in (dim and orange once it's late, dark once they're asleep). Every staff job has one person: the mechanic, the fuel attendant, the doctor, the police officer, the barista, the shopkeeper, the cook, the librarian and more. They keep shift hours, offer their service when you talk to them, and have an OPEN/CLOSED sign by their door. The café, Pixel Mart, clinic and police front desk are rooms you can walk into, with see-through windows onto the street. E on anyone gets a line from them: news, tips and hints.
+
+The streets are busy too:
+- **Traffic:** up to 20 cars drive on the right, obey traffic lights and stop for you. Cars parked in the 48 roadside spots (16 by default, up to 40 in the World tab) can be borrowed with E.
+- **Service vehicles:** police patrol, the ambulance makes house calls, the fire crew drills, the bin lorry does its round and vans deliver to the shops.
+- **The TOWN LOOP bus** runs 6:00 to 23:00 round seven stops; while it waits at a stop, look at it and press E to ride.
+- **Boats:** the ferry sails round the island at 8:00, 12:00, 16:00 and 20:00 (walk aboard at the south pier), and fishing boats and a sailboat work the coast.
+- **Little events:** now and then something happens nearby. A busker plays, a car breaks down, someone drops their shopping, friends have a picnic. Help out for a small reward.
+- **Sounds:** the town has its own: engines, café chatter, gulls, the town hall bell and the ferry horn.
+
+The pause menu's World tab sets how many people and cars are out, how far they're drawn, the length of a day and which of these run. Everything waits while a game runs.
 
 ## Your planner, with reminders
 

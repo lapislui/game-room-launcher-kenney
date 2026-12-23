@@ -76,7 +76,7 @@ static func audit(scene_root: Node, min_overlap := 0.05) -> Array[String]:
 		for box: AABB in shapes:
 			boxes.append([body, box])
 		var look := visual_box(body)
-		if not is_structure(body):
+		if not is_structure(body) and not body.has_meta("hollow"):  # a walk-in building's shell: its room is inside
 			for part in visual_parts(body):
 				# What you see near the ground, pulled in 10% so touching isn't overlapping.
 				var low := _clip_height(part, look.position.y, look.position.y + 2.0)

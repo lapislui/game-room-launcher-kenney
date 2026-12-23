@@ -27,7 +27,7 @@ rm override.cfg
 
 ## Workflow
 
-1. Make the change, run the tests above.
+1. Make the change, run the tests above. Add the update to `CHANGELOG.md` and the README's "What's new", with any screenshots shown to Keval saved as JPEG in `docs/changelog/` (it has a `.gdignore`, so Godot doesn't import them).
 2. Grep for secrets before every commit and export (see Security):
    `git grep -nIE 'ghp_[A-Za-z0-9]{36}|github_pat_|sk-[A-Za-z0-9_-]{32,}|AKIA[0-9A-Z]{16}|xox[abp]-|PRIVATE KEY-----'`
 3. Commit to `main`, push, check GitHub Actions is green.
@@ -40,7 +40,7 @@ Do not create release tags (e.g. v1.0.0) unless Keval explicitly asks.
 
 Swapping procedural / Poly Haven models for Kenney kits (CC0). Status, what's done and what's next: `docs/kenney-progress.md`. How to do a swap (tools, fallback, render check): the `kenney-swap` skill in `.claude/skills/`. Tools: `tests/tools/model_size.gd` (model boxes), `tests/tools/render_room.gd` (room screenshots under Xvfb), `tests/tools/render_town.gd` (town views, `VIEWS=park,harbour`, `NIGHT=1`), `tests/tools/overlap_audit.gd` (colliding hitboxes and models; must report 0 problems).
 Town layout: `scripts/world/town_plan.gd` (data) and `scripts/world/town_districts.gd` (build). Add buildings as lots there; `TownPlan.lot_problem` and the smoke test reject lots on streets, the shore or each other.
-Town life: `Residents` (people, jobs, schedules), `TownPeople` (routines, level of detail, freeze while a game runs), `TownRoutes` (street graph), `TownPlaces` (doors, areas), `StaffServices`, `HouseLights`, `Interiors`; traffic: `TrafficLanes` (lanes, crossings, parking spots), `TownTraffic` (AI cars, traffic lights, borrowing, routing to goals), `ParkedCar`, `ServiceFleet` (bus, police, ambulance, fire, bins, deliveries), `TownBus`, `TownBoats` (ferry, fishing boats, sailboat); `AmbientEvents` (busker, breakdown, dropped shopping, picnic), `TownSounds`, `PhoneUI` (K: map, transit, events, people); settings in the pause menu's World tab (`LauncherSettings.world`). Phases and what's next: `docs/kenney-progress.md`.
+Town life: `Residents` (people, jobs, schedules), `TownPeople` (routines, level of detail, freeze while a game runs), `TownRoutes` (street graph), `TownPlaces` (doors, areas), `StaffServices`, `HouseLights`; traffic: `TrafficLanes` (lanes, crossings, parking spots), `TownTraffic` (AI cars, traffic lights, borrowing, routing to goals), `ParkedCar`, `ServiceFleet` (bus, police, ambulance, fire, bins, deliveries), `TownBus`, `TownBoats` (ferry, fishing boats, sailboat); `Interiors` (walk-in rooms, see-through shop glass via `shaders/shop_glass.gdshader`), `Curtains` (game room windows), `AmbientEvents` (busker, breakdown, dropped shopping, picnic), `TownSounds`, `PhoneUI` (K: map, transit, events, people); settings in the pause menu's World tab (`LauncherSettings.world`). Phases and what's next: `docs/kenney-progress.md`.
 Rules: copy only used models into `assets/`, keep the old build as the fallback, credit each kit in `CREDITS.md`.
 
 ## Security and licensing rules

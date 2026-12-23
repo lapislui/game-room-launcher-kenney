@@ -26,6 +26,7 @@ const VIEWS := {
 		"pc_corner": [Vector3(-1.5, 1.5, 0.5), Vector3(-4.8, 0.8, -1.6)],
 		"back": [Vector3(-3.0, 2.0, -3.0), Vector3(3.0, 0.8, 3.0)],
 		"tv_stand": [Vector3(0.0, 1.2, -2.6), Vector3(0.0, 0.5, -4.4)],
+		"windows": [Vector3(0.5, 1.6, -2.5), Vector3(-0.5, 1.4, 4.5)],
 	},
 }
 
