@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs every test: the room play-through, the cover art test against the
+# Runs every test: the room play-through, the powers, the cover art test against the
 # mock SteamGridDB server, and the Synvy test against the mock Synvy server. Usage (from the project folder):
 #   GODOT=/path/to/godot tests/run_tests.sh
 set -euo pipefail
@@ -17,6 +17,11 @@ echo "== smoke test (room play-through, library, scanner)"
 # any script error at all fails the run.
 if grep -q "SCRIPT ERROR" /tmp/grl_smoke.log; then echo "Script errors in the smoke test"; exit 1; fi
 if ! grep -q "SMOKE TEST PASSED" /tmp/grl_smoke.log; then exit 1; fi
+
+echo "== powers test (every power, the monsters)"
+"$GODOT" --headless --fixed-fps 60 --path . --script res://tests/powers_test.gd 2>&1 | tee /tmp/grl_powers.log
+if grep -q "SCRIPT ERROR" /tmp/grl_powers.log; then echo "Script errors in the powers test"; exit 1; fi
+if ! grep -q "POWERS TEST PASSED" /tmp/grl_powers.log; then exit 1; fi
 
 echo "== cover art test (real HTTP against tests/mock_sgdb.py)"
 python3 tests/mock_sgdb.py "$PORT" >/dev/null 2>&1 &

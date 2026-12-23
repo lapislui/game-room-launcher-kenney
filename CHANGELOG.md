@@ -2,6 +2,26 @@
 
 Every update to the Game Room Launcher, newest first. Screenshots are renders from the project, kept in [docs/changelog/](docs/changelog/). The player's guide is [README.md](README.md); the project overview is [PROJECT.md](PROJECT.md).
 
+## Powers and monsters — December 2026
+
+![Flame jet on the training dummies, the Grand Explosion, web swinging downtown, the rift with a golem, a wisp and a slime, flying over town, and the powers window](docs/changelog/powers.jpg)
+
+- **Press O to pick a power.** All 13 are there from the start, with no mana and no cooldowns. LMB and RMB use the power; the bottom right corner says what each button does. Pick "No power", or press 1-9, to go back to using items. On a controller: View (the map), then X.
+- **Hero powers:**
+  - **Web Slinger:** hold LMB to swing, RMB to zip to where you aim or pull a loose thing to you. Jump at a wall and hold W to crawl up it.
+  - **Flight Suit:** Space in the air to fly, Shift to go fast. LMB energy blast, hold RMB for a beam.
+  - **Super Speed:** Shift runs at 24 m/s, even over the sea. LMB dashes, RMB slows time.
+- **Bending:**
+  - **Fire:** fireballs, a flame jet, a rocket jump.
+  - **Water:** water blasts, fast swimming, and freezing: ice floes on the sea, or a monster on the spot.
+  - **Earth:** rocks, stone walls, a pillar that lifts you, and a shockwave when you land from high up.
+  - **Air:** gusts, a whirlwind, a second jump, floating down.
+- **Magic:** Teleport, Gravity, Lightning, Holy Light (heals you, and names what you look at), a Familiar that fights beside you, and the Grand Explosion.
+- **Monsters.** A rift hangs in the woods west of the house (it's on the map). Slimes, wisps and golems climb out when you're near, and at night a few roam the woods too. Slimes hate fire, wisps lightning, golems water. Your yard, the roads and the town are safe.
+- **Health** shows when you're hurt and comes back by itself. Knocked out, you wake up at home and lose nothing.
+- **Three training dummies** stand along the west fence, showing how hard you hit.
+- Powers never touch people, cars or the things in your rooms. Monsters can be turned off in the pause menu's World tab.
+
 ## Getting up from the gaming chair — December 2026
 
 - **You no longer get stuck between the gaming chair and the PC desk.** Standing up used to put you inside the desk. Now, when something is in the way in front of a seat, you get up at the nearest clear spot beside it. This goes for the sofa, bean bag, bed and benches too.

@@ -39,6 +39,8 @@ const LIST := [
 	["talk", "Talk to someone in town", "talk", 1],
 	["tidy", "Tidy up the house with a dream (H)", "tidy", 1],
 	["rain", "Get caught in the rain", "in_rain", 1],
+	["monster", "Beat a monster in the woods", "monster", 1],
+	["monster25", "Beat 25 monsters", "monster", 25],
 	["planner", "Plan something in your planner (N)", "plan", 1],
 ]
 

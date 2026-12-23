@@ -48,12 +48,13 @@ var last_error := ""
 ## bus / services / boats: the town bus, the service vehicles' runs, the
 ## boats and the ferry. town_sounds: how loud the town is (0..1). events:
 ## little things happening around town; event_rate: how often (0.25..2).
+## monsters: the rift in the woods and what roams there at night.
 const WORLD_DEFAULTS := {
 	"npc_density": 1.0, "schedules": true, "curfew": 22.0, "day_minutes": 24.0,
 	"npc_range": 80.0, "npc_cap": 24, "npc_shadows": true, "house_lights": true,
 	"traffic_cars": 14, "parked_cars": 16, "traffic_lights": true, "traffic_range": 150.0,
 	"bus": true, "services": true, "boats": true, "town_sounds": 0.8,
-	"events": true, "event_rate": 1.0,
+	"events": true, "event_rate": 1.0, "monsters": true,
 }
 const WORLD_RANGES := {
 	"npc_density": [0.25, 1.0], "curfew": [20.0, 26.0], "day_minutes": [12.0, 120.0],

@@ -41,6 +41,9 @@ var item_systems: ItemSystems
 var inventory_ui: InventoryUI
 var map_hud: MapHUD
 var phone: PhoneUI
+var powers: Powers
+var monsters: Monsters
+var power_ui: PowerUI
 var hud: CanvasLayer
 var _fade: ColorRect  # black, for falling asleep
 var _underwater: ColorRect
@@ -153,7 +156,7 @@ var _power_timer := 0.0
 ## Frame cap while you're in the room, per graphics mode (0 = the monitor's refresh rate).
 const MODE_FPS := {"battery": 30, "balanced": 60, "high": 0}
 const BACKGROUND_FPS := 10
-const WALK_HINT := "WASD move   Shift sprint   E use / pocket   hold E carry   1-9 / [ ] select   Tab backpack   LMB use / throw   RMB / U use carried   Q drop   G pocket carried   B build   T place   R rotate   C crouch / crawl   Alt+A/D lean   Space at a ledge climb / vault   Y zoom   M map   K phone   V view   P photo   J journal   N planner   H tidy up   F flashlight   Z sleep (bed)   Esc menu"
+const WALK_HINT := "WASD move   Shift sprint   E use / pocket   hold E carry   1-9 / [ ] select   Tab backpack   LMB use / throw   RMB / U use carried   Q drop   G pocket carried   B build   T place   R rotate   C crouch / crawl   Alt+A/D lean   Space at a ledge climb / vault   Y zoom   M map   K phone   O powers   V view   P photo   J journal   N planner   H tidy up   F flashlight   Z sleep (bed)   Esc menu"
 const DRIVE_HINT := "W drive   S brake / reverse   A D steer   Space handbrake   C camera   L lights   R radio   E get out   Esc menu"  # tabbed out, room still visible on another screen
 const HIDDEN_FPS := 2  # minimised, or a game is running: nothing is drawn
 
@@ -267,6 +270,7 @@ func _setup_input_map() -> void:
 		"crouch_toggle": [KEY_C],
 		"map": [KEY_M],
 		"phone": [KEY_K],
+		"powers": [KEY_O],
 		"sleep": [KEY_Z],
 		"tidy_up": [KEY_H],
 		"lean": [KEY_ALT],
@@ -1136,8 +1140,12 @@ B build mode    Tab Place / Build    F material    1-9, wheel or [ ] pick    R r
 A placeable selected in the hotbar shows its ghost outside build mode too: R rotate, LMB or T place
 hold E on a placed thing: pick it up (building pieces give their materials back)
 
+POWERS
+O pick a power (hero, bending, magic) or none    LMB and RMB use it    1-9 put it away
+The rift in the woods west of the house has monsters, and at night so do the woods
+
 THE REST
-M map    K phone    J journal    N planner    P photo mode    Z (on the bed) sleep
+M map    K phone    O powers    J journal    N planner    P photo mode    Z (on the bed) sleep
 TV remote (hold it, RMB or U): click its buttons, or A/D or arrows change channel, Space / Enter / T play, X stop, F power, RMB / U / E / Esc put it down
 Esc pause    In the car: W/S drive, A/D steer, Space handbrake, C camera, L lights, R radio, E get out
 
@@ -1172,7 +1180,7 @@ func _menu_slider(box: VBoxContainer, text: String, min_value: float, max_value:
 
 
 const WORLD_SLIDERS := ["npc_density", "curfew", "day_minutes", "npc_range", "npc_cap", "traffic_cars", "parked_cars", "traffic_range", "town_sounds", "event_rate"]
-const WORLD_CHECKS := ["schedules", "npc_shadows", "house_lights", "traffic_lights", "bus", "services", "boats", "events"]
+const WORLD_CHECKS := ["schedules", "npc_shadows", "house_lights", "traffic_lights", "bus", "services", "boats", "events", "monsters"]
 
 
 ## The World tab: the town's people, their day, and how much of it is drawn.
@@ -1200,6 +1208,7 @@ func _build_world_tab(box: VBoxContainer) -> void:
 	_menu_controls["town_sounds"] = _menu_slider(box, "Town sounds", 0.0, 1.0, 0.05, "%d%%", 100.0)
 	_menu_controls["events"] = _menu_check(box, "Little events around town")
 	_menu_controls["event_rate"] = _menu_slider(box, "How often", 0.25, 2.0, 0.25, "%.2fx")
+	_menu_controls["monsters"] = _menu_check(box, "Monsters in the woods")
 	# The curfew reads as a clock time, not a number.
 	var curfew: HSlider = _menu_controls["curfew"]
 	var curfew_label := curfew.get_parent().get_child(2) as Label
@@ -1313,6 +1322,8 @@ func apply_world() -> void:
 		town_sounds.apply_world(settings.world)
 	if events:
 		events.apply_world(settings.world)
+	if monsters:
+		monsters.apply_world(settings.world)
 
 
 ## Battery saver turns off the screen-space effects, shadows and decorative
@@ -1386,6 +1397,8 @@ func _update_power() -> void:
 		town_sounds.frozen = hidden
 	if events:
 		events.frozen = hidden
+	if monsters:
+		monsters.frozen = hidden
 	if hidden:
 		Engine.max_fps = HIDDEN_FPS
 	elif not _focused:
@@ -1412,6 +1425,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			or event is InputEventJoypadButton and event.is_action_pressed("inventory")):
 		toggle_map()  # K (Y on a pad) on the map: the phone
 		toggle_phone()
+		get_viewport().set_input_as_handled()
+		return
+	if map_hud and map_hud.is_full_map_open() and (event.is_action_pressed("powers")
+			or event is InputEventJoypadButton and event.is_action_pressed("interact")):
+		toggle_map()  # O (X on a pad) on the map: your powers
+		open_powers()
 		get_viewport().set_input_as_handled()
 		return
 	if map_hud and map_hud.is_full_map_open() and (event.is_action_pressed("map") or event.is_action_pressed("menu")
@@ -1485,6 +1504,7 @@ func _build_life() -> void:
 	events.build(self)
 	if settings:
 		events.apply_world(settings.world)
+	_build_powers()
 	planner.travel_seconds = town_people.travel_seconds
 	planner.send_messenger.connect(town_people.send)
 	fishing = Fishing.new(self)
@@ -1555,6 +1575,55 @@ func _build_life() -> void:
 	add_child(main_menu)
 
 
+## Your powers, the training dummies in the yard, and the monsters.
+func _build_powers() -> void:
+	var holder := Node3D.new()
+	holder.name = "PowerEffects"
+	world.add_child(holder)
+	powers = Powers.new()
+	player.add_child(powers)
+	powers.setup(self, player, holder)
+	player.powers = powers
+	powers.vitals.knocked_out.connect(_on_knocked_out)
+	for k in 3:
+		var dummy := TrainingDummy.new()
+		dummy.name = "TrainingDummy%d" % (k + 1)
+		dummy.position = Vector3(-15.0, 0.0, -8.5 + k * 2.5)
+		dummy.rotation.y = PI / 2.0  # facing the yard
+		world.add_child(dummy)
+	monsters = Monsters.new()
+	world.add_child(monsters)
+	monsters.build(self, powers)
+	if settings:
+		monsters.apply_world(settings.world)
+	power_ui = PowerUI.new()
+	power_ui.setup(player, powers)
+	hud.add_child(power_ui)
+	var power_hud := PowerHud.new()
+	hud.add_child(power_hud)
+	power_hud.setup(powers)
+	hud.move_child(power_hud, 1)
+	player.powers_requested.connect(open_powers)
+
+
+func open_powers() -> void:
+	if not _any_window_open():
+		power_ui.open()
+
+
+## Beaten by a monster: you come round at home, no harm done.
+func _on_knocked_out() -> void:
+	powers.stop()
+	player.set_gliding(false)
+	player.velocity = Vector3.ZERO
+	player.global_position = PLAYER_SPAWN
+	powers.vitals.heal()
+	monsters.clear()
+	_fade.color.a = 1.0
+	create_tween().tween_property(_fade, "color:a", 0.0, 1.5)
+	show_toast("Knocked out! Someone carried you home.")
+
+
 func open_journal() -> void:
 	if not _any_window_open():
 		journal_ui.open()
@@ -1572,7 +1641,7 @@ func open_photo_mode() -> void:
 
 func _any_window_open() -> bool:
 	return is_menu_open() or inventory_ui.is_open() or map_hud.is_full_map_open() or sleeping \
-		or (phone != null and phone.is_open()) or journal_ui.visible or planner_ui.visible or letter_ui.visible or (synvy_ui != null and synvy_ui.visible) or photo_mode.active
+		or (phone != null and phone.is_open()) or journal_ui.visible or planner_ui.visible or power_ui.visible or letter_ui.visible or (synvy_ui != null and synvy_ui.visible) or photo_mode.active
 
 
 ## A reminder from the planner: a banner (an alarm keeps ringing until
@@ -1677,6 +1746,8 @@ func map_markers() -> Array:
 		["Suburbs", Vector3(50.0, 0.0, 73.0), Color(1.0, 0.85, 0.6)],
 		["Factory", Vector3(80.0, 0.0, -70.0), Color(1.0, 0.7, 0.3)],
 	]
+	if monsters and monsters.enabled:
+		markers.append(["Rift", monsters.rift.global_position, Color(0.7, 0.4, 1.0)])
 	if car and player.driving != car:
 		markers.append(["Car", car.global_position, Color(0.75, 0.45, 1.0)])
 	return markers

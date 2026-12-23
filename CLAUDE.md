@@ -22,7 +22,7 @@ rm override.cfg
 
 - `tests/mock_sgdb.py` serves fake SteamGridDB on port 8765 (`cover_art_test.gd`).
 - `tests/mock_synvy.py` serves fake Synvy on port 8766, enabled with `MOCK_SYNVY` (`synvy_test.gd`).
-- `smoke_test.gd` loads every scene and script.
+- `smoke_test.gd` loads every scene and script. `powers_test.gd` uses every power and fights each monster.
 - Tests never call the real SteamGridDB or Synvy servers.
 
 ## Workflow
@@ -40,7 +40,8 @@ Do not create release tags (e.g. v1.0.0) unless Keval explicitly asks.
 
 Swapping procedural / Poly Haven models for Kenney kits (CC0). Status, what's done and what's next: `docs/kenney-progress.md`. How to do a swap (tools, fallback, render check): the `kenney-swap` skill in `.claude/skills/`. Tools: `tests/tools/model_size.gd` (model boxes), `tests/tools/render_room.gd` (room screenshots under Xvfb), `tests/tools/render_town.gd` (town views, `VIEWS=park,harbour`, `NIGHT=1`), `tests/tools/overlap_audit.gd` (colliding hitboxes and models; must report 0 problems).
 Town layout: `scripts/world/town_plan.gd` (data) and `scripts/world/town_districts.gd` (build). Add buildings as lots there; `TownPlan.lot_problem` and the smoke test reject lots on streets, the shore or each other.
-Town life: `Residents` (people, jobs, schedules), `TownPeople` (routines, level of detail, freeze while a game runs), `TownRoutes` (street graph), `TownPlaces` (doors, areas), `StaffServices`, `HouseLights`; traffic: `TrafficLanes` (lanes, crossings, parking spots), `TownTraffic` (AI cars, traffic lights, borrowing, routing to goals), `ParkedCar`, `ServiceFleet` (bus, police, ambulance, fire, bins, deliveries), `TownBus`, `TownBoats` (ferry, fishing boats, sailboat); `Interiors` (walk-in rooms, see-through shop glass via `shaders/shop_glass.gdshader`), `Curtains` (game room windows), `AmbientEvents` (busker, breakdown, dropped shopping, picnic), `TownSounds`, `PhoneUI` (K: map, transit, events, people); settings in the pause menu's World tab (`LauncherSettings.world`). Phases and what's next: `docs/kenney-progress.md`.
+Town life: `Residents` (people, jobs, schedules), `TownPeople` (routines, level of detail, freeze while a game runs), `TownRoutes` (street graph), `TownPlaces` (doors, areas), `StaffServices`, `HouseLights`; traffic: `TrafficLanes` (lanes, crossings, parking spots), `TownTraffic` (AI cars, traffic lights, borrowing, routing to goals), `ParkedCar`, `ServiceFleet` (bus, police, ambulance, fire, bins, deliveries), `TownBus`, `TownBoats` (ferry, fishing boats, sailboat); `Interiors` (walk-in rooms, see-through shop glass via `shaders/shop_glass.gdshader`), `Curtains` (game room windows), `AmbientEvents` (busker, breakdown, dropped shopping, picnic), `TownSounds`, `PhoneUI` (K: map, transit, events, people); settings in the pause menu's World tab (`LauncherSettings.world`).
+Powers (O, `scripts/powers/`): `Powers` (the list, what LMB/RMB do, moves; `player.gd` asks it first), `PowerFx`, `PowerBolt`, `PowerField`, `PowerBlock`, `Vitals` (health), `Familiar`, `TrainingDummy`; `Monsters` (the rift, night spawns, safe areas) and `Monster`; `PowerUI`, `PowerHud`. Test: `tests/powers_test.gd`; screenshots: `tests/tools/render_powers.gd`. Phases and what's next: `docs/kenney-progress.md`.
 Rules: copy only used models into `assets/`, keep the old build as the fallback, credit each kit in `CREDITS.md`.
 
 ## Security and licensing rules

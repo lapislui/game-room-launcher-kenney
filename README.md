@@ -28,6 +28,10 @@ A game launcher you walk around in. Your installed PC games are real-size game c
 
 The full list of updates, with every screenshot, is in [CHANGELOG.md](CHANGELOG.md).
 
+**Powers and monsters.** O picks one of 13 powers: web swinging, a flight suit, super speed, bending fire, water, earth and air, and magic from teleporting to a huge explosion. A rift in the woods west of the house lets out monsters to use them on. Your yard and the town stay safe.
+
+![Flame jet on the training dummies, the Grand Explosion, web swinging downtown, the rift and its monsters, flying over town, and the powers window](docs/changelog/powers.jpg)
+
 **Getting up from the gaming chair.** You no longer get stuck between the chair and the PC desk: with something in front of a seat, you get up beside it.
 
 **See-through windows and curtains.** The game room has three real windows, two in the front wall and one over the PC desk. Each has purple blackout curtains: E draws them, they shut at nightfall and when you start a game from the room, and they open in the morning. The café, Pixel Mart, clinic and police station have see-through ground-floor glass, so you can see in from the street and out from inside.
@@ -326,6 +330,7 @@ The save is `save.json` in the launcher's user folder (`%APPDATA%\Godot\app_user
 | B | Build mode (Tab: Place / Build, F: material, R: rotate, LMB: place) |
 | M | Island map |
 | K | Phone: live map, bus and ferry times, events, where everyone is |
+| O | Powers: pick one, then LMB and RMB use it (1-9 puts it away) |
 | V | First / third person |
 | Middle mouse (hold) | Zoom 2x (binoculars selected + LMB: 5x) |
 | P | Photo mode |

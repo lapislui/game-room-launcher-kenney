@@ -21,6 +21,7 @@ signal hotbar_changed
 signal sleep_requested
 signal map_requested
 signal phone_requested
+signal powers_requested
 signal tidy_requested
 signal view_changed(third_person: bool)
 signal photo_requested
@@ -144,6 +145,8 @@ var _hand_id := ""
 var _lantern: OmniLight3D
 ## Places things and builds (set by main): see BuildMode.
 var builder: Node
+## Superpowers and magic (set by main): they get first go at moves and clicks.
+var powers: Powers
 var sensitivity_scale := 1.0  # from the settings menu
 var invert_y := false
 
@@ -263,6 +266,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	for i in HOTBAR:
 		if event.is_action_pressed("hotbar_%d" % (i + 1)):
+			if powers:
+				powers.set_current("")  # reaching for an item puts the power away
 			select(i)
 			return
 	if climbing and event.is_action_pressed("interact"):
@@ -273,12 +278,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## The walking keys, once the mouse is captured (the tests call this directly).
 func on_action(event: InputEvent) -> void:
+	if powers and powers.on_action(event):
+		return
 	if event.is_action_pressed("sleep") and is_on_bed():
 		sleep_requested.emit()
 	elif event.is_action_pressed("map"):
 		map_requested.emit()
 	elif event.is_action_pressed("phone"):
 		phone_requested.emit()
+	elif event.is_action_pressed("powers"):
+		powers_requested.emit()
 	elif event.is_action_pressed("tidy_up"):
 		tidy_requested.emit()
 	elif event.is_action_pressed("view_toggle"):
@@ -653,7 +662,18 @@ func _move(delta: float) -> void:
 		_climb(delta)
 		_update_view(delta)
 		return
+	if powers and powers.move(delta):
+		swimming = false
+		_fall_speed = 0.0
+		_was_on_floor = is_on_floor()
+		_update_view(delta)
+		return
 	_update_crouch(delta)
+	var skimming := powers != null and powers.skims_water()
+	if skimming and global_position.y < water_level + 0.05:
+		global_position.y = water_level + 0.05
+		velocity.y = maxf(velocity.y, 0.0)
+	floor_snap_length = 0.6 if powers and powers.wants_snap() else 0.1
 	var feet := global_position.y
 	# In the sea: swim once the water's past your waist; wade out on the beach.
 	if swimming:
@@ -674,9 +694,11 @@ func _move(delta: float) -> void:
 	var jump := not input_locked and Input.is_action_just_pressed("jump")
 	if not is_on_floor():
 		velocity.y -= gravity * delta
+		if powers:
+			powers.soften_fall()
 		_fall_speed = maxf(_fall_speed, -velocity.y)
 		if jump:
-			if not try_ledge():
+			if not try_ledge() and not (powers and powers.air_jump()):
 				if velocity.y < 1.0 and can_glide():
 					set_gliding(true)
 	elif jump:
@@ -718,6 +740,9 @@ func _move(delta: float) -> void:
 			speed = CRAWL_SPEED
 		elif crouching:
 			speed = CROUCH_SPEED
+		if powers:
+			speed *= powers.walk_scale(Input.is_action_pressed("sprint") and not crouching)
+			weight *= powers.air_grip()
 		velocity.x = lerpf(velocity.x, direction.x * speed, weight)
 		velocity.z = lerpf(velocity.z, direction.z * speed, weight)
 
@@ -1008,6 +1033,8 @@ func _climb(delta: float) -> void:
 # ---------------------------------------------------------------- the view: bob, landing dip, lean
 
 func _landed(fall_speed: float) -> void:
+	if powers:
+		powers.landed(fall_speed)
 	if fall_speed < 2.5:
 		return
 	if head_bob:
@@ -1082,7 +1109,7 @@ func _place_chase_camera() -> void:
 func _update_zoom(delta: float) -> void:
 	var target := 1.0
 	binocular_view = false
-	if not input_locked and held == null and selected_id() == "binoculars" and Input.is_action_pressed("throw"):
+	if not input_locked and held == null and selected_id() == "binoculars" and (powers == null or powers.current.is_empty()) and Input.is_action_pressed("throw"):
 		target = 5.0
 		binocular_view = true
 	elif not input_locked and Input.is_action_pressed("zoom"):
@@ -1122,6 +1149,8 @@ func _animate_body(delta: float) -> void:
 		pose = "fall"
 	elif speed > 0.3:
 		pose = "walk"
+	if powers and not powers.pose().is_empty():
+		pose = powers.pose()
 	body_look.animate(delta, pose, maxf(speed, 1.5 if pose == "climb" and absf(velocity.y) > 0.0 else speed), head.rotation.x, lean)
 
 
@@ -1138,6 +1167,8 @@ func _swim(delta: float) -> void:
 			rise = -1.0
 	var direction := (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
 	var speed := SWIM_SPRINT if Input.is_action_pressed("sprint") else SWIM_SPEED
+	if powers:
+		speed *= powers.swim_scale()
 	var weight := clampf(4.0 * delta, 0.0, 1.0)
 	velocity.x = lerpf(velocity.x, direction.x * speed, weight)
 	velocity.z = lerpf(velocity.z, direction.z * speed, weight)
@@ -1592,7 +1623,8 @@ func _on_inventory_changed() -> void:
 ## The selected tool or goods, shown low on the right. Objects come out for real.
 func _refresh_hand() -> void:
 	var id := selected_id()
-	if held or seated_on or driving or gliding or swimming or third_person or id == "object" or (builder and builder.active):
+	if held or seated_on or driving or gliding or swimming or third_person or id == "object" or (builder and builder.active) \
+			or (powers and not powers.current.is_empty()):
 		id = ""
 	if id == _hand_id:
 		return

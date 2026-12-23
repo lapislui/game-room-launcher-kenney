@@ -90,6 +90,8 @@ func current_id() -> String:
 			return ""
 		index = clampi(index, 0, list.size() - 1)
 		return list[index]
+	if player.powers and not player.powers.current.is_empty():
+		return ""  # a power's in your hands, not the item
 	var id: String = player.selected_id()
 	if ItemDB.kind(id) == "place" and player.held == null and player.seated_on == null and player.driving == null:
 		return id

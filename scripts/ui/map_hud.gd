@@ -273,7 +273,7 @@ func _draw_full_map() -> void:
 		c.draw_string(font, p + Vector2(10, 5), str(m[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
 	var me := player.global_position
 	_draw_arrow(c, origin + world_to_pixel(Vector2(me.x, me.z), 1.0) * side, heading(), 11.0)
-	var title: String = Glyphs.translate("ISLAND MAP      [M]  Close      [K]  Phone")
+	var title: String = Glyphs.translate("ISLAND MAP      [M]  Close      [K]  Phone      [O]  Powers")
 	c.draw_string(font, Vector2(origin.x, origin.y - 12), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.85, 0.75, 1.0))
 	c.draw_string(font, Vector2(origin.x + side - 30, origin.y + 28), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1.0, 0.45, 0.4))
 

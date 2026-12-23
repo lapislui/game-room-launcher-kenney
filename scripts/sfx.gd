@@ -63,7 +63,8 @@ static func ready(sound: String) -> bool:
 static func names() -> Array[String]:
 	return ["click", "door_open", "door_close", "drawer", "pickup", "throw", "thud", "chime", "step", "sit", "engine",
 		"step_wood", "step_grass", "step_sand", "step_road", "step_stone", "step_water", "step_metal", "knock", "hey",
-		"gull", "bell", "horn", "air_brake", "chatter", "busker"]
+		"gull", "bell", "horn", "air_brake", "chatter", "busker",
+		"zap", "flame"]
 
 
 ## Sounds made to loop seamlessly (the town's background beds).
@@ -196,6 +197,13 @@ static func _make(sound: String) -> AudioStreamWAV:
 			for i in samples.size():
 				smooth += 0.08 * (samples[i] - smooth)
 				samples[i] -= smooth
+		"zap":  # energy: a falling buzz
+			samples = _render(0.28, func(t: float) -> float:
+				var f := 1400.0 * exp(-t * 9.0) + 120.0
+				return (sin(TAU * f * t) * 0.35 + rng.randf_range(-1, 1) * 0.12) * exp(-t * 11.0))
+		"flame":  # a breath of fire
+			samples = _lowpass(_render(0.5, func(t: float) -> float:
+				return rng.randf_range(-1, 1) * minf(t * 25.0, 1.0) * exp(-t * 6.0)), 0.14)
 		"chatter":  # people talking in the café, a murmur that never says a word
 			samples = _chatter(rng)
 		"busker":  # a guitar picking through four chords, over and over

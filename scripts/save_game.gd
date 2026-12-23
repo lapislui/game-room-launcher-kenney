@@ -79,6 +79,7 @@ func collect(main: Node) -> Dictionary:
 			"pitch": player.head.rotation.x,
 			"driving": player.driving != null and player.driving == car,  # a borrowed town car isn't saved
 			"flashlight": player.flashlight_on,
+			"power": player.powers.current if player.powers else "",
 		},
 		"doors": {},
 		"drawers": {},
@@ -284,6 +285,8 @@ func apply(main: Node, data: Dictionary) -> void:
 		player.head.rotation.x = float(p.get("pitch", 0.0))
 		if bool(p.get("flashlight", false)) != player.flashlight_on:
 			player.toggle_flashlight()
+		if player.powers:
+			player.powers.set_current(str(p.get("power", "")))
 		if bool(p.get("driving", false)) and car:
 			car.enter(player)
 	Sfx.muted = false
