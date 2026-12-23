@@ -45,6 +45,10 @@ func _run() -> void:
 static func ignored(body: Node) -> bool:
 	if body is CharacterBody3D or _has_person(body):
 		return true  # a person
+	if body.is_in_group("traffic"):
+		return true  # a car driving past: it keeps its distance by itself
+	if body.is_in_group("boats"):
+		return true  # out at sea, or the ferry with its gangway resting on the pier
 	return false
 
 
@@ -77,7 +81,8 @@ static func audit(scene_root: Node, min_overlap := 0.05) -> Array[String]:
 				# What you see near the ground, pulled in 10% so touching isn't overlapping.
 				var low := _clip_height(part, look.position.y, look.position.y + 2.0)
 				if low.size.y > 0.05:
-					visuals.append([body, low.grow(-0.1 * minf(low.size.x, low.size.z))])
+					var inset := 0.1 * minf(low.size.x, low.size.z)  # sideways only: thin parts keep their height
+					visuals.append([body, AABB(low.position + Vector3(inset, 0, inset), low.size - Vector3(inset, 0, inset) * 2.0)])
 		if shapes.is_empty() or look.size == Vector3.ZERO or is_structure(body) or _overhangs(body):
 			continue
 		var hit := merged(shapes)

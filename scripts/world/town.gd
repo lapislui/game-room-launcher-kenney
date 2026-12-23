@@ -46,6 +46,8 @@ const STATION := Rect2(78.0, 30.0, 14.0, 10.0)
 
 var root: Node3D
 var night_lights: Array[Node3D] = []
+## Walk-in rooms (café, Pixel Mart, clinic, police desk).
+var interiors: Interiors
 var _island: Island
 
 
@@ -63,6 +65,9 @@ func build(world: World) -> void:
 	var districts := TownDistricts.new()
 	districts.build(self, _island)
 	night_lights.append_array(districts.night_lights)
+	interiors = Interiors.new()
+	root.add_child(interiors)
+	interiors.build(self)
 	world.night_lights.append_array(night_lights)
 
 
@@ -142,7 +147,8 @@ func _build_building(spec: Array) -> void:
 	building.position = Vector3(c.x, Island.FLAT, c.y)
 	building.rotation.y = 0.0 if facing > 0 else PI  # front (+z) faces the road
 	root.add_child(building)
-	building.add_child(Build.box_shape(size, Vector3(0, size.y / 2.0, 0)))
+	if not Interiors.has("shop:" + title):  # those get walls and a room instead
+		building.add_child(Build.box_shape(size, Vector3(0, size.y / 2.0, 0)))
 	var color: Color = spec[4]
 	var model_path := MODEL_DIR + "%s.glb" % spec[6]
 	if ResourceLoader.exists(model_path):

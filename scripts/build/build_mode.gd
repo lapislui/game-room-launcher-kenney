@@ -321,6 +321,10 @@ func _snap_item(id: String, point: Vector3, normal: Vector3, thing: Object) -> b
 		target = Transform3D(Basis(Vector3.UP, player.rotation.y + PI + turns * PI / 2.0), point)
 		grid.visible = false
 		return false
+	if thing is Car and (thing as Car).borrowed:
+		reason = "It's a borrowed car: use your own car's rack"
+		target = Transform3D(Basis.IDENTITY, point)
+		return false
 	if thing is Car:
 		var car: Car = thing
 		var local := car.to_local(point)

@@ -90,6 +90,9 @@ func _run() -> void:
 	await _check_dream_tidy()
 	await _check_more_moves()
 	await _check_life()
+	await _check_town_life()
+	await _check_traffic()
+	await _check_services_and_boats()
 	await _check_building()
 	await _check_desktop()
 	await _check_synvy()
@@ -2363,8 +2366,8 @@ func _check_life() -> void:
 
 	# Townspeople and the planner.
 	var people: TownPeople = main.town_people
-	if people.people.size() != 6:
-		_fail("Six people should live in town")
+	if people.people.size() != Residents.count() or people.people.size() < 40:
+		_fail("Everyone in Residents should live in town (%d)" % people.people.size())
 	var asha: Townsperson = people.people[0]
 	_player.global_position = asha.global_position + Vector3(2.0, 0.1, 0)
 	_player.velocity = Vector3.ZERO
@@ -2725,6 +2728,406 @@ func _check_synvy() -> void:
 ## Build mode: things snap to the grid on the ground, onto walls and onto the
 ## car's roof rack (riding along); building pieces snap to the 2 m grid, cost
 ## materials and give them back; then the title screen and the pause screen.
+## The town's people: homes, routines, staff services, lights, interiors and
+## the World settings.
+func _check_town_life() -> void:
+	var main: Node = _main
+	var town: TownPeople = main.town_people
+	var lights: HouseLights = town.lights
+	var start := _player.global_position
+	if town.people.size() != Residents.count() or lights == null:
+		_fail("Everyone should be in town, with house lights (%d)" % town.people.size())
+		return
+	var homes := {}
+	for person in town.people:
+		if person.home_key.is_empty() or TownPlaces.door(person.home_key) == Vector2.ZERO:
+			_fail("%s should have a home with a door (%s)" % [person.person_name, person.home_key])
+		homes[person.home_key] = true
+	if homes.size() < 20:
+		_fail("People should be spread over the houses and flats (%d homes)" % homes.size())
+	# Night: everyone but the night owls (and anyone on an errand) is home, inside.
+	main.day_night.set_hour(23.5)
+	await _seconds(0.7)
+	var out_late: Array[String] = []
+	for person in town.people:
+		var owl: bool = Residents.spec(person.person_name)[4]
+		if not owl and not person.on_duty() and (person.plan_key != "home" or not person.indoors or person.visible):
+			out_late.append(person.person_name)
+	if not out_late.is_empty():
+		_fail("At 23:30 non-owls should be home indoors: %s" % str(out_late))
+	main.day_night.set_hour(3.0)
+	await _seconds(0.7)
+	var errands := {}  # a porch light stays on for someone still out on an errand
+	for person in town.people:
+		if person.on_duty():
+			errands[person.home_key] = true
+	for key: String in lights._houses:
+		if not lights.state_of(key).is_empty() or (lights.porch_on(key) and not errands.has(key)):
+			_fail("At 3:00 everyone's asleep: %s should be dark (%s)" % [key, lights.state_of(key)])
+			break
+	main.day_night.set_hour(20.5)
+	await _seconds(0.7)
+	var lit := 0
+	for key: String in lights._houses:
+		if lights.state_of(key) == "lit":
+			lit += 1
+	if lit < 8:
+		_fail("At 20:30 most homes should have lit windows (%d)" % lit)
+	# Morning: staff are at work.
+	main.day_night.set_hour(10.0)
+	await _seconds(0.7)
+	var absent: Array[String] = []
+	for person in town.people:
+		if Residents.spec(person.person_name)[3] == "staff" and Residents.is_open(person.work, 10.0) and not person.on_duty() and person.plan_key != "work":
+			absent.append("%s (%s)" % [person.person_name, person.plan_key])
+	if not absent.is_empty():
+		_fail("At 10:00 staff should be at work: %s" % str(absent))
+	# The mechanic fixes your car; the doctor gives you a spring in your step.
+	var mechanic: Townsperson = null
+	var doctor: Townsperson = null
+	for person in town.people:
+		if person.work == "mechanic":
+			mechanic = person
+		elif person.work == "doctor":
+			doctor = person
+	var car: Car = main.car
+	if mechanic == null or doctor == null or car == null:
+		_fail("The town needs a mechanic, a doctor and your car")
+	else:
+		_player.global_position = mechanic.global_position + Vector3(2.0, 0.2, 0)
+		_player.velocity = Vector3.ZERO
+		car.global_position = mechanic.global_position + Vector3(0, 0.6, 6.0)
+		car.condition = 0.3
+		await _frames(3)
+		if StaffServices.offer(mechanic).is_empty():
+			_fail("The mechanic should offer a repair on shift (%s, %s)" % [mechanic.plan_key, str(mechanic.plan)])
+		mechanic.use(_player)
+		if car.condition < 0.99 or not mechanic._bubble.text.contains("100%"):
+			_fail("The mechanic should fix the car (%.2f, '%s')" % [car.condition, mechanic._bubble.text])
+		_player.global_position = doctor.global_position + Vector3(1.5, 0.2, 0)
+		await _frames(2)
+		doctor.use(_player)
+		if _player.boost_until < Time.get_ticks_msec() / 1000.0 + 100.0:
+			_fail("A check-up from the doctor should give you a speed boost")
+		_player.boost_until = 0.0
+		main.day_night.set_hour(23.0)
+		await _seconds(0.7)
+		if not StaffServices.offer(mechanic).is_empty():
+			_fail("Off shift, the mechanic shouldn't offer anything")
+	# Interiors: in through the café door to the counter with nothing in the way.
+	var cafe := Interiors.info("shop:CAFE")
+	var door: Vector2 = cafe["door"]
+	var front: Vector2 = cafe["front"]
+	var inside: Vector2 = cafe["inside"]
+	var outside := door + front * 1.5
+	var space := (main as Node3D).get_world_3d().direct_space_state
+	var counter: Vector2 = cafe["counter_at"]
+	for path: Array in [[outside, inside], [inside, counter + front * 0.6]]:
+		var from: Vector2 = path[0]
+		var to: Vector2 = path[1]
+		var ray := PhysicsRayQueryParameters3D.create(Vector3(from.x, Island.FLAT + 1.0, from.y), Vector3(to.x, Island.FLAT + 1.0, to.y))
+		ray.exclude = [_player.get_rid()]
+		var hit := space.intersect_ray(ray)
+		if not hit.is_empty() and not hit["collider"] is Townsperson:
+			_fail("The way %s -> %s in the café should be clear (hit %s)" % [str(from), str(to), str(hit["collider"])])
+	_player.global_position = Vector3(inside.x, Interiors.FLOOR_TOP + 0.1, inside.y)
+	_player.velocity = Vector3.ZERO
+	await _frames(6)
+	if not main.world.town.interiors.player_inside():
+		_fail("Standing in the café should count as inside")
+	# The World settings: fewer people drawn, and the town waits while a game runs.
+	main.day_night.set_hour(12.0)
+	main.settings.world["npc_cap"] = 6
+	main.apply_world()
+	await _seconds(0.7)
+	var drawn := 0
+	for person in town.people:
+		if person.active:
+			drawn += 1
+	if drawn > 6:
+		_fail("'Most people drawn' at 6 should cap the people drawn (%d)" % drawn)
+	main.settings.world["day_minutes"] = 48.0
+	main.apply_world()
+	if not is_equal_approx(DayNight.day_minutes, 48.0):
+		_fail("The day length setting should reach the clock")
+	main.settings.world = LauncherSettings.WORLD_DEFAULTS.duplicate()
+	main.apply_world()
+	var reread := LauncherSettings.new("user://smoke_world_settings.json")
+	reread.world["curfew"] = 99.0
+	reread.world["npc_cap"] = 12
+	reread.save_settings()
+	reread.load_settings()
+	if not is_equal_approx(float(reread.world["curfew"]), 26.0) or int(reread.world["npc_cap"]) != 12:
+		_fail("World settings should save, load and stay in range (%s)" % str(reread.world))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://smoke_world_settings.json"))
+	main.in_tray = true  # hidden (like a game running): the power check freezes the town
+	main._update_power()
+	var someone: Townsperson = town.people[town.people.size() - 1]
+	var was := someone.global_position
+	main.day_night.set_hour(17.5)
+	await _seconds(0.7)
+	if someone.global_position != was:
+		_fail("While frozen (a game running) the town shouldn't move (%s: %s -> %s, frozen %s)" % [someone.person_name, str(was), str(someone.global_position), town.frozen])
+	if not town.frozen:
+		_fail("Hidden in the tray, the town should be frozen")
+	main.in_tray = false
+	main._update_power()
+	main.day_night.set_hour(12.0)
+	await _seconds(0.7)
+	_player.global_position = start
+	_player.velocity = Vector3.ZERO
+	await _frames(3)
+
+
+func _check_traffic() -> void:
+	var main: Node = _main
+	var traffic: TownTraffic = main.traffic
+	var start := _player.global_position
+	if traffic == null or traffic.signals.is_empty() or TrafficLanes.parking_spots().size() < 20:
+		_fail("The town needs traffic, traffic lights and parking spots")
+		return
+	main.day_night.set_hour(8.5)  # rush hour
+	_player.global_position = Vector3(60.0, 0.2, 40.0)
+	_player.velocity = Vector3.ZERO
+	await _seconds(1.5)
+	if traffic.active_count() < 8:
+		_fail("At rush hour there should be cars on the road (%d)" % traffic.active_count())
+	var before := {}
+	for v in traffic.vehicles:
+		if v.in_use:
+			before[v.index] = v.pos
+	await _seconds(4.0)
+	var moved := 0
+	for v in traffic.vehicles:
+		if v.in_use and before.has(v.index) and v.pos.distance_to(before[v.index]) > 3.0:
+			moved += 1
+	if moved < before.size() / 2.0:
+		_fail("Most cars should be driving (%d of %d moved)" % [moved, before.size()])
+	var closest := INF
+	for v in traffic.vehicles:
+		for o in traffic.vehicles:
+			if v.index < o.index and v.in_use and o.in_use:
+				closest = minf(closest, v.pos.distance_to(o.pos))
+	if closest < 2.4:
+		_fail("Cars shouldn't drive into each other (closest %.1f m)" % closest)
+	# A red light holds a car at its line; one in the crossing never sits on red.
+	var red_ok := true
+	for v in traffic.vehicles:
+		if v.in_use and TrafficLanes.kinds[v.node] == "signal" and traffic.light_state(v.node, v.axis) == "red" \
+				and v.dist < v.stop_at - 6.0 and v.stop_at - v.dist < 12.0 and v.speed > 9.0:
+			red_ok = false
+	if not red_ok:
+		_fail("A car close to a red light should be braking")
+	# A car stops for you standing in its lane.
+	var car_ahead: TownTraffic.Vehicle = null
+	for v in traffic.vehicles:
+		if v.in_use and v.speed > 4.0 and v.stop_at - v.dist > 30.0:
+			car_ahead = v
+			break
+	if car_ahead:
+		var spot := car_ahead.pos + car_ahead.heading * 14.0
+		_player.global_position = Vector3(spot.x, 0.2, spot.y)
+		_player.velocity = Vector3.ZERO
+		await _seconds(3.0)
+		var gap := car_ahead.pos.distance_to(Vector2(_player.global_position.x, _player.global_position.z))
+		if car_ahead.in_use and (gap < 2.0 or car_ahead.speed > 1.0):
+			_fail("A car should stop short of you standing in its lane (%.1f m, %.1f m/s)" % [gap, car_ahead.speed])
+	# Settings: fewer cars, no parked ones.
+	main.settings.world["traffic_cars"] = 3
+	main.settings.world["parked_cars"] = 5
+	main.apply_world()
+	await _seconds(1.0)
+	if traffic.max_cars != 3 or traffic.parked.size() != 5:
+		_fail("Traffic settings should apply (%d cars max, %d parked)" % [traffic.max_cars, traffic.parked.size()])
+	# Borrow a parked car, drive it off, leave it far away: it goes back and its spot fills.
+	var pc: ParkedCar = traffic.parked[0]
+	_player.global_position = pc.global_position + pc.global_basis.x * 2.5 + Vector3(0, 0.3, 0)
+	_player.velocity = Vector3.ZERO
+	await _frames(3)
+	if not pc.get_prompt().contains("Borrow"):
+		_fail("A parked car should offer to be borrowed ('%s')" % pc.get_prompt())
+	var borrowed: Car = traffic.borrow(pc, _player)
+	await _frames(3)
+	if _player.driving != borrowed or not borrowed.borrowed or traffic.parked.size() != 4:
+		_fail("Borrowing should put you in the car (driving %s, parked %d)" % [str(_player.driving), traffic.parked.size()])
+	var save := SaveGame.new("user://smoke_traffic_save.json").collect(main)
+	if bool((save.get("player", {}) as Dictionary).get("driving", false)):
+		_fail("A save in a borrowed car shouldn't say you're driving your own")
+	borrowed.linear_velocity = Vector3.ZERO
+	borrowed.try_exit()
+	await _frames(3)
+	var away := Vector3.ZERO  # the far side of town
+	for spot: Vector3 in [Vector3(-25.0, 0.3, 60.0), Vector3(150.0, 0.3, 26.0), Vector3(95.0, 0.3, -50.0), Vector3(20.0, 0.3, 90.0)]:
+		if spot.distance_to(borrowed.global_position) > away.distance_to(borrowed.global_position):
+			away = spot
+	_player.global_position = away
+	_player.velocity = Vector3.ZERO
+	await _seconds(1.0)
+	if is_instance_valid(borrowed) and not borrowed.is_queued_for_deletion() and traffic.borrowed.has(borrowed):
+		_fail("A borrowed car left far behind should go back (driver %s, driving %s, %.0f m)" % [str(borrowed.driver), str(_player.driving), borrowed.global_position.distance_to(_player.global_position)])
+	if traffic.parked.size() != 5:
+		_fail("The borrowed car's spot should fill again (%d parked)" % traffic.parked.size())
+	# Hidden (a game running): the traffic freezes.
+	main.in_tray = true
+	main._update_power()
+	var frozen_at := {}
+	for v in traffic.vehicles:
+		if v.in_use:
+			frozen_at[v.index] = v.pos
+	await _seconds(1.0)
+	for v in traffic.vehicles:
+		if v.in_use and frozen_at.has(v.index) and v.pos != frozen_at[v.index]:
+			_fail("Frozen traffic shouldn't move")
+			break
+	main.in_tray = false
+	main._update_power()
+	main.settings.world = LauncherSettings.WORLD_DEFAULTS.duplicate()
+	main.apply_world()
+	main.day_night.set_hour(12.0)
+	_player.global_position = start
+	_player.velocity = Vector3.ZERO
+	await _frames(3)
+
+
+func _check_services_and_boats() -> void:
+	var main: Node = _main
+	var fleet: ServiceFleet = main.traffic.fleet
+	var boats: TownBoats = main.boats
+	var start := _player.global_position
+	if fleet == null or fleet.bays.size() != 5 or fleet.stops.size() < 5 or fleet.bus == null or boats == null:
+		_fail("The town needs its service fleet (%s), bus stops and boats" % (str(fleet.bays.keys()) if fleet else "none"))
+		return
+	main.day_night.set_hour(10.0)
+	await _seconds(0.5)
+	# The fire truck goes out with its beacons on, and parks back in its bay.
+	var fire: TownTraffic.Vehicle = fleet.bays["fire"]["vehicle"]
+	var bay: StaticBody3D = fleet.bays["fire"]["body"]
+	if not fleet.dispatch("fire") or not fire.in_use or bay.visible or not fire.flashing:
+		_fail("Dispatching the fire truck should take it out of its bay with its beacons on")
+	var from := fire.pos
+	await _seconds(4.0)
+	if fire.pos.distance_to(from) < 5.0:
+		_fail("The fire truck should drive off (%.1f m)" % fire.pos.distance_to(from))
+	fleet._park_now("fire")
+	if fire.in_use or not bay.visible:
+		_fail("Parked again, the fire truck should stand in its bay")
+	# The bus: get on at a stop, ride, get off.
+	var bus := fleet.bus
+	var waited := 0.0
+	while not bus.at_stop() and waited < 40.0:
+		await _seconds(0.5)
+		waited += 0.5
+	if not bus.at_stop() or not bus.get_prompt().contains("Ride the bus"):
+		_fail("The bus should come to a stop and offer a ride ('%s')" % bus.get_prompt())
+	else:
+		_player.global_position = bus.get_stand_point() + Vector3(0, 0.3, 0)
+		_player.velocity = Vector3.ZERO
+		await _frames(2)
+		bus.use(_player)
+		var seat_from := _player.global_position
+		await _seconds(12.0)
+		if _player.seated_on != bus or _player.global_position.distance_to(bus.get_seat_feet()) > 0.2:
+			_fail("Riding the bus you should stay in your seat (seated %s)" % str(_player.seated_on))
+		if _player.global_position.distance_to(seat_from) < 5.0:
+			_fail("The bus should carry you along (%.1f m)" % _player.global_position.distance_to(seat_from))
+		_player.stand_up()
+		if _player.seated_on != null:
+			_fail("Standing up should get you off the bus")
+	# The ferry: walk aboard over the gangway, and it carries you.
+	var ferry := boats.ferry
+	boats.dock_ferry()  # it may be out on an earlier cruise
+	await _frames(3)
+	if ferry.moving or boats.gangway.disabled:
+		_fail("Moored, the ferry should have its gangway out")
+	_player.global_position = Vector3(196.5, 0.4, 14.0)
+	_player.velocity = Vector3.ZERO
+	await _frames(20)
+	Input.action_press("move_right")
+	for _i in 90:
+		_player.rotation.y = 0.0
+		await physics_frame
+	Input.action_release("move_right")
+	await _frames(10)
+	if not boats.aboard(_player):
+		_fail("You should be able to walk aboard the ferry over the gangway (%s)" % str(_player.global_position))
+	boats.depart_ferry()
+	var ferry_from := ferry.pos
+	await _seconds(8.0)
+	if ferry.pos.distance_to(ferry_from) < 5.0 or not boats.aboard(_player):
+		_fail("The ferry should sail off with you aboard (moved %.1f m, aboard %s)" % [ferry.pos.distance_to(ferry_from), boats.aboard(_player)])
+	# Every sailing keeps its slot at any day length: a cruise and its
+	# turnaround fit in the gap between sailings (sailed here frame by frame).
+	boats.frozen = true
+	var day_was := DayNight.day_minutes
+	for minutes: float in [12.0, 24.0, 120.0]:
+		DayNight.day_minutes = minutes
+		boats.dock_ferry()
+		boats.depart_ferry()
+		var took := 0.0
+		while ferry.moving and took < 3600.0:
+			boats._sail(ferry, 1.0 / 30.0)
+			took += 1.0 / 30.0
+		var gap := TownBoats.FERRY_GAP * minutes * 60.0 / 24.0
+		var turnaround: float = TownBoats.ferry_pace()["turnaround"]
+		if ferry.moving or took + turnaround > gap:
+			_fail("On a %d-minute day the ferry's cruise (%.0f s) and turnaround (%.0f s) should fit the %.0f s between sailings" % [minutes, took, turnaround, gap])
+	# And the schedule: a whole 12-minute day, 07:50 to midnight, sailed frame
+	# by frame through the scheduler. All four sailings leave, each in its slot.
+	DayNight.day_minutes = 12.0
+	boats.dock_ferry()
+	boats._done_today.clear()
+	boats._docked_at = -INF
+	var step := 1.0 / 30.0
+	var hour := 7.85
+	var left_at: Array[float] = []
+	while hour < 24.0:
+		var was_moving := ferry.moving
+		boats._time += step
+		boats._schedule(hour)
+		if ferry.moving and not was_moving:
+			left_at.append(hour)
+		if ferry.moving:
+			boats._sail(ferry, step)
+		hour += step / (DayNight.day_minutes * 60.0 / 24.0)
+	var slots_ok := left_at.size() == TownBoats.FERRY_TIMES.size()
+	for k in mini(left_at.size(), TownBoats.FERRY_TIMES.size()):
+		var due: float = TownBoats.FERRY_TIMES[k]
+		slots_ok = slots_ok and left_at[k] >= due and left_at[k] < due + 0.1
+	if not slots_ok:
+		_fail("On a 12-minute day the ferry should leave at 8, 12, 16 and 20 (left at %s)" % str(left_at))
+	for role: String in ["fishing_a", "fishing_b"]:  # the scheduler sent them out too: home again
+		var boat := boats._boat(role)
+		boat.moving = false
+		boat.pos = boats._out_course[role][0]
+		boat.heading = Vector2(1, 0)
+		boats._place(boat)
+	boats._done_today.clear()
+	DayNight.day_minutes = day_was
+	boats.dock_ferry()
+	boats.frozen = false
+	# Settings and the freeze.
+	main.settings.world["bus"] = false
+	main.settings.world["services"] = false
+	main.settings.world["boats"] = false
+	main.apply_world()
+	if fleet.bus_on or fleet.services_on or boats.enabled:
+		_fail("The bus, services and boats switches should apply")
+	main.in_tray = true
+	main._update_power()
+	var held_at := ferry.pos
+	await _seconds(1.0)
+	if ferry.pos != held_at or not boats.frozen:
+		_fail("While a game runs the boats should stop")
+	main.in_tray = false
+	main._update_power()
+	main.settings.world = LauncherSettings.WORLD_DEFAULTS.duplicate()
+	main.apply_world()
+	_player.global_position = start
+	_player.velocity = Vector3.ZERO
+	main.day_night.set_hour(12.0)
+	await _frames(3)
+
+
 func _check_building() -> void:
 	var main: Node = _main
 	_player.stand_up()

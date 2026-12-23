@@ -1,9 +1,12 @@
 class_name Townsperson
 extends AnimatableBody3D
-## Someone who lives in town. They stroll between spots on the pavements and
-## the market, stop for a bit, and turn to face you when you come close.
-## E: they say something (a speech bubble over their head): a friendly line,
-## a hint, or what's next in your planner.
+## Someone who lives in town (see Residents and TownPeople). They follow
+## their day: TownPeople gives them a plan (a spot, an area to wander, a seat,
+## or a door to go in at), they walk there along the pavements and stay, and
+## turn to face you when you come close. Indoors (at home, at an office) they
+## are out of sight. E: they say something (a speech bubble over their head):
+## a friendly line, a hint, what's next in your planner, or, for staff on
+## shift, what they can do for you (StaffServices).
 ##
 ## Waiting: at the 10-minute heads-up, whoever is bringing the reminder walks
 ## to a bench in your garden (a garden bench by the path, or one you placed)
@@ -61,6 +64,23 @@ var bench: Node3D = null
 var _reading := true
 var _greet_cool := 0.0
 var _you_were_indoors := true
+## Who they are in town (set by TownPeople).
+var messenger := false  # one of the six friends who run planner errands
+var work := ""  # Residents.JOBS key, or ""
+var home_key := ""
+## Their day: the place key they're on, what it means (TownPeople.plan_for)
+## and the day hour it started.
+var plan_key := ""
+var plan: Dictionary = {}
+var plan_since := 0.0
+## In a building, out of sight.
+var indoors := false
+## Shown, animated and colliding (near you); otherwise simulated on paper.
+var active := true
+## Staff who came out to their door to see you.
+var stepped_out := false
+var sitting := false
+var _shape: CollisionShape3D
 
 
 ## model: a Kenney Mini Characters id ("female-a"); empty, or its file
@@ -84,6 +104,7 @@ func setup(who: String, said: Array, colours: Array, hair_style: int, walk_spots
 	shape.shape = capsule
 	shape.position.y = 0.875
 	add_child(shape)
+	_shape = shape
 	_bubble = Label3D.new()
 	_bubble.position.y = 2.1
 	_bubble.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM  # long lines grow upwards, clear of the name tag
@@ -107,7 +128,7 @@ func setup(who: String, said: Array, colours: Array, hair_style: int, walk_spots
 	add_child(tag)
 	for mesh: VisualInstance3D in find_children("*", "VisualInstance3D", true, false):
 		mesh.layers = DayNight.OUTSIDE
-	_target = spots[randi() % spots.size()]
+	_target = spots[randi() % spots.size()] if not spots.is_empty() else Vector2.ZERO
 
 
 func _ready() -> void:
@@ -116,6 +137,9 @@ func _ready() -> void:
 
 
 func get_prompt() -> String:
+	var service := StaffServices.offer(self)
+	if state == "wander" and not service.is_empty():
+		return "[E]  %s: %s" % [person_name, service]
 	if state == "bench":
 		return "[E]  Talk to %s (waiting for your %s)" % [person_name, job.get("time", "")]
 	if state == "stay" or state == "knock":
@@ -133,7 +157,10 @@ func use(player: Node) -> void:
 			say("Right, I'll leave you to it. See you!", 4.0)
 			_go_back()
 		_:
-			say(next_line())
+			if not StaffServices.offer(self).is_empty():
+				say(StaffServices.serve(self, player), 7.0)
+			else:
+				say(next_line())
 	player.did("talk")
 
 
@@ -145,6 +172,7 @@ func busy() -> bool:
 
 ## Go and wait on this bench in your garden until the planner sends them.
 func wait_on(item: Dictionary, seat: Node3D) -> void:
+	_leave_building()
 	job = item
 	bench = seat
 	state = "to_bench"
@@ -167,6 +195,7 @@ func on_duty() -> bool:
 ## Set off to bring you this planner item (getting up off the bench if
 ## they were waiting).
 func send(item: Dictionary) -> void:
+	_leave_building()
 	look.hold("")
 	bench = null
 	job = item
@@ -201,6 +230,8 @@ func next_line() -> String:
 			var until: int = Planner.minutes_of(str(next["time"])) - (now["hour"] * 60 + now["minute"])
 			if until >= 0 and until <= 180:
 				return "Don't forget: %s. That's in %s." % [Planner.describe(next), _in_words(until)]
+	if lines.is_empty():
+		return "Hello!"
 	var line: String = lines[_line_index % lines.size()]
 	_line_index += 1
 	return line
@@ -257,29 +288,152 @@ func _physics_process(delta: float) -> void:
 	if state == "bench":
 		global_position.y = bench.global_position.y
 	else:
-		var ground := island.height_at(global_position.x, global_position.z)
-		if absf(global_position.z - Town.ROAD_Z) > Island.ROAD_HALF_WIDTH and global_position.x > 90.0:
-			ground = maxf(ground, Island.FLAT + 0.13)  # up on the pavement
+		var ground: float = main.town_people.ground_at(global_position.x, global_position.z)
 		global_position.y = lerpf(global_position.y, ground, minf(1.0, delta * 10.0))
 	rotation.y = _heading
 	var idle := "stand"
 	if state == "bench":
 		idle = "sit_read" if _reading else "sit_sip"
+	elif sitting and not moving:
+		idle = "sit"
 	var pose := _pose if _pose_time > 0.0 else ("walk" if moving else idle)
 	look.animate(delta, pose, _speed if moving else 0.0)
 
 
+## Living their day: on the way to their plan's spot, or there.
 func _wander(me: Vector2, you: Vector2, delta: float) -> bool:
-	if me.distance_to(you) < TALK_RANGE:
+	if me.distance_to(you) < TALK_RANGE and not sitting:
 		_face(you - me, delta)  # stop and look at you
-	elif _wait > 0.0:
+		return false
+	if _wait > 0.0:
 		_wait -= delta
-	elif me.distance_to(_target) < 0.4:
-		_wait = randf_range(2.0, 7.0)
-		_target = spots[randi() % spots.size()]
-	else:
-		return _walk_towards(_target, WALK_SPEED, delta)
-	return false
+		if sitting or _at_spot(me):
+			_face(plan.get("face", Vector2.ZERO), delta)
+		return false
+	if me.distance_to(_target) < 0.45:
+		_arrive()
+		return false
+	sitting = false
+	var far := me.distance_to(_target) > 40.0
+	return _follow_route(_target, WALK_SPEED * (1.5 if far else 1.0), delta)
+
+
+func _at_spot(me: Vector2) -> bool:
+	return plan.has("point") and me.distance_to(plan["point"]) < 0.6
+
+
+## Got to where their plan says: go in, sit down, or pick the next spot.
+func _arrive() -> void:
+	if bool(plan.get("inside", false)) and not stepped_out:
+		indoors = true
+		return
+	var spots_here: Array = plan.get("area", [])
+	if not spots_here.is_empty():
+		_wait = randf_range(3.0, 9.0)
+		_target = spots_here[randi() % spots_here.size()]
+		return
+	sitting = bool(plan.get("sit", false))
+	_wait = randf_range(4.0, 10.0)
+	var face: Vector2 = plan.get("face", Vector2.ZERO)
+	if face != Vector2.ZERO:
+		_heading = atan2(-face.x, -face.y)
+
+
+## Out of the door (or up off a chair) for an errand.
+func _leave_building() -> void:
+	indoors = false
+	sitting = false
+	stepped_out = false
+	set_active(true)  # an errand always plays out in full, wherever you are
+
+
+## Take on a new plan from TownPeople (out of the door if they were in).
+func set_plan(new_plan: Dictionary) -> void:
+	plan = new_plan
+	indoors = false
+	stepped_out = false
+	sitting = false
+	_wait = 0.0
+	_route.clear()
+	_route_goal = Vector2(INF, INF)
+	_target = _plan_target()
+
+
+func _plan_target() -> Vector2:
+	if plan.has("point"):
+		return plan["point"]
+	var spots_here: Array = plan.get("area", [])
+	if not spots_here.is_empty():
+		return spots_here[randi() % spots_here.size()]
+	return Vector2(global_position.x, global_position.z)
+
+
+## There (or settled indoors) already?
+func arrived() -> bool:
+	if indoors:
+		return true
+	var me := Vector2(global_position.x, global_position.z)
+	if plan.has("area"):
+		var spots_here: Array = plan["area"]
+		return spots_here.any(func(p: Vector2) -> bool: return me.distance_to(p) < 3.0)
+	return me.distance_to(_plan_target()) < 0.6
+
+
+## Be there now, as if they'd walked: nobody was watching.
+func arrive_now() -> void:
+	var to := _plan_target()
+	_target = to
+	_route.clear()
+	global_position = Vector3(to.x, main.town_people.ground_at(to.x, to.y), to.y)
+	_arrive()
+
+
+## One cheap step while nobody's near: no animation, no physics.
+func paper_step(delta: float, speed: float) -> void:
+	if _wait > 0.0:
+		_wait -= delta
+		return
+	var me := Vector2(global_position.x, global_position.z)
+	if me.distance_to(_target) < 0.45:
+		_arrive()
+		return
+	_follow_route(_target, speed, delta)
+
+
+## Staff working indoors come out to the door to see you, and go back in.
+func step_out() -> void:
+	indoors = false
+	stepped_out = true
+	_wait = 0.0
+	var door_point: Vector2 = plan["point"]
+	global_position = Vector3(door_point.x, main.town_people.ground_at(door_point.x, door_point.y), door_point.y)
+	_target = door_point
+	var face: Vector2 = -TownPlaces.facing_in(str(plan.get("door", "")))
+	_heading = atan2(-face.x, -face.y)
+
+
+func step_in() -> void:
+	stepped_out = false
+	_target = plan["point"]
+	_arrive()
+
+
+## Near you: shown, animated and solid. Otherwise hidden and simulated.
+func set_active(on: bool) -> void:
+	var show_me := on and not indoors
+	active = on
+	if visible != show_me:
+		visible = show_me
+		process_mode = Node.PROCESS_MODE_INHERIT if show_me else Node.PROCESS_MODE_DISABLED
+		if _shape:
+			_shape.set_deferred("disabled", not show_me)
+		if show_me:
+			global_position.y = main.town_people.ground_at(global_position.x, global_position.z)
+
+
+func set_shadows(on: bool) -> void:
+	for mesh: GeometryInstance3D in look.find_children("*", "GeometryInstance3D", true, false):
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## On the way to you: call out when they spot you, tell you when they get
@@ -290,26 +444,26 @@ func _fetch(me: Vector2, you: Vector2, delta: float) -> bool:
 		main.show_toast("%s couldn't catch up with you. Reminder: %s" % [person_name, Planner.describe(job)])
 		_go_back()
 		return false
-	var indoors: bool = main.is_indoors(main.player.global_position)
+	var you_inside: bool = main.is_indoors(main.player.global_position)
 	var distance := me.distance_to(you)
-	if not indoors and distance <= TALK_RANGE - 0.6:
+	if not you_inside and distance <= TALK_RANGE - 0.6:
 		_tell("There you are! ")
 		return false
-	if indoors and me.distance_to(TownPeople.DOOR_POINT) < 0.6:
+	if you_inside and me.distance_to(TownPeople.DOOR_POINT) < 0.6:
 		state = "knock"
 		_stay = DOOR_WAIT
 		_knocks = 0
 		_knock()
 		return false
-	if not indoors and _at_shore and distance < SHOUT_RANGE * 1.6:
+	if not you_inside and _at_shore and distance < SHOUT_RANGE * 1.6:
 		_tell("Hey! Out there! ")  # you're swimming: they shout it from the beach
 		return false
-	if not indoors and distance < SHOUT_RANGE and distance > TALK_RANGE + 2.0 and _shout_cool <= 0.0:
+	if not you_inside and distance < SHOUT_RANGE and distance > TALK_RANGE + 2.0 and _shout_cool <= 0.0:
 		_shout()
 	if _pose_time > 0.0:  # stop for a moment to wave
 		_face(you - me, delta)
 		return false
-	return _follow_route(TownPeople.DOOR_POINT if indoors else you, HURRY_SPEED, delta)
+	return _follow_route(TownPeople.DOOR_POINT if you_inside else you, HURRY_SPEED, delta)
 
 
 func _shout() -> void:
@@ -404,11 +558,11 @@ func _on_bench(you: Vector2) -> void:
 		_go_back()
 		return
 	_heading = bench.global_rotation.y + PI
-	var indoors: bool = main.is_indoors(main.player.global_position)
-	var came_out := _you_were_indoors and not indoors
-	_you_were_indoors = indoors
+	var you_inside: bool = main.is_indoors(main.player.global_position)
+	var came_out := _you_were_indoors and not you_inside
+	_you_were_indoors = you_inside
 	var distance := Vector2(global_position.x, global_position.z).distance_to(you)
-	if not indoors and _greet_cool <= 0.0 and distance < 25.0 and (came_out or distance < 8.0):
+	if not you_inside and _greet_cool <= 0.0 and distance < 25.0 and (came_out or distance < 8.0):
 		_greet_cool = 60.0
 		_pose = "sit_wave"
 		_pose_time = 1.8
@@ -429,7 +583,7 @@ func _go_back() -> void:
 	job = {}
 	_route.clear()
 	_route_goal = Vector2(INF, INF)
-	_target = spots[randi() % spots.size()]
+	_target = _plan_target()
 
 
 ## Walk the planned route to `goal` (re-planned every couple of seconds or

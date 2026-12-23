@@ -40,6 +40,11 @@ const MODEL_SCALE := 1.3  # roof stays below eye height, so the rack is in reach
 const WHEEL_Y := -0.05  # height of the wheel hubs, in the car's own space
 const WHEEL_REST := 0.14
 
+## Which Car Kit model the body is (yours is the sports sedan; town cars you
+## borrow are whatever was parked).
+var model_path := MODEL_PATH
+## A town car you borrowed: it goes back where it came from once you leave it.
+var borrowed := false
 var fuel := 28.0
 ## 1 = like new. Dents from crashes take top speed and power away.
 var condition := 1.0
@@ -85,7 +90,8 @@ var _cockpit_frame: Node3D  # roof, pillars and doors seen from the driver's sea
 var _wheel_specs: Array[Dictionary] = []
 
 
-func _init() -> void:
+func _init(body_model := MODEL_PATH) -> void:
+	model_path = body_model
 	name = "Car"
 	mass = 1150.0
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
@@ -326,6 +332,8 @@ func get_prompt() -> String:
 	if driver:
 		return ""
 	var state := "Fuel %d%%   Condition %d%%" % [roundi(fuel_share() * 100.0), roundi(condition * 100.0)]
+	if borrowed:
+		return "[E]  Get in (borrowed: leave it anywhere)      %s" % state
 	return "[E]  Get in the car      [Tab]  Boot      %s" % state
 
 
@@ -428,8 +436,10 @@ func toggle_radio() -> void:
 
 # ---------------------------------------------------------------- cargo
 
+## A borrowed town car takes nothing: it isn't saved, and it drives off home
+## once you leave it, so whatever was in it would be lost.
 func can_store() -> bool:
-	return driver == null and cargo.size() < CARGO_SLOTS
+	return not borrowed and driver == null and cargo.size() < CARGO_SLOTS
 
 
 ## Puts something you're carrying on the passenger seat / footwell.
@@ -494,20 +504,20 @@ func ride_height() -> float:
 ## (so they spin and steer), and the car's size is measured from the body.
 ## Returns false, building nothing, if the model can't be loaded.
 func _build_model_body() -> bool:
-	if not ResourceLoader.exists(MODEL_PATH):
-		push_warning("Car: %s is missing, using the built-in car." % MODEL_PATH)
+	if not ResourceLoader.exists(model_path):
+		push_warning("Car: %s is missing, using the built-in car." % model_path)
 		return false
-	var scene := load(MODEL_PATH) as PackedScene
+	var scene := load(model_path) as PackedScene
 	var model := scene.instantiate() as Node3D if scene else null
 	if model == null:
-		push_warning("Car: couldn't load %s, using the built-in car." % MODEL_PATH)
+		push_warning("Car: couldn't load %s, using the built-in car." % model_path)
 		return false
 	var tyres: Array[MeshInstance3D] = []
 	for child in model.get_children():
-		if child is MeshInstance3D and String(child.name).begins_with("wheel-"):
+		if child is MeshInstance3D and is_road_wheel(String(child.name)):
 			tyres.append(child as MeshInstance3D)
 	if tyres.size() != 4:
-		push_warning("Car: %s doesn't have four wheels, using the built-in car." % MODEL_PATH)
+		push_warning("Car: %s doesn't have four wheels, using the built-in car." % model_path)
 		model.free()
 		return false
 	uses_model = true
@@ -543,6 +553,11 @@ func _build_model_body() -> bool:
 	_shell = model
 	_build_cockpit_frame(waist)
 	return true
+
+
+## A wheel the car stands on ("wheel-front-left"), not a spare on the back.
+static func is_road_wheel(part: String) -> bool:
+	return part.begins_with("wheel-") and (part.ends_with("left") or part.ends_with("right"))
 
 
 ## The model's windows are painted on, so from the driver's seat the body is

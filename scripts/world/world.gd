@@ -10,6 +10,7 @@ const SeaShader := preload("res://shaders/sea.gdshader")
 var island: Island
 ## Lamps that come on at night (street lamps, porch light, town windows).
 var night_lights: Array[Node3D] = []
+var town: Town
 
 
 func build(house: HouseExterior) -> void:
@@ -19,7 +20,8 @@ func build(house: HouseExterior) -> void:
 	_build_sea()
 	_build_boundary()
 	house.build(self)
-	Town.new().build(self)
+	town = Town.new()
+	town.build(self)
 	_set_outside_layer(self)
 
 

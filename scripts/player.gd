@@ -32,6 +32,7 @@ signal did_something(what: String)
 
 const WALK_SPEED := 4.0
 const SPRINT_SPEED := 7.0
+const BOOST := 1.2  # walking and running, after a check-up
 const JUMP_VELOCITY := 4.5
 const ACCELERATION := 12.0
 const MOUSE_SENSITIVITY := 0.0025
@@ -161,6 +162,7 @@ var _step_travel := 0.0
 
 
 func _ready() -> void:
+	add_to_group("player")
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = BODY_RADIUS
 	capsule.height = BODY_HEIGHT
@@ -314,6 +316,10 @@ func on_action(event: InputEvent) -> void:
 		_on_interact_released()
 	elif event.is_action_pressed("remove_game") and focused and held == null:
 		remove_requested.emit(focused)
+
+
+## Until when (seconds since start) the doctor's check-up has you moving faster.
+var boost_until := 0.0
 
 
 ## Holding the remote up close: the mouse points and clicks its buttons;
@@ -673,6 +679,8 @@ func _move(delta: float) -> void:
 	else:
 		var direction := (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
 		var speed := SPRINT_SPEED if Input.is_action_pressed("sprint") else WALK_SPEED
+		if Time.get_ticks_msec() / 1000.0 < boost_until:
+			speed *= BOOST  # a clean bill of health from the doctor
 		if crawling:
 			speed = CRAWL_SPEED
 		elif crouching:
@@ -1527,6 +1535,9 @@ func _open_inventory() -> void:
 			did("open_starter")
 		elif focused.name == "Mailbox":
 			did("open_mailbox")
+	elif focused and focused.is_in_group("car") and focused.get("borrowed"):
+		toast("It's a borrowed car: keep your things in your own")
+		open_container(null, "")
 	elif focused and focused.is_in_group("car"):
 		open_container(focused.boot, "Car boot")
 	else:
