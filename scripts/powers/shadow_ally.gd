@@ -7,6 +7,7 @@ const SEES := 24.0
 
 var powers: Powers
 var kind := "slime"
+var left := INF  # seconds it stays
 var _cool := 0.5
 var _age := randf() * 6.0
 
@@ -27,6 +28,11 @@ func _physics_process(delta: float) -> void:
 		return
 	_age += delta
 	_cool -= delta
+	left -= delta
+	if left <= 0.0:
+		PowerFx.burst(get_parent(), global_position + Vector3(0, 0.8, 0), Color(0.2, 0.1, 0.5), 16, 4.0, 0.16, 0.8, "smoke")
+		queue_free()
+		return
 	var stats: Dictionary = Monster.KINDS[kind]
 	var foe := monsters.nearest(global_position, SEES)
 	var you := powers.player.global_position

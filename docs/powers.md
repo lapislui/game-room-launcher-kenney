@@ -1,6 +1,6 @@
 # Powers: every form, and where the ideas come from
 
-18 powers, 51 forms. **O** picks a power, **R** changes its form (D-pad right on a controller), **LMB** and **RMB** use it. The list the game reads is `scripts/powers/power_book.gd`.
+18 powers, 51 forms. **O** picks a power, **R** changes its form (D-pad right on a controller), **LMB** and **RMB** use it. **T** (D-pad down) is the power's big move, the same one for all its forms, with a wait before the next. The list the game reads is `scripts/powers/power_book.gd`.
 
 The names, looks and effects are the game's own. No show's or comic's characters, names, logos or art are used; only the general ideas of how such powers work.
 
@@ -16,6 +16,8 @@ Lines shot from the wrist, and hands that cling to walls.
 | Traps | web shot: sticks a monster to the spot | web grabber: drags everything to one point |
 | Volt | leap in with an electric punch | camouflage: monsters lose you until you strike |
 
+**T, Cocoon:** reel every monster there into one bundle and hang it up. Every 22 seconds.
+
 ### Flight Suit
 
 A reactor in the chest feeds the boots, the palms and everything else.
@@ -26,6 +28,8 @@ A reactor in the chest feeds the boots, the palms and everything else.
 | Heavy Armour | six homing missiles | ground slam |
 | Nano | chest beam: goes through everything in line | energy shield for 4 seconds |
 
+**T, Orbital Beam:** a beam from orbit follows where you look. Every 30 seconds.
+
 ### Super Speed
 
 So fast that water holds you, the world looks slow and walls are mostly gaps.
@@ -35,6 +39,8 @@ So fast that water holds you, the world looks slow and walls are mostly gaps.
 | Runner | dash | slow time on / off |
 | Lightning Runner | throw the lightning you've built up (more at a run) | spin your arms: a tornado |
 | Phase | vibrate through what's in front of you | leave an afterimage for monsters to chase |
+
+**T, Lap of Honour:** hit every monster near you before the first one falls. Every 20 seconds.
 
 ## Bending
 
@@ -49,6 +55,8 @@ The breath feeds it. Calm it and it turns blue, split it and it's lightning.
 | Combustion | a ray that blows up where it lands | dragon's breath: a wide wall of fire |
 | Cold Fire | split the energy, then one big bolt | redirect: for 3 seconds shots fly back where you look |
 
+**T, Fire Dragon:** a dragon that hunts monsters down. Every 30 seconds.
+
 ### Water
 
 Push and pull. The same water is a whip, a blade of ice or a cure.
@@ -59,6 +67,8 @@ Push and pull. The same water is a whip, a blade of ice or a cure.
 | Ice | three ice spears | freeze everything round you |
 | Healing | heal, and keep healing for 8 seconds | a ring of water whips |
 | Puppet | hold to move a monster by its own water, let go to throw | every monster near you stops dead |
+
+**T, Great Wave:** a wave that carries everything away. Every 22 seconds.
 
 ### Earth
 
@@ -71,6 +81,8 @@ Stand firm and move what's under you. Metal is earth too, and so is lava.
 | Metal | three metal shards | metal armour: a third of the damage for 12 seconds |
 | Lava | spinning lava disc | melt the ground into a pool |
 
+**T, Stone Giant:** a giant climbs out of the ground and fights for you. Every 40 seconds.
+
 ### Air
 
 Go round, never through. Let go of everything and you float.
@@ -81,6 +93,8 @@ Go round, never through. Let go of everything and you float.
 | Dome | air cannon | air shield for 4 seconds, and it throws them back |
 | Weightless | air blade: cuts everything in line | take the air from round a monster |
 
+**T, Eye of the Storm:** a cyclone round you: shots can't get in. Every 30 seconds.
+
 ### Four Elements
 
 All four at once, with every lifetime you've had behind them.
@@ -89,6 +103,8 @@ All four at once, with every lifetime you've had behind them.
 |---|---|---|
 | In turn | fire, ice, rock and air, one after the other | a ring of all four round you |
 | Awakened | all four at once | elemental storm where you look |
+
+**T, Convergence:** all four elements wound together, then let go. Every 35 seconds.
 
 ## Magic
 
@@ -102,6 +118,8 @@ Skip the space in between, or fold it and leave the door open.
 | Gates | open a gate, then a second: walk between them | close them |
 | Swap | swap places with a monster or a loose thing | appear behind a monster and hit it |
 
+**T, Long Drop:** a gate under every monster there, and one high above. Every 24 seconds.
+
 ### Gravity
 
 Decide which way is down, and for whom.
@@ -112,6 +130,8 @@ Decide which way is down, and for whom.
 | Black Hole | throw a black hole | crush everything there flat |
 | Push and Pull | push everything away | pull everything to you |
 
+**T, Little Moon:** the ground wraps round them, and comes down. Every 32 seconds.
+
 ### Lightning
 
 It wants the ground. You choose what's in the way.
@@ -120,6 +140,8 @@ It wants the ground. You choose what's in the way.
 |---|---|---|
 | Lightning | chain lightning | call down a strike |
 | Black Lightning | one heavy black bolt | a thundercloud that keeps striking |
+
+**T, Thunder Rings:** lightning walks outwards from you, three rings of it. Every 26 seconds.
 
 ### Holy Light
 
@@ -131,6 +153,8 @@ It mends, it guards, and through a lens it burns.
 | Sun Lens | sunlight through a drop of water (weak at night) | a ray for every monster in sight, up to 8 |
 | Blessing | for 12 seconds you hit half as hard again and move faster | barrier for 5 seconds |
 
+**T, Sanctuary:** holy ground: heals you, throws monsters and their shots out. Every 35 seconds.
+
 ### Time
 
 Top-tier magic: only the caster moves.
@@ -139,6 +163,8 @@ Top-tier magic: only the caster moves.
 |---|---|---|
 | Stop | monsters and their shots stop for 4 seconds | go back to where you were 4 seconds ago, health too |
 | Haste | you're twice as fast for 10 seconds | a field where monsters crawl |
+
+**T, Weakest Hour:** wind the monsters you see back to a quarter of their health. Every 40 seconds.
 
 ### Grand Explosion
 
@@ -149,6 +175,8 @@ The strongest tiers need a chant, and everyone sees it coming.
 | Explosion | chant, then one huge explosion | meteor shower |
 | Fallen Star | chant, then a pillar of light from the sky | heart grasp: one monster, enormous damage |
 | Space Cut | cut the air itself: hits everything in line | three cuts at once |
+
+**T, Dying Star:** a star falls in on itself where you look. Every 50 seconds.
 
 ## Otherworld
 
@@ -163,6 +191,8 @@ A contract with a spirit. It keeps its side.
 | Frost Fox | summon it: its shots slow monsters down | send it home |
 | Guardian Fox | summon it: it heals you and takes a third of the damage | send it home |
 
+**T, Great Fox:** your fox grows huge for 12 seconds. Every 35 seconds.
+
 ### Shadow Army
 
 Beat a monster and its shadow is yours to call up. Five at most.
@@ -171,6 +201,8 @@ Beat a monster and its shadow is yours to call up. Five at most.
 |---|---|---|
 | Arise | raise the monsters that fell near you | swap places with a shadow |
 | Domain | your ground for 12 seconds: shadows hit twice as hard, monsters crawl | an unseen hand lifts a group and drops it |
+
+**T, Legion:** eight shadows, a king among them, for 14 seconds. Every 40 seconds.
 
 ### Shield
 
@@ -181,6 +213,8 @@ It can't attack, until it's angry.
 | Guardian | a shield hangs in the air where you look (stand on it too) | shield prison: locks a monster in |
 | Wrath | dark fire bursts out of you | prison full of spikes |
 
+**T, Payback:** nothing gets through for 6 seconds, then they get it all back. Every 30 seconds.
+
 ### Devourer
 
 Eat a monster and keep what it could do. Weaken it below a third first; slimes go down whole.
@@ -188,6 +222,8 @@ Eat a monster and keep what it could do. Weaken it below a third first; slimes g
 | Form | LMB | RMB |
 |---|---|---|
 | Devour | swallow a weak monster in front of you (heals you) | use what you ate last |
+
+**T, Maw:** a mouth in the ground swallows what's below half health. Every 30 seconds.
 
 ## How the real ones work, and what that became here
 

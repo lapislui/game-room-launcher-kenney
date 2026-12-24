@@ -3,7 +3,8 @@ extends SceneTree
 ## window. Needs a display (Xvfb on Linux). From the project folder:
 ##   OUT=/some/folder xvfb-run -a -s "-screen 0 1280x720x24" godot --path . \
 ##     --rendering-driver opengl3 --resolution 1280x720 --script res://tests/tools/render_powers.gd
-## PART=first, forms, shapes, builds, body or waves draws only those (run them side by side).
+## PART=first, forms, shapes, builds, body, big1, big2, big3 or waves draws
+## only those (run them side by side).
 ## Uses its own user:// files, never your save.
 
 var _main: Node3D
@@ -46,6 +47,9 @@ func _run() -> void:
 			["gravity", "use_held", 40], ["shield", "throw", 25], ["suit_nano", "use_held", 20], ["time_haste", "use_held", 30], ["blink_gate", "throw", 20]], "2")
 	if part.is_empty() or part == "body":
 		await _body()
+	for third in 3:
+		if part.is_empty() or part == "big%d" % (third + 1):
+			await _big(third)
 	if part.is_empty() or part == "waves":
 		await _waves()
 	quit()
@@ -112,6 +116,67 @@ func _forms_on_golem(shots: Array, tag := "") -> void:
 			node.queue_free()
 		for i in 5:
 			await physics_frame
+
+
+## The big moves, on a few monsters: power, how many frames to wait, and
+## whether it's seen from behind you.
+func _big(third: int) -> void:
+	const SHOTS := [["web", 100, false], ["suit", 100, false], ["speed", 16, false], ["fire", 58, true], ["water", 40, false], ["earth", 92, true],
+		["air", 90, true], ["master", 60, false], ["blink", 20, true], ["gravity", 140, true], ["storm", 32, true], ["light", 120, true],
+		["time", 40, false], ["nova", 100, true], ["summon", 80, true], ["shadow", 70, true], ["shield", 120, true], ["devour", 50, true]]
+	var yard := Vector3(-8, 0.1, 13)
+	for layer: CanvasLayer in _main.find_children("*", "CanvasLayer", true, false):
+		layer.visible = false
+	var camera := Camera3D.new()
+	camera.fov = 62.0
+	root.add_child(camera)
+	for n in range(third, SHOTS.size(), 3):
+		var shot: Array = SHOTS[n]
+		var kinds := ["golem", "slime", "golem", "wisp", "bat"]
+		for k in kinds.size():
+			_main.monsters.spawn(kinds[k], yard + Vector3(-11.0 - k % 2 * 2.0, 0.3, (k - 2) * 2.0)).stunned = 1.0
+		_player.set_third_person(shot[2])
+		_powers.set_current(shot[0])
+		_player.global_position = yard
+		_look_at(yard + Vector3(-11, 1.8 if shot[2] else 0.6, 0))
+		for i in 25:
+			await physics_frame
+		_powers.big.use()
+		if shot[2]:  # from the side and a little up, with you in it
+			camera.global_position = yard + Vector3(4.5, 4.0, 10.5)
+			camera.look_at(yard + Vector3(-5.5, 2.8, 0))
+			camera.make_current()
+		else:
+			_player.camera.make_current()
+		for i in shot[1]:
+			await physics_frame
+		for node: Node3D in _powers.root.get_children():  # close to what it made
+			var off := Vector3.ZERO
+			if node is PowerDragon:
+				off = Vector3(3.5, 2.0, 7.0)
+			elif node is StoneGiant:
+				off = Vector3(8.0, 1.0, 6.5)
+			elif node is Familiar and (node as Familiar).great_left > 0.0:
+				off = Vector3(5.0, 1.0, 6.5)
+			elif shot[0] == "water" and node is BigThing:
+				off = Vector3(-11.0, 2.5, 9.0)
+			if off != Vector3.ZERO:
+				camera.global_position = node.global_position + off
+				camera.look_at(node.global_position + Vector3(0, {"earth": 2.8, "water": 1.5}.get(shot[0], 0.0), 0))
+				camera.make_current()
+		await _save("big_" + str(shot[0]))
+		_powers.set_current("")
+		_powers.forms.reset()
+		_main.monsters.clear()
+		if is_instance_valid(_powers.familiar):
+			_powers.familiar.queue_free()
+			_powers.familiar = null
+		for node in _powers.root.get_children():
+			node.queue_free()
+		for i in 10:
+			await physics_frame
+	_player.set_third_person(false)
+	camera.queue_free()
 
 
 ## Your body casting, seen from in front and to the side.

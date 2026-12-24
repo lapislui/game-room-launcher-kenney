@@ -12,6 +12,7 @@ const REGEN := 12.0  # a second
 
 var health := FULL
 var guard := 1.0  # the share of a hit that gets through (shields, armour)
+var spared := 0.0  # what the guard kept off you (Payback gives it back)
 var _since_hit := REST
 
 
@@ -20,6 +21,7 @@ func _init() -> void:
 
 
 func hurt(amount: float) -> void:
+	spared += amount * (1.0 - guard)
 	amount *= guard
 	if health <= 0.0 or amount <= 0.0:
 		return

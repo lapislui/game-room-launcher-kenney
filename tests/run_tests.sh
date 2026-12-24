@@ -38,6 +38,17 @@ echo "== moves test (how your body casts)"
 if grep -q "SCRIPT ERROR" /tmp/grl_moves.log; then echo "Script errors in the moves test"; exit 1; fi
 if ! grep -q "MOVES TEST PASSED" /tmp/grl_moves.log; then exit 1; fi
 
+echo "== big moves test (T, every power)"
+for PART in 1 2 3 4; do  # side by side
+  PART=$PART "$GODOT" --headless --fixed-fps 60 --path . --script res://tests/big_moves_test.gd >"/tmp/grl_big$PART.log" 2>&1 &
+done
+wait
+cat /tmp/grl_big[1-4].log
+for PART in 1 2 3 4; do
+  if grep -q "SCRIPT ERROR" "/tmp/grl_big$PART.log"; then echo "Script errors in the big moves test"; exit 1; fi
+  if ! grep -q "BIG MOVES TEST PASSED" "/tmp/grl_big$PART.log"; then exit 1; fi
+done
+
 echo "== cover art test (real HTTP against tests/mock_sgdb.py)"
 python3 tests/mock_sgdb.py "$PORT" >/dev/null 2>&1 &
 MOCK_PID=$!

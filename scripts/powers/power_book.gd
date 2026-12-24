@@ -153,6 +153,29 @@ const LIST: Array[Dictionary] = [
 		]},
 ]
 
+## The big move of each power, for all its forms (BigMoves). wait: seconds
+## before you can do it again. cast: how your body does it (HeroMoves).
+const BIG := {
+	"web": {"name": "Cocoon", "text": "reel every monster there into one bundle and hang it up", "wait": 22.0, "cast": "pull"},
+	"suit": {"name": "Orbital Beam", "text": "a beam from orbit follows where you look", "wait": 30.0, "cast": "star"},
+	"speed": {"name": "Lap of Honour", "text": "hit every monster near you before the first one falls", "wait": 20.0, "cast": "burst"},
+	"fire": {"name": "Fire Dragon", "text": "a dragon that hunts monsters down", "wait": 30.0, "cast": "push"},
+	"water": {"name": "Great Wave", "text": "a wave that carries everything away", "wait": 22.0, "cast": "push"},
+	"earth": {"name": "Stone Giant", "text": "a giant climbs out of the ground and fights for you", "wait": 40.0, "cast": "heave"},
+	"air": {"name": "Eye of the Storm", "text": "a cyclone round you: shots can't get in", "wait": 30.0, "cast": "raise"},
+	"master": {"name": "Convergence", "text": "all four elements wound together, then let go", "wait": 35.0, "cast": "raise"},
+	"blink": {"name": "Long Drop", "text": "a gate under every monster there, and one high above", "wait": 24.0, "cast": "slam"},
+	"gravity": {"name": "Little Moon", "text": "the ground wraps round them, and comes down", "wait": 32.0, "cast": "raise"},
+	"storm": {"name": "Thunder Rings", "text": "lightning walks outwards from you, three rings of it", "wait": 26.0, "cast": "raise"},
+	"light": {"name": "Sanctuary", "text": "holy ground: heals you, throws monsters and their shots out", "wait": 35.0, "cast": "mend"},
+	"time": {"name": "Weakest Hour", "text": "wind the monsters you see back to a quarter of their health", "wait": 40.0, "cast": "pull"},
+	"nova": {"name": "Dying Star", "text": "a star falls in on itself where you look", "wait": 50.0, "cast": "raise"},
+	"summon": {"name": "Great Fox", "text": "your fox grows huge for 12 seconds", "wait": 35.0, "cast": "raise"},
+	"shadow": {"name": "Legion", "text": "eight shadows, a king among them, for 14 seconds", "wait": 40.0, "cast": "raise"},
+	"shield": {"name": "Payback", "text": "nothing gets through for 6 seconds, then they get it all back", "wait": 30.0, "cast": "guard"},
+	"devour": {"name": "Maw", "text": "a mouth in the ground swallows what's below half health", "wait": 30.0, "cast": "slam"},
+}
+
 ## How your body casts each form, LMB then RMB (HeroMoves). "" for none.
 const CASTS := {
 	"web": ["", ""], "web_trap": ["flick", "pull"], "web_volt": ["jab", "guard"],

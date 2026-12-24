@@ -2,6 +2,17 @@
 
 Every update to the Game Room Launcher, newest first. Screenshots are renders from the project, kept in [docs/changelog/](docs/changelog/). The player's guide is [README.md](README.md); the project overview is [PROJECT.md](PROJECT.md).
 
+## A big move for every power — December 2026
+
+![The Fire Dragon, Stone Giant, Great Wave, Little Moon, Sanctuary, Maw, Thunder Rings, Orbital Beam and Payback](docs/changelog/power-big-moves.jpg)
+
+- **Press T (D-pad down on a controller) for your power's big move.** There are 18, one per power, and each takes 20 to 50 seconds to come back. The corner of the screen counts down, and a chime tells you it's ready.
+- **Some fight for you:** a fire dragon that hunts monsters, a stone giant that climbs out of the ground, a fox the size of a shed, eight shadows with a king among them.
+- **Some move the monsters:** a wave that carries them off, a web that reels them into one bundle, a gate that drops them out of the sky, a little moon the ground wraps round them.
+- **Some keep you safe:** Sanctuary heals you and throws monsters out, Eye of the Storm blows their shots away, and Payback blocks everything for 6 seconds, then gives it all back.
+- Time winds monsters back to a quarter of their health (the Rift King only loses a quarter). The rest are in [docs/powers.md](docs/powers.md) and the powers window (O).
+- They only work outdoors. If there's nothing to use one on, you don't lose the wait. LMB, RMB and R are the same as before. Third of four steps: new models for the foxes and monsters are next.
+
 ## Your body casts every power its own way — December 2026
 
 ![A fire punch, a flame jet, the chant, a ground slam, calling the storm, an air push, a sweeping cut and healing](docs/changelog/power-moves.jpg)

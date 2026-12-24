@@ -32,6 +32,10 @@ The full list of updates, with every screenshot, is in [CHANGELOG.md](CHANGELOG.
 
 ![Your body before and after, in eight moves](docs/changelog/hero.jpg)
 
+**A big move for every power.** T (D-pad down) calls a fire dragon, a stone giant, a great wave, a little moon and 14 more, each with a wait before the next.
+
+![Nine of the big moves](docs/changelog/power-big-moves.jpg)
+
 **Your body casts every power its own way.** 19 new moves: fire punches, a ground slam, a spear throw, a two-hand push, a chant. Press V to see them.
 
 ![Eight of the casting moves](docs/changelog/power-moves.jpg)
@@ -303,7 +307,7 @@ Xbox, PlayStation and generic USB pads all work (Godot maps them all to the same
 | RT / R2 | Use the selected item, throw | Accelerate |
 | LT / L2 | Use what you're carrying | Brake, reverse |
 | LB RB / L1 R1 | Previous / next hotbar slot | Headlights / radio |
-| D-pad | Up flashlight, down drop, left pocket, right rotate | |
+| D-pad | Up flashlight, down drop (with a power: its big move), left pocket, right rotate (with a power: next form) | |
 | L3 | Sprint | |
 | R3 | Tidy up (everything floats home) | |
 | View / Share | Map | Map |
@@ -342,7 +346,7 @@ The save is `save.json` in the launcher's user folder (`%APPDATA%\Godot\app_user
 | B | Build mode (Tab: Place / Build, F: material, R: rotate, LMB: place) |
 | M | Island map |
 | K | Phone: live map, bus and ferry times, events, where everyone is |
-| O | Powers: pick one, then LMB and RMB use it (R changes its form, 1-9 puts it away) |
+| O | Powers: pick one, then LMB and RMB use it (T is its big move, R changes its form, 1-9 puts it away) |
 | V | First / third person |
 | Middle mouse (hold) | Zoom 2x (binoculars selected + LMB: 5x) |
 | P | Photo mode |

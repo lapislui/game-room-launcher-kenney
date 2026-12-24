@@ -156,6 +156,70 @@ static func tube(points: PackedVector3Array, width: float, shares: Array[float])
 	return _mesh_of(verts, normals, indices, PackedVector2Array(), colours)
 
 
+## A breaking wave 16 m wide and 3.7 m tall, curling over towards -Z. Seen from
+## both sides.
+static func wave() -> ArrayMesh:
+	return _keep("wave", func() -> ArrayMesh:
+		var side := [Vector2(3.4, -1.5), Vector2(2.6, 0.2), Vector2(1.6, 1.7), Vector2(0.6, 2.9), Vector2(-0.5, 3.6), Vector2(-1.5, 3.55), Vector2(-2.2, 2.9),
+			Vector2(-1.5, 2.95), Vector2(-0.8, 2.5), Vector2(-0.3, 1.5), Vector2(-0.3, 0.3), Vector2(-0.8, -1.5)]
+		var out := PackedVector3Array()
+		const ACROSS := 14
+		var corner := func(k: int, j: int) -> Vector3:
+			var share := float(k) / ACROSS * 2.0 - 1.0
+			var tall := (1.0 - 0.75 * pow(absf(share), 3.0)) * (1.0 + 0.09 * sin(k * 2.3))
+			var at: Vector2 = side[j]
+			return Vector3(share * 8.0, at.y * tall if at.y > 0.0 else at.y, at.x + 0.25 * sin(k * 1.7 + j * 0.4))
+		for k in ACROSS:
+			for j in side.size() - 1:
+				var a: Vector3 = corner.call(k, j)
+				var b: Vector3 = corner.call(k + 1, j)
+				var c: Vector3 = corner.call(k + 1, j + 1)
+				var d: Vector3 = corner.call(k, j + 1)
+				out.append_array([a, c, b, a, d, c])
+		return _commit(out))
+
+
+## The foam along its top.
+static func wave_crest() -> ArrayMesh:
+	return _keep("wave_crest", func() -> ArrayMesh:
+		var out := PackedVector3Array()
+		var ball := SphereMesh.new()
+		ball.radial_segments = 6
+		ball.rings = 3
+		for k in 26:
+			var share := k / 25.0 * 2.0 - 1.0
+			var tall := 1.0 - 0.75 * pow(absf(share), 3.0)
+			var size := 0.55 + 0.25 * sin(k * 2.1)
+			var lump := _rough(_triangles(ball), 0.12, k)
+			out.append_array(_moved(lump, Transform3D(Basis.from_scale(Vector3(1.1, 0.75, 1.0) * size), Vector3(share * 7.8, 3.3 * tall + 0.12 * sin(k * 1.3), -1.7 + 0.3 * sin(k * 1.9)))))
+		return _commit(out))
+
+
+## A dragon's head, about 2 m long: snout, jaw, horns and a mane.
+static func dragon_head() -> ArrayMesh:
+	return _keep("dragon_head", func() -> ArrayMesh:
+		var skull := _forward(_lathe([Vector2(0, -0.75), Vector2(0.5, -0.5), Vector2(0.56, -0.05), Vector2(0.36, 0.45), Vector2(0.32, 0.95), Vector2(0, 1.15)], 8))
+		var out := _moved(skull, Transform3D(Basis.from_scale(Vector3(0.95, 0.68, 1.0)), Vector3(0, 0.08, 0)))
+		var jaw := _forward(_lathe([Vector2(0, -0.5), Vector2(0.34, -0.3), Vector2(0.26, 0.6), Vector2(0, 0.95)], 6))
+		out.append_array(_moved(jaw, Transform3D(Basis(Vector3.RIGHT, -0.35).scaled_local(Vector3(1.0, 0.4, 1.0)), Vector3(0, -0.4, -0.1))))
+		var horn := _lathe([Vector2(0.11, 0), Vector2(0.09, 0.4), Vector2(0, 1.15)], 5)
+		var spike := _lathe([Vector2(0.13, 0), Vector2(0, 0.8)], 4)
+		for side: float in [-1.0, 1.0]:
+			out.append_array(_moved(horn, Transform3D(Basis(Vector3.BACK, -side * 0.35) * Basis(Vector3.RIGHT, 1.0), Vector3(side * 0.28, 0.35, 0.1))))
+			for k in 3:
+				out.append_array(_moved(spike, Transform3D(Basis(Vector3.BACK, -side * (0.9 + k * 0.5)) * Basis(Vector3.RIGHT, 1.0), Vector3(side * 0.42, 0.15 - k * 0.2, 0.4))))
+		return _commit(out))
+
+
+## One piece of a dragon's body, 1 m in radius, with a fin on its back.
+static func dragon_part() -> ArrayMesh:
+	return _keep("dragon_part", func() -> ArrayMesh:
+		var out := _forward(_lathe([Vector2(0, -0.8), Vector2(0.6, -0.65), Vector2(0.72, 0), Vector2(0.52, 0.65), Vector2(0, 0.8)], 8))
+		var fin := _lathe([Vector2(0.3, 0), Vector2(0, 0.95)], 4)
+		out.append_array(_moved(fin, Transform3D(Basis(Vector3.RIGHT, 0.65).scaled_local(Vector3(0.3, 1.0, 1.2)), Vector3(0, 0.55, 0.1))))
+		return _commit(out))
+
+
 # ---------------------------------------------------------------- the workshop
 
 static func _keep(id: String, build: Callable) -> ArrayMesh:

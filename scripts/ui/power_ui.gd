@@ -40,7 +40,7 @@ func setup(owner_player: Node, owner_powers: Powers) -> void:
 	_monsters.pressed.connect(_toggle_monsters)
 	row.add_child(_monsters)
 	_card = Label.new()
-	_card.custom_minimum_size = Vector2(862, 176)
+	_card.custom_minimum_size = Vector2(862, 198)
 	_card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_card.add_theme_font_size_override("font_size", 15)
 	box.add_child(_card)
@@ -87,6 +87,7 @@ func _describe(id: String) -> void:
 	var power := Powers.info(id)
 	var lines: Array[String] = [str(power["how"]), str(power["move"])]
 	var all: Array = power["forms"]
+	lines.append("[T]  %s: %s. Every %d seconds." % [PowerBook.BIG[id]["name"], PowerBook.BIG[id]["text"], PowerBook.BIG[id]["wait"]])
 	if all.size() > 1:
 		lines.append("[R] changes form:")
 	for k in all.size():
@@ -95,9 +96,11 @@ func _describe(id: String) -> void:
 
 
 ## What the buttons do in one form, with the names of whatever you're playing on.
-static func help_text(id: String, index := 0) -> String:
+## `wait`: seconds before the big move is ready.
+static func help_text(id: String, index := 0, wait := 0.0) -> String:
 	var form := PowerBook.form(id, index)
 	var text := "[LMB]  %s      [RMB]  %s" % [form["lmb"], form["rmb"]]
+	text += "      [T]  %s%s" % [PowerBook.BIG[id]["name"], "" if wait <= 0.0 else " (%d s)" % ceili(wait)]
 	if (Powers.info(id)["forms"] as Array).size() > 1:
 		text += "      [R]  next form"
 	if not str(form["move"]).is_empty():

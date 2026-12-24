@@ -168,7 +168,10 @@ func prey() -> Vector3:
 
 
 func bite(damage: float) -> void:
-	if powers.forms.decoy or powers.forms.bubble_left > 0.0:
+	if powers.forms.decoy:
+		return
+	if powers.forms.bubble_left > 0.0:
+		powers.vitals.spared += damage * level
 		return
 	powers.vitals.hurt(damage * level)
 	powers.shake(0.3)

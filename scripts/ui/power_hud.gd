@@ -19,6 +19,7 @@ func setup(owner_powers: Powers, owner_monsters: Monsters) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	alignment = BoxContainer.ALIGNMENT_END
 	set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	grow_vertical = Control.GROW_DIRECTION_BEGIN  # more lines go up, not off the screen
 	offset_left = -330
 	offset_right = -16
 	offset_top = -240
@@ -85,4 +86,4 @@ func refresh() -> void:
 		states = "time slowed" if states.is_empty() else states + ", time slowed"
 	_name.text = str(powers.form()["title"]) + ("" if states.is_empty() else "\n(%s)" % states)
 	_name.add_theme_color_override("font_color", powers.colour().lightened(0.45))
-	_keys.text = PowerUI.help_text(powers.current, int(powers.picked.get(powers.current, 0))).replace("      ", "\n")
+	_keys.text = PowerUI.help_text(powers.current, int(powers.picked.get(powers.current, 0)), powers.big.left(powers.current)).replace("      ", "\n")

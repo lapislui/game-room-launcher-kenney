@@ -4,7 +4,7 @@ extends Node
 ## magic from another world. All of them are there from the start and none
 ## run out. LMB and RMB use the one you've picked; some change how you move.
 ## Each has forms (R changes form), listed in `PowerBook`; `PowerForms` does the
-## newer ones. They push loose things outdoors, training dummies and monsters. People,
+## newer ones. T is a power's big move (`BigMoves`). They push loose things outdoors, training dummies and monsters. People,
 ## cars and the things in your rooms are never touched.
 ##
 ## player.gd asks this node first when you move (`move`), jump in mid-air
@@ -49,6 +49,7 @@ var vitals: Vitals
 var root: Node3D  # everything the powers make goes in here
 var familiar: Familiar
 var forms: PowerForms
+var big: BigMoves
 var current := ""
 var picked := {}  # power id -> which form
 var mode := ""  # "", swing, zip, crawl, fly, dash
@@ -84,6 +85,7 @@ func setup(owner_main: Node, owner_player: CharacterBody3D, holder: Node3D) -> v
 	vitals = Vitals.new()
 	player.add_child(vitals)
 	forms = PowerForms.new(self)
+	big = BigMoves.new(self)
 
 
 func _exit_tree() -> void:
@@ -173,6 +175,9 @@ func on_action(event: InputEvent) -> bool:
 		return true
 	if event.is_action_pressed("use_held"):
 		secondary()
+		return true
+	if event.is_action_pressed("power_big"):
+		big.use()
 		return true
 	if event.is_action_pressed("rotate_item") and (info(current)["forms"] as Array).size() > 1:
 		next_form()
@@ -436,6 +441,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_no_crawl = maxf(0.0, _no_crawl - delta)
 	forms.update(delta)
+	big.update(delta)
 	if slowed and (player.input_locked or player.driving):
 		end_slow_motion()
 	if not ready_to_use():

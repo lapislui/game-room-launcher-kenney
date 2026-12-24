@@ -442,6 +442,7 @@ func reset() -> void:
 	decoy_left = 0.0
 	stop_left = 0.0
 	domain_left = 0.0
+	p.big.reset()
 	_later.clear()
 	_past.clear()
 	close_gates()
@@ -863,7 +864,7 @@ func _forget(index: int) -> void:
 func shadows() -> Array[ShadowAlly]:
 	var out: Array[ShadowAlly] = []
 	for node in p.get_tree().get_nodes_in_group("shadow_ally"):
-		if not node.is_queued_for_deletion():
+		if not node.is_queued_for_deletion() and (node as ShadowAlly).left == INF:  # not a Legion's
 			out.append(node as ShadowAlly)
 	return out
 

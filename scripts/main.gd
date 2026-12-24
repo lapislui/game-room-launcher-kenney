@@ -271,6 +271,7 @@ func _setup_input_map() -> void:
 		"map": [KEY_M],
 		"phone": [KEY_K],
 		"powers": [KEY_O],
+		"power_big": [KEY_T],  # a power's big move; with a power in hand nothing can be placed
 		"sleep": [KEY_Z],
 		"tidy_up": [KEY_H],
 		"lean": [KEY_ALT],
@@ -332,6 +333,7 @@ func _add_pad_bindings() -> void:
 		"car_radio": [JOY_BUTTON_RIGHT_SHOULDER],
 		"flashlight": [JOY_BUTTON_DPAD_UP],
 		"drop_item": [JOY_BUTTON_DPAD_DOWN],
+		"power_big": [JOY_BUTTON_DPAD_DOWN],
 		"pocket": [JOY_BUTTON_DPAD_LEFT],
 		"rotate_item": [JOY_BUTTON_DPAD_RIGHT],
 		"menu": [JOY_BUTTON_START],
