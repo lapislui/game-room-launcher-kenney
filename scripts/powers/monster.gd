@@ -13,6 +13,8 @@ const KINDS := {
 }
 const SEES := 26.0
 const HIT_EVERY := 1.3
+const SWING := 0.58  # from raising its fists to them landing: your chance to get out of the way
+const RISES := 1.0  # a golem puts itself together before it comes for you
 
 var monsters: Node  # Monsters
 var kind := "slime"
@@ -36,6 +38,9 @@ var _label: Label3D
 var _ice: MeshInstance3D
 var _bind: MeshInstance3D
 var _special := 4.0
+var _body: MonsterLook  # its model, if it has one
+var _swing := 0.0  # until the blow lands
+var _flinch := 0.0
 
 
 func setup(owner_monsters: Node, which: String, toughness := 1.0) -> void:
@@ -63,6 +68,10 @@ func _ready() -> void:
 	add_child(shape)
 	add_child(_look)
 	dress(_look, kind, KINDS[kind]["colour"], Color(1.0, 0.95, 0.6))
+	_body = _look.get_node_or_null("Body") as MonsterLook
+	if _body:
+		_body.act("rise")
+		stunned = RISES
 	_label = Label3D.new()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.font_size = 48
@@ -81,7 +90,11 @@ func _ready() -> void:
 
 
 ## Builds a monster's look (its shadow's too, in other colours).
-static func dress(look: Node3D, which: String, shade: Color, eyes: Color) -> void:
+static func dress(look: Node3D, which: String, shade: Color, eyes: Color, shadow := false) -> void:
+	var model := MonsterLook.create(which, shadow, eyes)
+	if model:
+		look.add_child(model)
+		return
 	var radius: float = KINDS[which]["size"]
 	var eye := PowerFx.glow(eyes)
 	match which:
@@ -176,6 +189,8 @@ func hurt(amount: float, push: Vector3, effect: String) -> void:
 	_stagger(push)
 	_label.text = "%s  %d" % [KINDS[kind]["name"], maxi(0, ceili(health))]
 	_label.visible = true
+	if _body:
+		_body.flash()
 	if health <= 0.0:
 		_die()
 
@@ -183,6 +198,9 @@ func hurt(amount: float, push: Vector3, effect: String) -> void:
 func _stagger(push: Vector3) -> void:
 	if push.length() > 3.0 and kind != "king":
 		stunned = maxf(stunned, 0.35)
+		if _body and _flinch <= 0.0:
+			_flinch = 0.9
+			_body.act("hit")
 
 
 ## Held up by a power: goes where it's taken.
@@ -192,16 +210,29 @@ func carry(speed: Vector3, seconds: float) -> void:
 
 
 func _die() -> void:
-	PowerFx.burst(get_parent(), centre(), KINDS[kind]["colour"], 50, 7.0, 0.18, 0.9)
+	if _body:
+		_body.die(get_parent(), _ground_at(0.0, 0.0), (_ground_at(0.0, 1.0) - _ground_at(0.0, -1.0)).cross(_ground_at(1.0, 0.0) - _ground_at(-1.0, 0.0)).normalized())
+		PowerFx.burst(get_parent(), centre(), Color(0.55, 0.52, 0.48), 20, 3.0, 0.14, 0.9)  # dust
+	else:
+		PowerFx.burst(get_parent(), centre(), KINDS[kind]["colour"], 50, 7.0, 0.18, 0.9)
 	Sfx.play_at(get_parent() as Node3D, "pickup", -4.0, 0.6)
 	monsters.call("beaten", self)
 	queue_free()
+
+
+## The ground this far from it.
+func _ground_at(x: float, z: float) -> Vector3:
+	var at := global_position + Vector3(x, 0.0, z)
+	at.y = monsters.call("ground", at)
+	return at
 
 
 # ---------------------------------------------------------------- every frame
 
 func _physics_process(delta: float) -> void:
 	if monsters.call("is_still"):
+		if _body:
+			_body.pause()
 		return
 	_age += delta
 	_cool -= delta
@@ -222,6 +253,9 @@ func _physics_process(delta: float) -> void:
 	slowed_for = maxf(0.0, slowed_for - delta)
 	_ice.visible = frozen_for > 0.0
 	_bind.visible = held_for > 0.0
+	_flinch -= delta
+	if _swing > 0.0:
+		_land_swing(delta)
 	var flying := flies(kind)
 	if _carried > 0.0:
 		_carried -= delta
@@ -238,7 +272,12 @@ func _physics_process(delta: float) -> void:
 		if flying and frozen_for <= 0.0:
 			velocity.y = lerpf(velocity.y, (floor_y + (2.2 if kind == "wisp" else 1.0) + sin(_age * 2.0) * 0.4 - global_position.y) * 2.0, grip)
 	move_and_slide()
-	if kind == "slime":
+	if _body:
+		if frozen_for > 0.0:
+			_body.pause()
+		else:
+			_body.animate(delta, Vector2(velocity.x, velocity.z).length() if is_on_floor() and stunned <= 0.0 else 0.0)
+	elif kind == "slime":
 		var squash := clampf(velocity.y * 0.05, -0.2, 0.25)
 		_look.scale = Vector3(1.0 - squash, 1.0 + squash, 1.0 - squash)
 	elif kind == "bat":
@@ -251,6 +290,8 @@ func _physics_process(delta: float) -> void:
 ## Where to go now, as a flat speed; attacks on the way.
 func _decide(delta: float) -> Vector3:
 	var speed: float = KINDS[kind]["speed"]
+	if _swing > 0.0:
+		return Vector3.ZERO  # feet planted
 	var prey: Vector3 = monsters.call("prey")
 	var hunting := prey.is_finite() and (hunter or prey.distance_to(global_position) < SEES)
 	if hunting:
@@ -284,6 +325,10 @@ func _decide(delta: float) -> Vector3:
 		elif away < size() + 1.0 and absf(prey.y - global_position.y) < 2.0:
 			if _cool <= 0.0:
 				_cool = HIT_EVERY
+				if _body:
+					_swing = SWING
+					_body.act("attack")
+					return Vector3.ZERO
 				monsters.call("bite", float(KINDS[kind]["damage"]))
 				velocity.y = 3.0
 			return Vector3.ZERO
@@ -297,6 +342,24 @@ func _decide(delta: float) -> Vector3:
 			velocity.y = 4.5
 		return dir * speed * (1.4 if not is_on_floor() else 0.3)
 	return dir * speed
+
+
+## Its fists come down: they only hurt if you're still in front of it, and
+## stopping it in time (stunned, held, frozen) calls the blow off.
+func _land_swing(delta: float) -> void:
+	if stunned > 0.0 or held_for > 0.0 or frozen_for > 0.0 or _carried > 0.0:
+		_swing = 0.0
+		return
+	_swing -= delta
+	if _swing > 0.0:
+		return
+	var front := -_look.global_basis.z
+	PowerFx.burst(get_parent(), global_position + front * 1.5, Color(0.55, 0.5, 0.42), 24, 4.0, 0.12, 0.5)
+	Sfx.play_at(self, "thud", -2.0, 0.6)
+	var prey: Vector3 = monsters.call("prey")
+	var to := prey - global_position
+	if prey.is_finite() and absf(to.y) < 1.5 and Vector2(to.x, to.z).length() < size() + 1.6 and to.dot(front) > 0.0:
+		monsters.call("bite", float(KINDS[kind]["damage"]))
 
 
 ## The Rift King: a fan of sparks from afar, a slam up close.

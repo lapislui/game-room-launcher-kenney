@@ -28,6 +28,10 @@ A game launcher you walk around in. Your installed PC games are real-size game c
 
 The full list of updates, with every screenshot, is in [CHANGELOG.md](CHANGELOG.md).
 
+**A real golem.** The first monster with a proper model: cracked, mossy boulders with light inside. It raises its fists before it hits, so you can dodge, and falls apart when you beat it.
+
+![The golem before and after](docs/changelog/golem.jpg)
+
 **A real character.** Your own body is a modelled person with a face, clothes and 26 blended animations, from walking to vaulting and flying. Press V to see him.
 
 ![Your body before and after, in eight moves](docs/changelog/hero.jpg)

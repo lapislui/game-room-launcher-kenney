@@ -77,6 +77,10 @@ Built in Blender for this project (`tools/hero/`) from CC0 parts, with thanks:
 - Hair: `culturalibre_hair_05` by culturalibre, from MakeHuman's [Hair 01](https://static.makehumancommunity.org/assets/assetpacks/hair01.html) pack, CC0.
 - Animations: Universal Animation Library [1](https://opengameart.org/content/universal-animation-library) and [2](https://opengameart.org/content/universal-animation-library-2) (Standard) by Quaternius, the versions he released as CC0 on OpenGameArt. The ladder, crawl, glide and flying moves were made for this project.
 
+## Monsters (`assets/models/monsters/`)
+
+The golem was made for this project, model, textures and animations (`tools/monsters/golem.py`).
+
 ## Kenney
 
 Models from [Kenney](https://kenney.nl), released under CC0 1.0. Thanks, Kenney! Each kit used is listed below as it's added.

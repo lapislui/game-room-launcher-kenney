@@ -456,6 +456,43 @@ func _check_room_is_safe() -> void:
 		_fail("No explosions in the house")
 
 
+## The modelled golem: puts itself together, raises its fists before they land
+## (so you can get away, or stop it), and leaves its rocks behind.
+func _check_golem_body(rift: Vector3) -> void:
+	var monsters: Monsters = _main.monsters
+	for escape: String in ["", "walk away", "stun it"]:
+		_powers.vitals.heal()
+		await _stand(rift + Vector3(0, 0.6, 0), rift + Vector3(3, 1, 0), "")
+		var golem := monsters.spawn("golem", rift + Vector3(3, 0.5, 0))
+		var body := golem._body
+		if body == null:
+			_fail("The golem should have its model")
+			golem.free()
+			return
+		if body.clip_name() != "rise":
+			_fail("A new golem should put itself together (%s)" % body.clip_name())
+		for i in 400:
+			await physics_frame
+			if golem._swing > 0.0:
+				break
+		if golem._swing <= 0.0 or body.clip_name() != "attack" or _powers.vitals.health < Vitals.FULL:
+			_fail("The golem should raise its fists before anything hurts")
+		match escape:
+			"walk away":
+				_player.global_position += (_player.global_position - golem.global_position).normalized() * 3.0
+			"stun it":
+				golem.hurt(1.0, Vector3.ZERO, "stun")
+		await _frames(int(Monster.SWING * 60.0) + 3)
+		if (_powers.vitals.health < Vitals.FULL) != escape.is_empty():
+			_fail("Golem's blow: health %.0f after \"%s\"" % [_powers.vitals.health, escape])
+		golem.hurt(9999.0, Vector3.ZERO, "")
+		await _frames(2)
+		if not is_instance_valid(body) or body.clip_name() != "die" or monsters.alive() != 0:
+			_fail("A beaten golem should fall apart")
+		else:
+			body.free()
+
+
 func _check_monsters() -> void:
 	var monsters: Monsters = _main.monsters
 	var rift: Vector3 = monsters.rift.global_position
@@ -475,6 +512,7 @@ func _check_monsters() -> void:
 		if not hurt:
 			_fail("%s never got you (at %.1f m)" % [kind, foe.global_position.distance_to(_player.global_position)])
 		foe.free()
+	await _check_golem_body(rift)
 	# Hits, weaknesses, freezing, dying, the goal.
 	_powers.vitals.heal()
 	var slime := monsters.spawn("slime", rift + Vector3(6, 0.5, 0))

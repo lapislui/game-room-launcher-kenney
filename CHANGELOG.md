@@ -2,6 +2,15 @@
 
 Every update to the Game Room Launcher, newest first. Screenshots are renders from the project, kept in [docs/changelog/](docs/changelog/). The player's guide is [README.md](README.md); the project overview is [PROJECT.md](PROJECT.md).
 
+## A real golem — December 2026
+
+![The golem before and after: front, back, walking, raising its fists, slamming the ground, and at night](docs/changelog/golem.jpg)
+
+- **The golem is made of boulders now, not boxes:** cracked, mossy stone with blue light in the cracks, crystals on its back and glowing eyes. Sculpted for this game.
+- **It moves like something heavy.** It puts itself together out of loose rocks, stamps after you, flinches when you hit it hard, and falls apart into a pile that sinks into the ground.
+- **You can dodge it.** It raises both fists for about half a second before they land. Step away, or stun, hold or freeze it, and the blow misses.
+- Golems in your Shadow Army look like it too, dark with purple light.
+
 ## A real character — December 2026
 
 ![Your body before and after: face, standing, from behind, jogging, sprinting, crouching, crawling and flying](docs/changelog/hero.jpg)

@@ -31,3 +31,7 @@ Scripts that already load imported models (Poly Haven CC0):
 
 Kenney packs are unzipped by hand into `assets_incoming/` (gitignored). Unpacked so far (zips checked CC0): Car Kit, Food Kit, Retro Urban Kit, Toy Car Kit, Train Kit, Blocky Characters, City Kit Commercial / Industrial / Roads / Suburban, Furniture Kit, Mini Characters, Nature Kit, Survival Kit. Industrial, Suburban, Train Kit and Blocky Characters are not used yet. Kenney Furniture pieces go in `assets/models/kenney_furniture/`. Copy only the models actually used into `assets/`, keep a fallback to the procedural mesh if a model is missing, and credit each pack in `CREDITS.md`.
 
+## The "AAA look" pass (own models, not Kenney)
+
+One thing at a time to the new standard, shown to Keval before the rest. Order: character (done), monsters, power effects, trees, buildings.
+Monsters: golem done (`tools/monsters/golem.py`, `MonsterLook`). Next: Rift King (now the golem's old boxes, bigger, with a crown), slime, wisp, rift bat.
