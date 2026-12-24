@@ -93,6 +93,17 @@ func _first_forms() -> void:
 	for i in 10:
 		await physics_frame
 	await _save("window")
+	_main.power_ui.point_power(_main.power_ui.dial.order.find("fire"))
+	_main.power_ui.point_form(1)
+	await _save("dial")
+	_main.power_ui.close()
+	_main.open_form_dial()
+	Input.action_press("rotate_item")
+	for i in 5:
+		await physics_frame
+	_main.power_ui.point_form(3)
+	await _save("dial_forms")
+	Input.action_release("rotate_item")
 
 
 func _more_forms() -> void:

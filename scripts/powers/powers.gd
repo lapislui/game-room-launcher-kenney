@@ -12,6 +12,7 @@ extends Node
 
 signal changed
 
+const FORM_HOLD := 0.2  # R held this long opens the dial of forms
 const LIST := PowerBook.LIST
 const GROUPS := PowerBook.GROUPS
 
@@ -71,6 +72,7 @@ var _blink_back := Vector3.INF
 var _chant := -1.0
 var _chant_at := Vector3.ZERO
 var _ticks_before := 60
+var _form_key := -1.0  # how long R has been down; -1: it isn't
 
 
 func _init() -> void:
@@ -127,6 +129,20 @@ func next_form() -> void:
 	set_form(int(picked.get(current, 0)) + 1)
 
 
+## A tap of R is the next form; holding it opens the dial of forms.
+func _watch_form_key(delta: float) -> void:
+	if _form_key < 0.0:
+		return
+	if not Input.is_action_pressed("rotate_item"):
+		_form_key = -1.0
+		next_form()
+		return
+	_form_key += delta / maxf(Engine.time_scale, 0.01)
+	if _form_key >= FORM_HOLD:
+		_form_key = -1.0
+		main.open_form_dial()
+
+
 func _can_fly() -> bool:
 	return current == "suit" or current == "master" or form_id() == "air_free"
 
@@ -180,7 +196,7 @@ func on_action(event: InputEvent) -> bool:
 		big.use()
 		return true
 	if event.is_action_pressed("rotate_item") and (info(current)["forms"] as Array).size() > 1:
-		next_form()
+		_form_key = 0.0  # let go: the next form. Held: the dial (_watch_form_key)
 		return true
 	return false
 
@@ -453,7 +469,9 @@ func _physics_process(delta: float) -> void:
 		_stop_jet()
 		player.body_look.let_go()
 		_chant = -1.0
+		_form_key = -1.0
 		return
+	_watch_form_key(delta)
 	_update_chant(delta)
 	_hold_pose()
 	if Input.is_action_pressed("throw") and REPEAT.has(form_id()):

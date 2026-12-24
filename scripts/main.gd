@@ -392,6 +392,10 @@ func _input(event: InputEvent) -> void:
 		dismiss_alarm(5 if event.is_action_pressed("sleep") else 0)
 		get_viewport().set_input_as_handled()
 		return
+	note_device(event)
+
+
+func note_device(event: InputEvent) -> void:
 	var wanted := Glyphs.style
 	if event is InputEventJoypadButton:
 		wanted = Glyphs.style_for(Input.get_joy_name(event.device))
@@ -407,6 +411,8 @@ func set_input_style(style: String) -> void:
 	Glyphs.style = style
 	_prompt_label.text = Glyphs.translate(_raw_prompt)
 	_hint_label.text = Glyphs.drive_hint(DRIVE_HINT) if player.driving else Glyphs.walk_hint(WALK_HINT)
+	if power_ui and power_ui.visible:
+		power_ui.refresh()
 
 
 # ---------------------------------------------------------------- rooms
@@ -1637,6 +1643,12 @@ func _build_powers() -> void:
 func open_powers() -> void:
 	if not _any_window_open():
 		power_ui.open()
+
+
+## R held down with a power in hand: the dial of its forms.
+func open_form_dial() -> void:
+	if not _any_window_open():
+		power_ui.open_forms()
 
 
 ## Beaten by a monster: you come round at home, no harm done.

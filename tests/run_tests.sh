@@ -49,6 +49,11 @@ for PART in 1 2 3 4; do
   if ! grep -q "BIG MOVES TEST PASSED" "/tmp/grl_big$PART.log"; then exit 1; fi
 done
 
+echo "== powers dial test"
+timeout 120 "$GODOT" --headless --fixed-fps 60 --path . --script res://tests/dial_test.gd 2>&1 | tee /tmp/grl_dial.log
+if grep -q "SCRIPT ERROR" /tmp/grl_dial.log; then echo "Script errors in the dial test"; exit 1; fi
+if ! grep -q "DIAL TEST PASSED" /tmp/grl_dial.log; then exit 1; fi
+
 echo "== cover art test (real HTTP against tests/mock_sgdb.py)"
 python3 tests/mock_sgdb.py "$PORT" >/dev/null 2>&1 &
 MOCK_PID=$!

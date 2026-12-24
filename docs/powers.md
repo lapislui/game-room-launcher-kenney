@@ -1,6 +1,6 @@
 # Powers: every form, and where the ideas come from
 
-18 powers, 51 forms. **O** picks a power, **R** changes its form (D-pad right on a controller), **LMB** and **RMB** use it. **T** (D-pad down) is the power's big move, the same one for all its forms, with a wait before the next. The list the game reads is `scripts/powers/power_book.gd`.
+18 powers, 51 forms. **O** opens the dial of powers, with forms on the inner ring. **R** is the next form (D-pad right on a controller); hold it for a dial of forms. **LMB** and **RMB** use it. **T** (D-pad down) is the power's big move, the same one for all its forms, with a wait before the next. The list the game reads is `scripts/powers/power_book.gd`.
 
 The names, looks and effects are the game's own. No show's or comic's characters, names, logos or art are used; only the general ideas of how such powers work.
 
@@ -253,4 +253,4 @@ Slimes hop at you (weak to fire), rift bats swarm (ice), wisps shoot (lightning)
 
 A wave has a budget of 2 + 2 for each wave, times "How hard". Slimes and bats cost 1, wisps 2, golems 4. Each wave's monsters are 7% tougher than the last's. You get 10 seconds and 40 health between waves. The shape (a growing budget, a cost for each kind, a breather, a boss) follows [this guide to wave directors](https://gamineai.com/blog/how-to-build-a-reusable-enemy-spawn-director-in-unity-6-and-godot-4-wave-curves-budgets-cooldowns) and [this one on pacing fights](https://gamedeveloper.com/design/the-art-and-science-of-pacing-and-sequencing-combat-encounters).
 
-Turn monsters off in the pause menu (Settings, Monsters) or in the powers window (O).
+Turn monsters off in the pause menu (Settings, Monsters) or in the powers dial (O, then Tab).

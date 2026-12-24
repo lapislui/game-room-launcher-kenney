@@ -397,6 +397,7 @@ func _check_eating() -> void:
 func _check_switches() -> void:
 	await _stand(YARD, YARD + Vector3(-9, 1.6, 0), "fire")
 	await _tap("rotate_item")
+	await _frames(2)  # it changes when you let go
 	if _powers.form_id() != "fire_blue":
 		_fail("R should change form (%s)" % _powers.form_id())
 	var data: Dictionary = _main.save_game.collect(_main)

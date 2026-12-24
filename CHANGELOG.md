@@ -2,6 +2,15 @@
 
 Every update to the Game Room Launcher, newest first. Screenshots are renders from the project, kept in [docs/changelog/](docs/changelog/). The player's guide is [README.md](README.md); the project overview is [PROJECT.md](PROJECT.md).
 
+## Powers on a dial — December 2026
+
+![The powers dial with Blue Fire pointed at, and the dial of Earth's forms](docs/changelog/power-dial.jpg)
+
+- **O opens a dial instead of a list.** All 18 powers go round the outside, each with its own drawing. The forms of the one you point at are on the ring inside, so one click picks both. Or hold O, point and let go.
+- **Hold R for a dial of your power's forms.** Point and let go. A quick tap of R is still the next form.
+- **On a controller,** the left stick points at a power, the right stick at a form, and A picks. Hold D-pad right for the forms.
+- Arrow keys and Enter work too, and the mouse wheel turns through the forms. Q puts powers away and Tab turns monsters on or off.
+
 ## A big move for every power — December 2026
 
 ![The Fire Dragon, Stone Giant, Great Wave, Little Moon, Sanctuary, Maw, Thunder Rings, Orbital Beam and Payback](docs/changelog/power-big-moves.jpg)
