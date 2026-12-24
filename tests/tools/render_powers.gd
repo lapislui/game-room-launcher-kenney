@@ -3,7 +3,7 @@ extends SceneTree
 ## window. Needs a display (Xvfb on Linux). From the project folder:
 ##   OUT=/some/folder xvfb-run -a -s "-screen 0 1280x720x24" godot --path . \
 ##     --rendering-driver opengl3 --resolution 1280x720 --script res://tests/tools/render_powers.gd
-## PART=first, forms or waves draws only those (run them side by side).
+## PART=first, forms, shapes, builds or waves draws only those (run them side by side).
 ## Uses its own user:// files, never your save.
 
 var _main: Node3D
@@ -38,6 +38,12 @@ func _run() -> void:
 		await _first_forms()
 	if part.is_empty() or part == "forms":
 		await _more_forms()
+	if part.is_empty() or part == "shapes":
+		await _forms_on_golem([["earth", "throw", 3], ["water", "throw", 3], ["water_ice", "throw", 3], ["suit_heavy", "throw", 8],
+			["earth_lava", "throw", 3], ["earth_metal", "throw", 2], ["nova_cut", "throw", 3], ["storm", "throw", 3], ["fire", "throw", 16], ["web_trap", "throw", 2]])
+	if part.is_empty() or part == "builds":
+		await _forms_on_golem([["earth", "use_held", 25], ["water_ice", "use_held", 20], ["air", "use_held", 50], ["earth_sand", "use_held", 50],
+			["gravity", "use_held", 40], ["shield", "throw", 25], ["suit_nano", "use_held", 20], ["time_haste", "use_held", 30], ["blink_gate", "throw", 20]], "2")
 	if part.is_empty() or part == "waves":
 		await _waves()
 	quit()
@@ -84,15 +90,20 @@ func _first_forms() -> void:
 
 
 func _more_forms() -> void:
-	var yard := Vector3(-8, 0.1, 13)
 	var shots := [
 		["fire_blue", "use_held", 25], ["fire_burst", "use_held", 22], ["water_heal", "use_held", 5], ["earth_lava", "use_held", 30],
 		["gravity_hole", "throw", 45], ["storm_black", "use_held", 33], ["master", "use_held", 9], ["nova_star", "throw", 60],
 		["shield", "use_held", 6], ["suit_nano", "throw", 5]]
+	await _forms_on_golem(shots)
+
+
+## Each shot: form, button, how many frames to wait.
+func _forms_on_golem(shots: Array, tag := "") -> void:
+	var yard := Vector3(-8, 0.1, 13)
 	for shot: Array in shots:
 		var foe: Monster = _main.monsters.spawn("golem", yard + Vector3(-7, 0.2, 0))
 		_choose(shot[0])
-		await _shot(shot[0], yard, foe.centre(), _powers.current, shot[1], shot[2])
+		await _shot(shot[0] + (tag if shot[1] == "use_held" or not tag.is_empty() else "_lmb"), yard, foe.centre(), _powers.current, shot[1], shot[2])
 		_main.monsters.clear()
 		_powers.forms.reset()
 		for node in _main.world.get_node("PowerEffects").get_children():

@@ -31,3 +31,12 @@ Scripts that already load imported models (Poly Haven CC0):
 
 Kenney packs are unzipped by hand into `assets_incoming/` (gitignored). Unpacked so far (zips checked CC0): Car Kit, Food Kit, Retro Urban Kit, Toy Car Kit, Train Kit, Blocky Characters, City Kit Commercial / Industrial / Roads / Suburban, Furniture Kit, Mini Characters, Nature Kit, Survival Kit. Industrial, Suburban, Train Kit and Blocky Characters are not used yet. Kenney Furniture pieces go in `assets/models/kenney_furniture/`. Copy only the models actually used into `assets/`, keep a fallback to the procedural mesh if a model is missing, and credit each pack in `CREDITS.md`.
 
+
+## Powers overhaul (December 2026)
+
+Design: `docs/superpowers/specs/2026-12-24-powers-overhaul-design.md`.
+
+1. Effects: **done** (`PowerShapes`, `PowerFx` styles, `shaders/power_*.gdshader`).
+2. Body moves: next. About eight casting animations, matched to each power.
+3. A big third move for each of the 18 powers, on its own button with a cooldown.
+4. Creatures: animated models for the foxes and the five monsters.

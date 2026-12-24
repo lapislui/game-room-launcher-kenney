@@ -71,7 +71,8 @@ func _ready() -> void:
 	_label.position.y = {"golem": 2.95, "king": 5.4}.get(kind, radius * 2.0 + 0.4)
 	_label.visible = false
 	add_child(_label)
-	_ice = Build.box_mesh(Vector3.ONE * radius * 2.6, PowerFx.glow(Color(0.7, 0.92, 1.0), 0.45), Vector3(0, radius * 1.1, 0))
+	_ice = PowerFx.plain(PowerShapes.crystals(), PowerFx.ice_material(0.7))
+	_ice.scale = Vector3.ONE * radius * 1.15
 	_ice.visible = false
 	add_child(_ice)
 	_bind = Build.sphere_mesh(radius * 1.5, PowerFx.glow(Color(0.9, 0.95, 1.0), 0.3), Vector3(0, radius * 1.1, 0))
@@ -212,7 +213,7 @@ func _physics_process(delta: float) -> void:
 		burning -= delta
 		health -= 5.0 * delta
 		if randf() < delta * 12.0:
-			PowerFx.burst(get_parent(), centre(), Color(1.0, 0.5, 0.15), 4, 2.0, 0.1, 0.4)
+			PowerFx.burst(get_parent(), centre(), Color(1.0, 0.5, 0.15), 5, 2.0, 0.1, 0.4, "fire")
 		if health <= 0.0:
 			_die()
 			return
@@ -319,7 +320,7 @@ func _king_moves(delta: float, prey: Vector3, away: float) -> void:
 func _slam() -> void:
 	if health <= 0.0 or monsters.call("is_still") or stunned > 0.0 or held_for > 0.0 or frozen_for > 0.0:
 		return
-	PowerFx.burst(get_parent(), global_position, Color(0.5, 0.3, 0.6), 60, 9.0, 0.2)
+	PowerFx.burst(get_parent(), global_position, Color(0.5, 0.3, 0.6), 40, 9.0, 0.2, 0.8, "rock")
 	var prey: Vector3 = monsters.call("prey")
 	if prey.is_finite() and Vector2(prey.x - global_position.x, prey.z - global_position.z).length() < 7.5 and prey.y < global_position.y + 0.8:
 		monsters.call("bite", 30.0)

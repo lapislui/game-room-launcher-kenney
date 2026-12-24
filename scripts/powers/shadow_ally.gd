@@ -14,7 +14,7 @@ var _age := randf() * 6.0
 func _ready() -> void:
 	add_to_group("shadow_ally")
 	Monster.dress(self, kind, Color(0.16, 0.1, 0.34), Color(0.6, 0.45, 1.0))
-	var smoke := PowerFx.particles(Color(0.3, 0.2, 0.7), 14, 0.8, 0.12, 0.9)
+	var smoke := PowerFx.particles(Color(0.3, 0.2, 0.7), 10, 0.8, 0.12, 0.9, "smoke")
 	smoke.gravity = Vector3(0, 1.5, 0)
 	smoke.position.y = 0.6
 	add_child(smoke)

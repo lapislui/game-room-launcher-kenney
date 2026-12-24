@@ -58,7 +58,7 @@ func nearest() -> Monster:
 
 func attack_at(at: Vector3) -> void:
 	_cool = EVERY
-	var shot := PowerBolt.make(powers, global_position, (at - global_position).normalized() * 26.0, colour, 0.12)
+	var shot := PowerBolt.make(powers, global_position, (at - global_position).normalized() * 26.0, colour, 0.12, {"summon_ember": "fire", "summon_frost": "spear"}.get(kind, "orb"), {"summon_ember": "fire", "summon_frost": "ice"}.get(kind, "star"))
 	shot.damage = 12.0
 	shot.radius = 1.2
 	shot.effect = {"summon_ember": "burn", "summon_frost": "slow"}.get(kind, "")

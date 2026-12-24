@@ -5,10 +5,12 @@ extends StaticBody3D
 
 const LIFE := 14.0
 
+var style := "rock"
+var shade := Color(0.5, 0.45, 0.4)
 var _left := LIFE
 
 
-static func make(root: Node, xform: Transform3D, size: Vector3, mat: Material, round_shape := false) -> PowerBlock:
+static func make(root: Node, xform: Transform3D, size: Vector3, mat: Material, round_shape := false, shape: Mesh = null) -> PowerBlock:
 	var block := PowerBlock.new()
 	block.add_to_group("power_block")
 	var look: MeshInstance3D
@@ -18,6 +20,9 @@ static func make(root: Node, xform: Transform3D, size: Vector3, mat: Material, r
 	else:
 		look = Build.box_mesh(size, mat)
 		block.add_child(Build.box_shape(size))
+	if shape:  # looks like this, still solid like the box or cylinder
+		look.mesh = shape
+		look.material_override = mat
 	look.layers = PowerFx.LAYERS
 	block.add_child(look)
 	root.add_child(block)
@@ -31,5 +36,5 @@ static func make(root: Node, xform: Transform3D, size: Vector3, mat: Material, r
 func _physics_process(delta: float) -> void:
 	_left -= delta
 	if _left <= 0.0:
-		PowerFx.burst(get_parent(), global_position, Color(0.8, 0.8, 0.8), 12, 2.0)
+		PowerFx.burst(get_parent(), global_position, shade, 14, 3.0, 0.2, 0.7, style)
 		queue_free()

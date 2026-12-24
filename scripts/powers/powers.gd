@@ -32,6 +32,13 @@ const REPEAT := {"suit": 0.22, "fire": 0.3, "water": 0.35, "earth": 0.4, "air": 
 	"water_ice": 0.4, "earth_sand": 0.6, "earth_metal": 0.35, "earth_lava": 0.5, "air_dome": 0.6, "air_free": 0.4,
 	"master": 0.25, "master_full": 0.7, "storm_black": 0.7, "light_sun": 0.4, "nova_cut": 0.5}
 const STREAMS := ["suit", "fire", "fire_blue"]  # RMB held: a beam or a jet
+## What each power's sparks and bursts are made of (PowerFx.STYLES). A form
+## that isn't here goes by its power.
+const STYLE := {"fire": "fire", "fire_volt": "electric", "water": "water", "water_ice": "ice", "water_heal": "star",
+	"earth": "rock", "earth_sand": "sand", "earth_metal": "metal", "earth_lava": "fire", "air": "air", "suit_heavy": "rock",
+	"web_volt": "electric", "speed": "electric", "storm": "electric", "light": "star", "blink": "star", "time": "star",
+	"nova": "fire", "nova_star": "star", "nova_cut": "star", "summon": "star", "summon_ember": "fire", "summon_frost": "ice",
+	"shadow": "smoke", "shield_wrath": "fire", "devour": "water"}
 const EDGE := Island.RADIUS + 26.0  # the sea wall is at + 30, but only 20 m high
 const CEILING := 120.0
 const CHANT := 1.2
@@ -109,7 +116,7 @@ func set_form(index: int) -> void:
 	picked[current] = posmod(index, (info(current)["forms"] as Array).size())
 	if flying and _can_fly():
 		mode = "fly"  # changing form up there doesn't drop you
-	PowerFx.burst(root, chest(), colour(), 24, 3.0, 0.08, 0.5)
+	burst(chest(), colour(), 24, 3.0, 0.08, 0.5)
 	_sound("click")
 	changed.emit()
 
@@ -188,13 +195,13 @@ func primary() -> void:
 		"suit":
 			var hit := aim(REACH)
 			PowerFx.beam(root, from, hit["point"], colour(), 0.05)
-			PowerFx.burst(root, hit["point"], colour(), 14, 4.0)
+			burst(hit["point"], colour(), 14, 4.0)
 			strike(hit["point"], 1.3, 14.0, 7.0, "")
 			_sound("zap")
 		"speed":
 			_start_dash()
 		"fire":
-			var ball := PowerBolt.make(self, from, dir * 32.0, colour(), 0.22)
+			var ball := PowerBolt.make(self, from, dir * 32.0, colour(), 0.22, "fire", "fire")
 			ball.damage = 18.0
 			ball.radius = 2.6
 			ball.push = 6.0
@@ -202,7 +209,7 @@ func primary() -> void:
 			ball.boom = true
 			_sound("flame")
 		"water":
-			var orb := PowerBolt.make(self, from, dir * 28.0 + Vector3(0, 2, 0), colour(), 0.26)
+			var orb := PowerBolt.make(self, from, dir * 28.0 + Vector3(0, 2, 0), colour(), 0.26, "water", "water")
 			orb.fall = 6.0
 			orb.damage = 12.0
 			orb.radius = 2.4
@@ -210,7 +217,7 @@ func primary() -> void:
 			orb.effect = "wet"
 			_sound("step_water")
 		"earth":
-			var rock := PowerBolt.make(self, from, dir * 28.0 + Vector3(0, 1.5, 0), colour(), 0.3, true)
+			var rock := PowerBolt.make(self, from, dir * 28.0 + Vector3(0, 1.5, 0), colour(), 0.42, "rock", "rock")
 			rock.fall = 12.0
 			rock.damage = 28.0
 			rock.radius = 1.7
@@ -218,7 +225,7 @@ func primary() -> void:
 			_sound("thud")
 		"air":
 			cone(14.0, 0.75, 6.0, 15.0, "")
-			PowerFx.burst(root, from + dir * 2.0, colour(), 30, 12.0, 0.08, 0.4)
+			burst(from + dir * 2.0, colour(), 30, 12.0, 0.08, 0.4)
 			_sound("throw")
 		"blink":
 			_blink()
@@ -228,8 +235,9 @@ func primary() -> void:
 			_chain()
 		"light":
 			vitals.heal()
+			PowerFx.sigil(root, player.global_position, colour(), 4.0)
 			PowerFx.ring(root, player.global_position, colour(), 8.0)
-			PowerFx.burst(root, player.global_position + Vector3(0, 1.2, 0), colour(), 30, 4.0)
+			burst(player.global_position + Vector3(0, 1.2, 0), colour(), 30, 4.0)
 			for thing in targets_near(player.global_position, 8.0):
 				if thing is Monster:
 					(thing as Monster).hurt(5.0, Vector3.ZERO, "stun")
@@ -240,6 +248,19 @@ func primary() -> void:
 			_begin_chant()
 		_:
 			forms.primary(form_id(), from, dir)
+
+
+func style() -> String:
+	return STYLE.get(form_id(), STYLE.get(current, "spark"))
+
+
+## Sparks (or flames, drops, stones) in the look of the power you're using.
+func burst(at: Vector3, shade: Color, count := 24, speed := 6.0, size := 0.12, life := 0.6) -> void:
+	PowerFx.burst(root, at, shade, count, speed, size, life, style())
+
+
+func blast(at: Vector3, shade: Color, radius: float, life := 0.4) -> void:
+	PowerFx.blast(root, at, shade, radius, life, style())
 
 
 ## How long between shots while LMB is held.
@@ -279,7 +300,7 @@ func secondary() -> void:
 			if _outdoors():
 				var at := _ground_aim(REACH)
 				PowerFx.lightning(root, at + Vector3(0, 35, 0), at, colour(), 0.14)
-				PowerFx.blast(root, at, colour(), 3.5)
+				blast(at, colour(), 3.5)
 				strike(at + Vector3(0, 0.8, 0), 3.8, 60.0, 8.0, "stun")
 				shake(0.3)
 				_sound("zap")
@@ -437,20 +458,12 @@ func _physics_process(delta: float) -> void:
 		if _tick <= 0.0:
 			_tick = 0.12
 			strike(hit["point"], 1.2, 7.0, 3.0, "")
-			PowerFx.burst(root, hit["point"], colour(), 6, 3.0)
+			burst(hit["point"], colour(), 6, 3.0)
 			_sound("zap")
 		return
 	var blue := form_id() == "fire_blue"
 	if _jet == null:
-		_jet = PowerFx.particles(Color.WHITE, 110, 22.0 if blue else 16.0, 0.16, 0.5)
-		var mat := (_jet.mesh as BoxMesh).material as StandardMaterial3D
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.vertex_color_use_as_albedo = true
-		var heat := Gradient.new()  # yellow at your hand, red and thin at the end
-		heat.set_color(0, Color(0.85, 0.95, 1.0, 0.35) if blue else Color(1.0, 0.85, 0.35, 0.35))
-		heat.set_color(1, Color(0.1, 0.15, 0.9, 0.0) if blue else Color(0.9, 0.15, 0.05, 0.0))
-		heat.add_point(0.45, Color(0.2, 0.55, 1.0, 0.5) if blue else Color(1.0, 0.45, 0.1, 0.5))
-		_jet.color_ramp = heat
+		_jet = PowerFx.particles(colour(), 80, 22.0 if blue else 16.0, 0.12, 0.5, "fire")
 		var spread_out := Curve.new()  # a thin jet that opens into a cloud
 		spread_out.max_value = 3.0
 		spread_out.add_point(Vector2(0, 0.25))
@@ -530,7 +543,7 @@ func air_jump() -> bool:
 			player.velocity.y = 9.0
 			var forward := look()
 			player.velocity += Vector3(forward.x, 0, forward.z) * 5.0
-			PowerFx.burst(root, player.global_position, colour(), 40, 7.0, 0.18)
+			burst(player.global_position, colour(), 40, 7.0, 0.18)
 			_coasting = true
 			_sound("flame")
 		"air":
@@ -571,7 +584,7 @@ func landed(fall_speed: float) -> void:
 		return
 	var at: Vector3 = player.global_position
 	PowerFx.ring(root, at, colour(), 7.0)
-	PowerFx.burst(root, at + Vector3(0, 0.3, 0), colour(), 40, 7.0, 0.2)
+	burst(at + Vector3(0, 0.3, 0), colour(), 40, 7.0, 0.2)
 	strike(at + Vector3(0, 0.8, 0), 6.5, 25.0, 10.0, "")
 	shake(0.3)
 
@@ -804,7 +817,7 @@ func _start_dash() -> void:
 	if player.is_on_floor():
 		forward.y = 0.0
 	player.velocity = forward.normalized() * DASH_SPEED
-	PowerFx.burst(root, chest(), colour(), 30, 5.0, 0.08)
+	burst(chest(), colour(), 30, 5.0, 0.08)
 	_sound("throw")
 
 
@@ -838,21 +851,20 @@ func end_slow_motion() -> void:
 # ---------------------------------------------------------------- water and earth
 
 func _freeze() -> void:
-	var ice := StandardMaterial3D.new()
-	ice.albedo_color = Color(0.75, 0.92, 1.0)
-	ice.roughness = 0.1
+	var ice := PowerFx.ice_material(0.95)
+	var sheet := PowerShapes.floe(2.25, 0.3)
 	_sound("chime")
 	if player.swimming:  # a floe comes up under you
 		var here: Vector3 = player.global_position
 		var top := Island.SEA_LEVEL + 0.15
-		PowerBlock.make(root, Transform3D(Basis(), Vector3(here.x, top - 0.15, here.z)), Vector3(4.5, 0.3, 4.5), ice, true)
+		PowerBlock.make(root, Transform3D(Basis(), Vector3(here.x, top - 0.15, here.z)), Vector3(4.5, 0.3, 4.5), ice, true, sheet).style = "ice"
 		player.global_position = Vector3(here.x, top + 0.1, here.z)
 		player.velocity = Vector3.ZERO
 		return
 	var hit := aim(30.0)
 	if hit["collider"] is Monster:
 		(hit["collider"] as Monster).hurt(8.0, Vector3.ZERO, "ice")
-		PowerFx.burst(root, hit["point"], Color(0.75, 0.92, 1.0), 24, 3.0)
+		PowerFx.burst(root, hit["point"], Color(0.75, 0.92, 1.0), 24, 3.0, 0.16, 0.6, "ice")
 		return
 	var from: Vector3 = player.head.global_position
 	var dir := look()
@@ -860,10 +872,10 @@ func _freeze() -> void:
 		var at := from + dir * ((Island.SEA_LEVEL - from.y) / dir.y)
 		var reached: float = from.distance_to(at)
 		if reached < 30.0 and from.distance_to(hit["point"]) > reached - 0.3 and main.world.island.height_at(at.x, at.z) < Island.SEA_LEVEL:
-			PowerBlock.make(root, Transform3D(Basis(), at), Vector3(4.5, 0.3, 4.5), ice, true)
+			PowerBlock.make(root, Transform3D(Basis(), at), Vector3(4.5, 0.3, 4.5), ice, true, sheet).style = "ice"
 			return
 	strike(hit["point"], 2.5, 8.0, 0.0, "ice")
-	PowerFx.burst(root, hit["point"], Color(0.75, 0.92, 1.0), 24, 3.0)
+	PowerFx.burst(root, hit["point"], Color(0.75, 0.92, 1.0), 24, 3.0, 0.16, 0.6, "ice")
 
 
 func _raise_stone() -> void:
@@ -878,7 +890,7 @@ func _raise_stone() -> void:
 		if not _clear_for(feet + Vector3(0, 3.1 + 0.9, 0), Vector3(0.7, 1.7, 0.7)):
 			player.toast("No room to go up here.")
 			return
-		PowerBlock.make(root, Transform3D(Basis(), feet + Vector3(0, 1.4, 0)), size, stone)
+		PowerBlock.make(root, Transform3D(Basis(), feet + Vector3(0, 1.4, 0)), size, stone, false, PowerShapes.slabs(size))
 		player.global_position = feet + Vector3(0, 3.0, 0)
 		player.velocity.y = 5.0
 		shake(0.25)
@@ -890,7 +902,8 @@ func _raise_stone() -> void:
 	if not _clear_for(wall.origin + Vector3(0, 0.4, 0), Vector3(4.0, 1.8, 0.5), wall.basis):
 		player.toast("Something's in the way of a wall there.")
 		return
-	PowerBlock.make(root, wall, Vector3(4.0, 2.6, 0.5), stone)
+	PowerBlock.make(root, wall, Vector3(4.0, 2.6, 0.5), stone, false, PowerShapes.slabs(Vector3(4.0, 2.6, 0.5)))
+	burst(at + Vector3(0, 0.3, 0), Color(0.5, 0.45, 0.4), 20, 4.0, 0.2, 0.8)
 	shake(0.2)
 	_sound("thud")
 
@@ -939,12 +952,12 @@ func _blink_to(spot: Vector3, except: Array[RID] = []) -> void:
 	if not player._room_for_body(player.BODY_HEIGHT, spot, except):
 		player.toast("Something's standing there now.")
 		return
-	PowerFx.burst(root, chest(), colour(), 40, 5.0)
+	burst(chest(), colour(), 40, 5.0)
 	player.global_position = spot
 	player.velocity = Vector3.ZERO
 	player.set_gliding(false)
 	_blink_back = from
-	PowerFx.burst(root, chest(), colour(), 40, 5.0)
+	burst(chest(), colour(), 40, 5.0)
 	_sound("zap")
 
 
@@ -1022,7 +1035,7 @@ func _chain() -> void:
 		at = to
 	if done.is_empty():
 		strike(at, 1.5, 0.0, 5.0, "")
-	PowerFx.burst(root, at, colour(), 14, 5.0)
+	burst(at, colour(), 14, 5.0)
 	_sound("zap")
 
 
@@ -1037,7 +1050,7 @@ func _summon() -> void:
 		familiar.powers = self
 		root.add_child(familiar)
 		familiar.global_position = player.global_position + player.global_basis * Vector3(1.0, 1.6, -1.0)
-		PowerFx.burst(root, familiar.global_position, colour(), 40, 4.0)
+		burst(familiar.global_position, colour(), 40, 4.0)
 		_sound("chime")
 		return
 	familiar.attack_at(aim(REACH)["point"])
@@ -1074,8 +1087,9 @@ func _begin_chant() -> void:
 		return
 	_chant = CHANT
 	_chant_at = _ground_aim(REACH)
+	PowerFx.sigil(root, _chant_at, colour(), 11.0, CHANT * 1.4)
+	PowerFx.sigil(root, _chant_at, Color(1.0, 0.8, 0.3), 6.0, CHANT * 1.4)
 	PowerFx.ring(root, _chant_at, colour(), 11.0, CHANT)
-	PowerFx.ring(root, _chant_at, Color(1.0, 0.8, 0.3), 7.0, CHANT)
 	_sound("bell")
 
 
@@ -1086,9 +1100,9 @@ func _update_chant(delta: float) -> void:
 	if _chant >= 0.0:
 		return
 	_chant = -1.0
-	PowerFx.blast(root, _chant_at, colour(), 11.0, 0.8)
-	PowerFx.blast(root, _chant_at, Color(1.0, 0.8, 0.35), 7.0, 0.6)
-	PowerFx.burst(root, _chant_at + Vector3(0, 1, 0), Color(1.0, 0.7, 0.3), 120, 22.0, 0.3, 1.2)
+	blast(_chant_at, colour(), 11.0, 0.8)
+	blast(_chant_at, Color(1.0, 0.8, 0.35), 7.0, 0.6)
+	burst(_chant_at + Vector3(0, 1, 0), Color(1.0, 0.7, 0.3), 70, 22.0, 0.3, 1.2)
 	PowerFx.ring(root, _chant_at, Color.WHITE, 18.0, 0.6)
 	strike(_chant_at + Vector3(0, 1, 0), 11.0, 250.0, 14.0, "burn")
 	shake(1.0)
@@ -1099,7 +1113,7 @@ func _meteors(at: Vector3) -> void:
 	for k in 7:
 		var land := at if k == 0 else at + Vector3(randf_range(-6, 6), 0, randf_range(-6, 6))
 		var from := land + Vector3(randf_range(-6, 6), 26.0 + k * 7.0, randf_range(-6, 6))
-		var rock := PowerBolt.make(self, from, (land - from).normalized() * 26.0, Color(1.0, 0.5, 0.2), 0.45)
+		var rock := PowerBolt.make(self, from, (land - from).normalized() * 26.0, Color(1.0, 0.5, 0.2), 0.7, "rock", "fire")
 		rock.damage = 40.0
 		rock.radius = 3.2
 		rock.push = 9.0

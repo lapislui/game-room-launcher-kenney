@@ -2,6 +2,15 @@
 
 Every update to the Game Room Launcher, newest first. Screenshots are renders from the project, kept in [docs/changelog/](docs/changelog/). The player's guide is [README.md](README.md); the project overview is [PROJECT.md](PROJECT.md).
 
+## Powers that look like what they are — December 2026
+
+![Dragon's breath, a sandstorm, a lava pool, a lightning strike, a black hole, a hanging shield, a golem frozen in ice, a flame jet and the chest beam](docs/changelog/power-effects.jpg)
+
+- **Every power has new effects.** Fire burns in flames and smoke instead of little squares. Lightning forks. Beams have a white-hot middle. Explosions roll out instead of being a pink ball.
+- **What you throw is a real thing now:** jagged rocks, ice spears, metal blades, a spinning lava disc, finned missiles, a web. Stone walls are broken slabs, frozen monsters are stuck in ice crystals, shields are honeycomb, lava flows, whirlwinds spin, and the big spells draw a magic circle first.
+- **Fixed:** the sparks where a shot lands were appearing in the middle of the map. They're where you hit now.
+- Damage, reach and controls are the same. First of four steps: new body moves, a big third move for every power, and new models for the foxes and monsters come next.
+
 ## A real character — December 2026
 
 ![Your body before and after: face, standing, from behind, jogging, sprinting, crouching, crawling and flying](docs/changelog/hero.jpg)

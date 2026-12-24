@@ -12,6 +12,7 @@ var life := 3.0
 var colour := Color.WHITE
 var _age := 0.0
 var _tick := 0.0
+var _still: Node3D  # doesn't turn with the rest
 
 
 static func make(owner_powers: Node, field_kind: String, at: Vector3, size: float, seconds: float, shade: Color) -> PowerField:
@@ -23,7 +24,7 @@ static func make(owner_powers: Node, field_kind: String, at: Vector3, size: floa
 	field.colour = shade
 	(owner_powers.get("root") as Node).add_child(field)
 	field.global_position = at
-	var dust := PowerFx.particles(shade, 60, 1.0, 0.12, 1.2)
+	var dust := PowerFx.particles(shade, 40, 1.0, 0.14, 1.2, {"whirl": "air", "sand": "sand", "gravity": "rock", "lava": "fire", "storm": "electric"}.get(field_kind, "spark"))
 	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 	dust.emission_ring_axis = Vector3.UP
 	dust.emission_ring_radius = size * 0.8
@@ -32,20 +33,49 @@ static func make(owner_powers: Node, field_kind: String, at: Vector3, size: floa
 	dust.gravity = Vector3(0, 5.0, 0)
 	field.add_child(dust)
 	match field_kind:
+		"whirl", "sand":
+			var thick := 0.9 if field_kind == "sand" else 0.55
+			for k in 2:  # one funnel inside another
+				var wide := size * (0.85 - k * 0.35)
+				field.add_child(PowerFx.plain(PowerShapes.funnel(wide * 0.3, wide, 6.5 - k), PowerFx.shader(PowerFx.WHIRL, {"colour": shade, "thick": thick})))
+		"gravity", "slow":
+			var circle := PowerFx.picture("magic_02", shade, size * 2.2)
+			circle.rotation.x = -PI / 2.0
+			circle.position.y = 0.12
+			field.add_child(circle)
+			field.add_child(_edge(size, shade))
 		"hole":
 			field.add_child(_shape(Build.sphere_mesh(1.0, PowerFx.glow(Color(0.02, 0.0, 0.05)))))
-			field.add_child(_shape(Build.sphere_mesh(1.35, PowerFx.glow(Color(0.6, 0.3, 1.0), 0.3))))
+			field.add_child(PowerFx.plain(PowerBolt._ball(1.3), PowerFx.shader(PowerFx.SHELL, {"colour": Color(0.7, 0.4, 1.0)})))
+			for k in 2:  # what it's swallowing, going round
+				var swirl := PowerFx.picture("twirl_03", Color(0.75, 0.45, 1.0) if k == 0 else Color(1.0, 0.7, 0.45), 6.0 - k * 1.6)
+				swirl.rotation = Vector3(-PI / 2.0 + 0.25, 0, k * PI)
+				field.add_child(swirl)
 		"lava":
-			field.add_child(_shape(Build.cylinder_mesh(size, 0.12, PowerFx.glow(Color(1.0, 0.35, 0.05)))))
-			field.add_child(_shape(Build.cylinder_mesh(size * 0.6, 0.16, PowerFx.glow(Color(1.0, 0.75, 0.2)))))
-		"slow":
-			field.add_child(_shape(Build.cylinder_mesh(size, 0.06, PowerFx.glow(shade, 0.25))))
+			var pool := PlaneMesh.new()
+			pool.size = Vector2.ONE * size * 2.2
+			var lava := PowerFx.plain(pool, PowerFx.shader(PowerFx.LAVA, {}))
+			lava.position.y = 0.1
+			field.add_child(lava)
+			field._still = lava
 		"storm":
-			for k in 6:
-				var puff := Build.sphere_mesh(size * 0.4, PowerFx.glow(Color(0.16, 0.14, 0.24), 0.85), Vector3(cos(k * TAU / 6.0) * size * 0.5, 14.0, sin(k * TAU / 6.0) * size * 0.5))
-				puff.scale.y = 0.4
-				field.add_child(_shape(puff))
+			var cloud := PowerFx.particles(Color(0.2, 0.18, 0.28), 26, 0.4, size * 0.16, 2.5, "smoke")
+			cloud.preprocess = 1.5
+			cloud.gravity = Vector3.ZERO
+			cloud.position.y = 14.0
+			cloud.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+			cloud.emission_box_extents = Vector3(size * 0.7, 0.6, size * 0.7)
+			field.add_child(cloud)
 	return field
+
+
+## A low glowing edge round the patch.
+static func _edge(size: float, shade: Color) -> MeshInstance3D:
+	var mat := PowerFx.glow(shade, 0.5)
+	mat.vertex_color_use_as_albedo = true
+	var out := PowerFx.plain(PowerShapes.band(), mat)
+	out.scale = Vector3(size, 0.8, size)
+	return out
 
 
 static func _shape(mesh: MeshInstance3D) -> MeshInstance3D:
@@ -57,7 +87,9 @@ static func _shape(mesh: MeshInstance3D) -> MeshInstance3D:
 func _physics_process(delta: float) -> void:
 	_age += delta
 	_tick -= delta
-	rotation.y += delta * (5.0 if kind != "storm" else 0.4)
+	rotation.y += delta * float({"storm": 0.4, "slow": 0.5, "gravity": 1.5}.get(kind, 5.0))
+	if _still:
+		_still.global_rotation = Vector3.ZERO
 	var ending := _age >= life
 	if ["whirl", "sand", "gravity", "pull", "hole"].has(kind):
 		_drag(ending)
@@ -92,7 +124,7 @@ func _bite() -> void:
 			powers.call("strike", up, radius, 4.0, 0.0, "stun")
 		"lava":
 			powers.call("strike", up, radius, 12.0, 0.0, "burn")
-			PowerFx.burst(get_parent(), up, Color(1.0, 0.6, 0.15), 14, 4.0)
+			PowerFx.burst(get_parent(), up, Color(1.0, 0.6, 0.15), 14, 4.0, 0.12, 0.6, "fire")
 		"slow":
 			for thing: Node3D in powers.call("targets_near", up, radius):
 				if thing is Monster:
@@ -104,6 +136,7 @@ func _bite() -> void:
 					at = thing.call("centre")
 					break
 			PowerFx.lightning(get_parent(), global_position + Vector3(0, 14, 0), at, colour, 0.1)
+			PowerFx.burst(get_parent(), at, colour, 5, 2.0, 0.2, 0.35, "electric")
 			powers.call("strike", at, 2.5, 26.0, 4.0, "stun")
 			Sfx.play_at(powers.get("player") as Node3D, "zap", -10.0)
 

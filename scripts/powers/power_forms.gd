@@ -45,7 +45,7 @@ func primary(id: String, from: Vector3, dir: Vector3) -> void:
 	var colour := p.colour()
 	match id:
 		"web_trap":
-			_bolt(from, dir * 40.0, 0.12, 6.0, 1.4, 0.0, "web")
+			_bolt(from, dir * 40.0, 0.12, 6.0, 1.4, 0.0, "web", "web")
 			p._sound("throw")
 		"web_volt":
 			_leap(9.0)
@@ -57,7 +57,7 @@ func primary(id: String, from: Vector3, dir: Vector3) -> void:
 			var hit := p._ray(p.player.head.global_position, out)
 			PowerFx.beam(p.root, from, hit["point"], colour, 0.22, 0.4)
 			line(from, hit["point"], 0.9, 55.0, 8.0, "")
-			PowerFx.blast(p.root, hit["point"], colour, 1.6)
+			p.blast(hit["point"], colour, 1.6)
 			p.shake(0.25)
 			p._sound("zap")
 		"speed_bolt":
@@ -66,50 +66,50 @@ func primary(id: String, from: Vector3, dir: Vector3) -> void:
 		"speed_phase":
 			_phase(dir)
 		"fire_blue":
-			var dagger := _bolt(from, dir * 46.0, 0.12, 15.0, 1.3, 3.0, "burn")
-			dagger.scale.z = 2.0
+			var dagger := _bolt(from, dir * 46.0, 0.12, 15.0, 1.3, 3.0, "burn", "fire")
+			dagger.boom = false
 			p._sound("flame")
 		"fire_burst":
 			var spot := p.aim(Powers.REACH)["point"] as Vector3
 			PowerFx.beam(p.root, p.player.head.global_position + Vector3(0, -0.05, 0) + dir * 0.6, spot, colour, 0.025, 0.3)
-			PowerFx.blast(p.root, spot, colour, 3.6)
+			p.blast(spot, colour, 3.6)
 			p.strike(spot, 3.6, 42.0, 12.0, "burn")
 			p.shake(0.2)
 			p._sound("thud")
 		"fire_volt":
-			PowerFx.burst(p.root, from, colour, 40, 3.0, 0.06, 0.5)
+			p.burst(from, colour, 40, 3.0, 0.06, 0.5)
 			after(0.45, func() -> void: _big_bolt(p.hand(), 75.0))
 			p._sound("zap")
 		"water_ice":
 			for side: float in [-0.08, 0.0, 0.08]:
-				var spear := _bolt(from, dir.rotated(Vector3.UP, side) * 36.0, 0.11, 13.0, 1.2, 1.0, "ice")
+				var spear := _bolt(from, dir.rotated(Vector3.UP, side) * 36.0, 0.11, 13.0, 1.2, 1.0, "ice", "spear")
 				spear.fall = 3.0
 			p._sound("chime")
 		"water_heal":
 			p.vitals.heal(35.0)
 			regen_left = 8.0
 			PowerFx.ring(p.root, p.player.global_position, colour, 2.5)
-			PowerFx.burst(p.root, p.chest(), colour, 30, 3.0)
+			p.burst(p.chest(), colour, 30, 3.0)
 			p._sound("step_water")
 		"water_puppet":
 			p._grab(true)
 		"earth_sand":
 			p.cone(13.0, 0.7, 10.0, 4.0, "stun")
 			for k in 3:
-				PowerFx.burst(p.root, from + dir * (2.0 + k * 3.0), colour, 50, 7.0, 0.07, 0.7)
+				p.burst(from + dir * (2.0 + k * 3.0), colour, 50, 7.0, 0.07, 0.7)
 			p._sound("throw")
 		"earth_metal":
 			for side: float in [-0.05, 0.0, 0.05]:
-				var shard := _bolt(from, dir.rotated(Vector3.UP, side) * 48.0, 0.09, 13.0, 1.1, 4.0, "", true)
+				var shard := _bolt(from, dir.rotated(Vector3.UP, side) * 48.0, 0.09, 13.0, 1.1, 4.0, "", "shard")
 				shard.fall = 3.0
 			p._sound("thud")
 		"earth_lava":
-			var disc := _bolt(from, dir * 30.0, 0.3, 34.0, 2.2, 6.0, "burn")
+			var disc := _bolt(from, dir * 30.0, 0.3, 34.0, 2.2, 6.0, "burn", "disc")
 			disc.fall = 4.0
 			disc.boom = true
 			p._sound("flame")
 		"air_dome":
-			var ball := _bolt(from, dir * 34.0, 0.4, 24.0, 3.5, 18.0, "")
+			var ball := _bolt(from, dir * 34.0, 0.4, 24.0, 3.5, 18.0, "", "air")
 			ball.boom = true
 			p._sound("throw")
 		"air_free":
@@ -128,7 +128,7 @@ func primary(id: String, from: Vector3, dir: Vector3) -> void:
 		"gravity_hole":
 			if not p._outdoors():
 				return
-			var hole := _bolt(from, dir * 22.0, 0.35, 5.0, 1.0, 0.0, "")
+			var hole := _bolt(from, dir * 22.0, 0.35, 5.0, 1.0, 0.0, "", "hole")
 			hole.on_burst = func(at: Vector3) -> void: PowerField.make(p, "hole", at + Vector3(0, 1.2, 0), 8.0, 3.0, colour)
 			p._sound("zap")
 		"gravity_push":
@@ -143,12 +143,14 @@ func primary(id: String, from: Vector3, dir: Vector3) -> void:
 			p._sound("zap")
 		"light_bless":
 			bless_left = 12.0
+			PowerFx.sigil(p.root, p.player.global_position, colour, 3.0)
 			PowerFx.ring(p.root, p.player.global_position, colour, 3.0)
-			PowerFx.burst(p.root, p.chest(), colour, 50, 3.0, 0.08, 1.2)
+			p.burst(p.chest(), colour, 50, 3.0, 0.08, 1.2)
 			p._sound("chime")
 			p.changed.emit()
 		"time":
 			stop_left = 4.0
+			PowerFx.sigil(p.root, p.player.global_position, colour, 6.0)
 			PowerFx.ring(p.root, p.player.global_position, colour, 30.0, 0.8)
 			p._sound("bell")
 			p.changed.emit()
@@ -174,8 +176,8 @@ func primary(id: String, from: Vector3, dir: Vector3) -> void:
 		"shield_wrath":
 			if not p._outdoors():
 				return
-			PowerFx.blast(p.root, p.chest(), colour, 7.0, 0.5)
-			PowerFx.burst(p.root, p.chest(), Color(0.15, 0.02, 0.05), 90, 14.0, 0.25, 0.8)
+			p.blast(p.chest(), colour, 7.0, 0.5)
+			p.burst(p.chest(), Color(0.15, 0.02, 0.05), 90, 14.0, 0.25, 0.8)
 			p.strike(p.chest(), 7.5, 50.0, 10.0, "burn")
 			p.shake(0.3)
 			p._sound("flame")
@@ -195,7 +197,7 @@ func secondary(id: String) -> void:
 				p._sound("throw")
 		"web_volt":
 			hidden_left = 10.0
-			PowerFx.burst(p.root, p.chest(), Color(0.7, 0.9, 0.8), 40, 2.0, 0.08, 0.8)
+			p.burst(p.chest(), Color(0.7, 0.9, 0.8), 40, 2.0, 0.08, 0.8)
 			p._sound("click")
 			p.changed.emit()
 		"suit_heavy":
@@ -203,7 +205,7 @@ func secondary(id: String) -> void:
 				return
 			p.end_mode()
 			PowerFx.ring(p.root, here, colour, 9.0)
-			PowerFx.burst(p.root, here, Color(0.6, 0.5, 0.4), 60, 9.0, 0.2)
+			p.burst(here, Color(0.6, 0.5, 0.4), 60, 9.0, 0.2)
 			p.strike(here + Vector3(0, 0.8, 0), 9.0, 60.0, 14.0, "stun")
 			p.shake(0.6)
 			p._sound("thud")
@@ -222,8 +224,8 @@ func secondary(id: String) -> void:
 			for k in 5:  # it rolls out, wider and redder
 				after(k * 0.07, func() -> void:
 					var at := mouth + way * (2.0 + k * 2.4)
-					PowerFx.blast(p.root, at, Color(1.0, 0.7 - k * 0.12, 0.12), 0.8 + k * 0.55, 0.5)
-					PowerFx.burst(p.root, at, Color(1.0, 0.75 - k * 0.1, 0.2), 40, 4.0 + k * 1.5, 0.25, 0.9))
+					p.blast(at, Color(1.0, 0.7 - k * 0.12, 0.12), 0.8 + k * 0.55, 0.5)
+					p.burst(at, Color(1.0, 0.75 - k * 0.1, 0.2), 40, 4.0 + k * 1.5, 0.25, 0.9))
 			p._sound("flame")
 		"fire_volt":
 			redirect_left = 3.0
@@ -232,7 +234,7 @@ func secondary(id: String) -> void:
 			p.changed.emit()
 		"water_ice":
 			PowerFx.ring(p.root, here, colour, 8.0)
-			PowerFx.burst(p.root, here + Vector3(0, 0.5, 0), colour, 70, 9.0)
+			p.burst(here + Vector3(0, 0.5, 0), colour, 70, 9.0)
 			p.strike(here + Vector3(0, 1, 0), 8.0, 8.0, 0.0, "ice")
 			p._sound("chime")
 		"water_heal":
@@ -245,7 +247,7 @@ func secondary(id: String) -> void:
 			for thing in p.targets_near(here, 14.0):
 				if thing.is_in_group("power_target"):
 					thing.call("hurt", 4.0, Vector3.ZERO, "hold")
-					PowerFx.burst(p.root, thing.call("centre"), colour, 12, 1.5)
+					p.burst(thing.call("centre"), colour, 12, 1.5)
 			PowerFx.ring(p.root, here, colour, 14.0)
 			p._sound("bell")
 		"earth_sand":
@@ -254,7 +256,7 @@ func secondary(id: String) -> void:
 				p._sound("throw")
 		"earth_metal":
 			armour_left = 12.0
-			PowerFx.burst(p.root, p.chest(), colour, 40, 2.0, 0.14)
+			p.burst(p.chest(), colour, 40, 2.0, 0.14)
 			p._sound("thud")
 			p.changed.emit()
 		"earth_lava":
@@ -323,7 +325,7 @@ func secondary(id: String) -> void:
 			if foe == null:
 				p.player.toast("Look at a monster.")
 				return
-			PowerFx.burst(p.root, foe.centre(), Color(0.9, 0.05, 0.15), 60, 4.0, 0.14)
+			PowerFx.burst(p.root, foe.centre(), Color(0.9, 0.05, 0.15), 40, 4.0, 0.14, 0.7, "water")
 			foe.hurt(200.0, Vector3.ZERO, "stun")
 			p._sound("thud")
 		"nova_cut":
@@ -451,8 +453,8 @@ func reset() -> void:
 
 # ---------------------------------------------------------------- hitting
 
-func _bolt(from: Vector3, speed: Vector3, size: float, damage: float, radius: float, push: float, effect: String, solid := false) -> PowerBolt:
-	var bolt := PowerBolt.make(p, from, speed, p.colour(), size, solid)
+func _bolt(from: Vector3, speed: Vector3, size: float, damage: float, radius: float, push: float, effect: String, shape := "orb") -> PowerBolt:
+	var bolt := PowerBolt.make(p, from, speed, p.colour(), size, shape, p.style())
 	bolt.damage = damage
 	bolt.radius = radius
 	bolt.push = push
@@ -472,9 +474,9 @@ func line(from: Vector3, to: Vector3, width: float, damage: float, push: float, 
 func _slash(from: Vector3, dir: Vector3, reach: float, damage: float, tilt: float) -> void:
 	var out: Vector3 = p._ray(p.player.head.global_position, p.player.head.global_position + dir * reach)["point"]
 	var side := dir.cross(Vector3.UP).normalized().rotated(dir, tilt) * 1.6
-	for k in 4:
-		var at := from.lerp(out, (k + 1) / 4.0)
-		PowerFx.beam(p.root, at - side, at + side, p.colour(), 0.03, 0.25 + k * 0.05)
+	for k in 3:  # three crescents, one behind the other
+		PowerFx.slash(p.root, from - dir * k * 0.7, out - dir * k * 0.7, side, p.colour(), 0.45 + k * 0.08)
+	PowerFx.beam(p.root, out - side, out + side, p.colour(), 0.03, 0.3)
 	line(from, out, 1.2, damage, 6.0, "")
 	p._sound("throw")
 
@@ -488,7 +490,7 @@ func _big_bolt(from: Vector3, damage: float) -> void:
 			break
 	PowerFx.lightning(p.root, from, at, p.colour(), 0.12)
 	PowerFx.lightning(p.root, from, at, p.colour().lightened(0.4), 0.04)
-	PowerFx.blast(p.root, at, p.colour(), 2.0)
+	p.blast(at, p.colour(), 2.0)
 	p.strike(at, 1.6, damage, 9.0, "stun")
 	p.shake(0.25)
 	p._sound("zap")
@@ -496,7 +498,7 @@ func _big_bolt(from: Vector3, damage: float) -> void:
 
 func _punch(damage: float, push: float) -> void:
 	p.cone(5.0, 0.4, damage, push, "stun")
-	PowerFx.burst(p.root, p.chest() + p.look() * 1.5, p.colour(), 40, 8.0)
+	p.burst(p.chest() + p.look() * 1.5, p.colour(), 40, 8.0)
 	PowerFx.lightning(p.root, p.hand(), p.hand() + p.look() * 3.0, p.colour())
 	p._sound("zap")
 
@@ -513,7 +515,8 @@ func _missiles(count: int) -> void:
 	for k in count:
 		var side := (k - (count - 1) / 2.0) * 0.18
 		var from: Vector3 = p.player.head.global_transform * Vector3(side * 2.0, 0.35, -0.4)
-		var missile := _bolt(from, ((spot - from).normalized() + Vector3(0, 0.25, 0)).rotated(Vector3.UP, -side).normalized() * 24.0, 0.09, 16.0, 2.0, 5.0, "burn")
+		var missile := _bolt(from, ((spot - from).normalized() + Vector3(0, 0.25, 0)).rotated(Vector3.UP, -side).normalized() * 24.0, 0.09, 16.0, 2.0, 5.0, "burn", "missile")
+		missile.style = "fire"
 		missile.boom = true
 		missile.home_on(foes[k % foes.size()] if not foes.is_empty() else null, spot)
 	p._sound("flame")
@@ -523,7 +526,7 @@ func _sun_ray(at: Vector3, damage: float) -> void:
 	var hour: float = p.main.day_night.hour
 	var bright := 1.0 if hour > 6.0 and hour < 19.0 else 0.4
 	PowerFx.beam(p.root, at + Vector3(2, 30, 1), at, p.colour(), 0.1, 0.35)
-	PowerFx.burst(p.root, at, p.colour(), 16, 4.0)
+	p.burst(at, p.colour(), 16, 4.0)
 	p.strike(at, 1.2, damage * bright, 2.0, "burn")
 
 
@@ -531,15 +534,15 @@ func _element(which: int, from: Vector3, dir: Vector3) -> void:
 	var bolt: PowerBolt
 	match which:
 		0:
-			bolt = PowerBolt.make(p, from, dir * 32.0, Color(1.0, 0.45, 0.12), 0.22)
+			bolt = PowerBolt.make(p, from, dir * 32.0, Color(1.0, 0.45, 0.12), 0.22, "fire", "fire")
 			bolt.effect = "burn"
 		1:
-			bolt = PowerBolt.make(p, from, dir * 34.0, Color(0.7, 0.92, 1.0), 0.18)
+			bolt = PowerBolt.make(p, from, dir * 34.0, Color(0.7, 0.92, 1.0), 0.14, "spear", "ice")
 			bolt.effect = "ice"
 		2:
-			bolt = PowerBolt.make(p, from, dir * 30.0, Color(0.6, 0.48, 0.34), 0.28, true)
+			bolt = PowerBolt.make(p, from, dir * 30.0, Color(0.6, 0.48, 0.34), 0.38, "rock", "rock")
 		_:
-			bolt = PowerBolt.make(p, from, dir * 36.0, Color(0.85, 0.97, 0.95), 0.25)
+			bolt = PowerBolt.make(p, from, dir * 36.0, Color(0.85, 0.97, 0.95), 0.3, "air", "air")
 			bolt.effect = "wet"
 	bolt.damage = 22.0
 	bolt.radius = 2.4
@@ -590,7 +593,7 @@ func _choke(foe_ref: Variant) -> void:
 	if not is_instance_valid(foe_ref):
 		return
 	var foe := foe_ref as Monster
-	PowerFx.burst(p.root, foe.centre(), p.colour(), 14, -3.0, 0.08, 0.4)
+	p.burst(foe.centre(), p.colour(), 14, -3.0, 0.08, 0.4)
 	foe.hurt(14.0 * might(), Vector3.ZERO, "hold")
 
 
@@ -599,6 +602,7 @@ func _fallen_star() -> void:
 		return
 	var at := p._ground_aim(Powers.REACH)
 	var colour := p.colour()
+	PowerFx.sigil(p.root, at, colour, 7.0, 1.6)
 	PowerFx.ring(p.root, at, colour, 7.0, 0.9)
 	p._sound("bell")
 	after(0.9, func() -> void:
@@ -616,9 +620,8 @@ func _shield_up(seconds: float) -> void:
 	bubble_left = seconds
 	if _bubble:
 		_bubble.queue_free()
-	_bubble = Build.sphere_mesh(1.25, PowerFx.glow(p.colour(), 0.12), Vector3(0, 1.0, 0))
-	_bubble.layers = PowerFx.LAYERS
-	_bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_bubble = PowerFx.plain(PowerBolt._ball(1.25), PowerFx.shader(PowerFx.SHELL, {"colour": p.colour(), "body": 0.04, "rim": 0.8, "cells": 0.5}))
+	_bubble.position.y = 1.0
 	p.player.add_child(_bubble)
 	PowerFx.ring(p.root, p.player.global_position, p.colour(), 2.0)
 	p._sound("chime")
@@ -639,7 +642,16 @@ func _air_shield() -> void:
 	elif not p._clear_for(at, size, turn):
 		p.player.toast("Something's in the way of a shield there.")
 		return
-	PowerBlock.make(p.root, Transform3D(turn, at), size, PowerFx.glow(p.colour(), 0.55))
+	var plate := PowerBlock.make(p.root, Transform3D(turn, at), size, PowerFx.glow(p.colour(), 0.0))
+	plate.style = "spark"
+	plate.shade = p.colour()
+	var face := Node3D.new()  # a six-sided plate over the solid square
+	face.scale = Vector3(1.25, 0.12, 1.25)
+	if not flat:
+		face.rotation.x = PI / 2.0
+	face.add_child(PowerFx.plain(PowerShapes.plate(), PowerFx.shader(PowerFx.SHELL, {"colour": p.colour(), "body": 0.3, "rim": 0.3})))
+	face.add_child(PowerFx.plain(PowerShapes.plate_rim(), PowerFx.glow(p.colour().lightened(0.35))))
+	plate.add_child(face)
 	p._sound("chime")
 
 
@@ -656,9 +668,20 @@ func _prison(spikes: bool) -> void:
 			if is_instance_valid(foe):
 				for k in 6:
 					var way := Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 6.0) * foe.size() * 2.5
-					PowerFx.beam(p.root, foe.centre() + way, foe.centre(), Color(0.3, 0.0, 0.04), 0.06, 0.4)
+					_spike(foe.centre() + way, foe.centre())
 				foe.hurt(130.0 * might(), Vector3.ZERO, "")
 				p._sound("thud"))
+
+
+func _spike(from: Vector3, to: Vector3) -> void:
+	var out := PowerFx.plain(PowerShapes.spear(), Build.material(Color(0.22, 0.0, 0.04), 0.3, 0.5))
+	p.root.add_child(out)
+	out.look_at_from_position(from, to)
+	out.scale = Vector3.ONE * maxf(0.5, from.distance_to(to) * 0.45)
+	var tween := out.create_tween()
+	tween.tween_property(out, "global_position", from.lerp(to, 0.5), 0.12)
+	tween.tween_interval(0.4)
+	tween.tween_callback(out.queue_free)
 
 
 ## A shot that reaches you while you're redirecting goes back. True if it did.
@@ -734,6 +757,9 @@ func _open_gate() -> void:
 	var film := Build.cylinder_mesh(0.95, 0.02, PowerFx.glow(Color(0.5, 0.7, 1.0), 0.3), Vector3(0, 1.15, 0))
 	film.rotation.x = PI / 2.0
 	gate.add_child(film)
+	var swirl := PowerFx.picture("twirl_03", Color(0.7, 0.85, 1.0), 2.1)
+	swirl.position = Vector3(0, 1.15, 0.03)
+	gate.add_child(swirl)
 	Placeable.apply_layer(gate, PowerFx.LAYERS)
 	p.root.add_child(gate)
 	gate.global_position = at
@@ -767,7 +793,7 @@ func _use_gates(delta: float) -> void:
 	if p.player._room_for_body(p.player.BODY_HEIGHT, out):
 		_gate_rest = 0.3
 		p.player.global_position = out
-		PowerFx.burst(p.root, p.chest(), Color(0.5, 0.7, 1.0), 30, 4.0)
+		p.burst(p.chest(), Color(0.5, 0.7, 1.0), 30, 4.0)
 		p._sound("zap")
 
 
@@ -822,7 +848,7 @@ func _rewind() -> void:
 func monster_fell(kind: String, at: Vector3) -> void:
 	if fallen.size() >= 8:
 		_forget(0)
-	var mark := PowerFx.particles(Color(0.35, 0.2, 0.8), 10, 0.5, 0.1, 1.2)
+	var mark := PowerFx.particles(Color(0.35, 0.2, 0.8), 10, 0.5, 0.1, 1.2, "smoke")
 	mark.gravity = Vector3(0, 1.0, 0)
 	p.root.add_child(mark)
 	mark.global_position = at + Vector3(0, 0.2, 0)
@@ -856,7 +882,7 @@ func _arise() -> void:
 		p.root.add_child(ally)
 		ally.global_position = at
 		PowerFx.ring(p.root, at, p.colour(), 2.0)
-		PowerFx.burst(p.root, at, Color(0.2, 0.1, 0.5), 40, 5.0, 0.16, 0.9)
+		p.burst(at, Color(0.2, 0.1, 0.5), 40, 5.0, 0.16, 0.9)
 		_forget(k)
 		raised += 1
 	if raised > 0:
@@ -888,7 +914,7 @@ func _trade_with_shadow() -> void:
 
 func _devour() -> void:
 	var foe := _foe_ahead(7.0)
-	PowerFx.burst(p.root, p.hand() + p.look() * 1.5, Color(0.1, 0.25, 0.45), 40, 5.0, 0.16, 0.5)
+	p.burst(p.hand() + p.look() * 1.5, Color(0.1, 0.25, 0.45), 40, 5.0, 0.16, 0.5)
 	p._sound("step_water")
 	if foe == null:
 		p.cone(5.0, 0.6, 14.0, 2.0, "")
@@ -910,7 +936,7 @@ func _use_eaten() -> void:
 			p.player.toast("Eat a monster first.")
 		"slime":  # acid
 			p.cone(9.0, 0.7, 28.0, 3.0, "wet")
-			PowerFx.burst(p.root, from + p.look() * 3.0, Monster.KINDS["slime"]["colour"], 70, 8.0, 0.14)
+			p.burst(from + p.look() * 3.0, Monster.KINDS["slime"]["colour"], 70, 8.0, 0.14)
 			p._sound("step_water")
 		"bat":  # a scream
 			p.cone(14.0, 0.5, 14.0, 12.0, "stun")
