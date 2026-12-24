@@ -32,6 +32,10 @@ The full list of updates, with every screenshot, is in [CHANGELOG.md](CHANGELOG.
 
 ![Your body before and after, in eight moves](docs/changelog/hero.jpg)
 
+**Your body casts every power its own way.** 19 new moves: fire punches, a ground slam, a spear throw, a two-hand push, a chant. Press V to see them.
+
+![Eight of the casting moves](docs/changelog/power-moves.jpg)
+
 **Powers that look like what they are.** Flames, smoke, forked lightning, ice spears, flowing lava and honeycomb shields replace the squares and balls.
 
 ![New effects for nine powers](docs/changelog/power-effects.jpg)

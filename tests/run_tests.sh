@@ -33,6 +33,11 @@ echo "== effects test (how the powers look)"
 if grep -q "SCRIPT ERROR" /tmp/grl_effects.log; then echo "Script errors in the effects test"; exit 1; fi
 if ! grep -q "EFFECTS TEST PASSED" /tmp/grl_effects.log; then exit 1; fi
 
+echo "== moves test (how your body casts)"
+"$GODOT" --headless --fixed-fps 60 --path . --script res://tests/moves_test.gd 2>&1 | tee /tmp/grl_moves.log
+if grep -q "SCRIPT ERROR" /tmp/grl_moves.log; then echo "Script errors in the moves test"; exit 1; fi
+if ! grep -q "MOVES TEST PASSED" /tmp/grl_moves.log; then exit 1; fi
+
 echo "== cover art test (real HTTP against tests/mock_sgdb.py)"
 python3 tests/mock_sgdb.py "$PORT" >/dev/null 2>&1 &
 MOCK_PID=$!

@@ -153,6 +153,27 @@ const LIST: Array[Dictionary] = [
 		]},
 ]
 
+## How your body casts each form, LMB then RMB (HeroMoves). "" for none.
+const CASTS := {
+	"web": ["", ""], "web_trap": ["flick", "pull"], "web_volt": ["jab", "guard"],
+	"suit": ["palm", "aim"], "suit_heavy": ["guard", "slam"], "suit_nano": ["burst", "guard"],
+	"speed": ["", "burst"], "speed_bolt": ["hurl", "raise"], "speed_phase": ["palm", "burst"],
+	"fire": ["jab", "aim"], "fire_blue": ["jab", "aim"], "fire_burst": ["push", "burst"], "fire_volt": ["split", "pull"],
+	"water": ["push", "palm"], "water_ice": ["hurl", "burst"], "water_heal": ["mend", "cut"], "water_puppet": ["", "raise"],
+	"earth": ["hurl", "heave"], "earth_sand": ["cut", "raise"], "earth_metal": ["hurl", "guard"], "earth_lava": ["cut", "slam"],
+	"air": ["push", "raise"], "air_dome": ["push", "burst"], "air_free": ["cut", "pull"],
+	"master": ["palm", "burst"], "master_full": ["push", "raise"],
+	"blink": ["flick", "pull"], "blink_gate": ["cut", "pull"], "blink_swap": ["pull", "jab"],
+	"gravity": ["", "raise"], "gravity_hole": ["push", "slam"], "gravity_push": ["burst", "pull"],
+	"storm": ["palm", "raise"], "storm_black": ["hurl", "raise"],
+	"light": ["mend", "flick"], "light_sun": ["palm", "raise"], "light_bless": ["raise", "guard"],
+	"time": ["burst", "pull"], "time_haste": ["mend", "push"],
+	"nova": ["chant", "raise"], "nova_star": ["star", "pull"], "nova_cut": ["cut", "cut"],
+	"summon": ["palm", "pull"], "summon_ember": ["palm", "pull"], "summon_frost": ["palm", "pull"], "summon_guard": ["palm", "pull"],
+	"shadow": ["raise", "pull"], "shadow_lord": ["slam", "raise"],
+	"shield": ["palm", "pull"], "shield_wrath": ["burst", "pull"], "devour": ["pull", "push"],
+}
+
 
 static func info(id: String) -> Dictionary:
 	for power in LIST:

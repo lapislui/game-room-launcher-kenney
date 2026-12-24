@@ -122,9 +122,14 @@ static func prop_for(kind: String) -> Node3D:
 	return prop
 
 
-## A quick move on top of the pose: "cast", "punch", "throw", "pickup" or
-## "hurt". The box body has none.
-func act(_what: String) -> void:
+## A quick move on top of the pose: "cast", "punch", "throw", "pickup", "hurt"
+## or one of HeroMoves. `keep` holds it until `let_go`. The box body has
+## none.
+func act(_what: String, _keep := false) -> void:
+	pass
+
+
+func let_go() -> void:
 	pass
 
 

@@ -3,7 +3,7 @@ extends SceneTree
 ## window. Needs a display (Xvfb on Linux). From the project folder:
 ##   OUT=/some/folder xvfb-run -a -s "-screen 0 1280x720x24" godot --path . \
 ##     --rendering-driver opengl3 --resolution 1280x720 --script res://tests/tools/render_powers.gd
-## PART=first, forms, shapes, builds or waves draws only those (run them side by side).
+## PART=first, forms, shapes, builds, body or waves draws only those (run them side by side).
 ## Uses its own user:// files, never your save.
 
 var _main: Node3D
@@ -44,6 +44,8 @@ func _run() -> void:
 	if part.is_empty() or part == "builds":
 		await _forms_on_golem([["earth", "use_held", 25], ["water_ice", "use_held", 20], ["air", "use_held", 50], ["earth_sand", "use_held", 50],
 			["gravity", "use_held", 40], ["shield", "throw", 25], ["suit_nano", "use_held", 20], ["time_haste", "use_held", 30], ["blink_gate", "throw", 20]], "2")
+	if part.is_empty() or part == "body":
+		await _body()
 	if part.is_empty() or part == "waves":
 		await _waves()
 	quit()
@@ -110,6 +112,30 @@ func _forms_on_golem(shots: Array, tag := "") -> void:
 			node.queue_free()
 		for i in 5:
 			await physics_frame
+
+
+## Your body casting, seen from in front and to the side.
+func _body() -> void:
+	var yard := Vector3(-8, 0.1, 13)
+	_player.set_third_person(true)
+	for layer: CanvasLayer in _main.find_children("*", "CanvasLayer", true, false):
+		layer.visible = false
+	var camera := Camera3D.new()
+	camera.fov = 50.0
+	root.add_child(camera)
+	camera.make_current()
+	for shot: Array in [["fire", "throw", 6], ["fire", "use_held", 25], ["suit_heavy", "use_held", 11], ["storm", "use_held", 10], ["nova", "throw", 55], ["water_ice", "throw", 6],
+			["nova_cut", "throw", 9], ["shield_wrath", "throw", 9], ["earth", "use_held", 11], ["light", "throw", 14], ["web", "throw", 25], ["air", "throw", 7]]:
+		_choose(shot[0])
+		camera.global_position = yard + Vector3(-3.6, 1.5, 2.6)
+		camera.look_at(yard + Vector3(-0.8, 1.15, 0))
+		await _shot("body_%s_%s" % [shot[0], shot[1]], yard, yard + Vector3(-12, 1.6, 0), _powers.current, shot[1], shot[2])
+		_powers.forms.reset()
+		for node in _main.world.get_node("PowerEffects").get_children():
+			node.queue_free()
+		for i in 40:
+			await physics_frame
+	camera.queue_free()
 
 
 func _choose(form: String) -> void:

@@ -37,6 +37,6 @@ Kenney packs are unzipped by hand into `assets_incoming/` (gitignored). Unpacked
 Design: `docs/superpowers/specs/2026-12-24-powers-overhaul-design.md`.
 
 1. Effects: **done** (`PowerShapes`, `PowerFx` styles, `shaders/power_*.gdshader`).
-2. Body moves: next. About eight casting animations, matched to each power.
-3. A big third move for each of the 18 powers, on its own button with a cooldown.
+2. Body moves: **done** (`HeroMoves`: 19 moves as key poses in code, made into animations when the body loads; `PowerBook.CASTS` says which form uses which). Tests: `tests/moves_test.gd`. Pictures: `tests/tools/render_moves.gd`.
+3. Next: a big third move for each of the 18 powers, on its own button with a cooldown.
 4. Creatures: animated models for the foxes and the five monsters.

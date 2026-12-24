@@ -189,6 +189,9 @@ static func _bit(style: String) -> Mesh:
 			mat.albedo_texture = sprite(picture_id)
 			mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 			mat.billboard_keep_scale = true
+			mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA  # clear right in front of your eyes
+			mat.distance_fade_min_distance = 0.6
+			mat.distance_fade_max_distance = 5.0
 	mat.vertex_color_use_as_albedo = true
 	if mesh is PrimitiveMesh:
 		(mesh as PrimitiveMesh).material = mat

@@ -2,6 +2,16 @@
 
 Every update to the Game Room Launcher, newest first. Screenshots are renders from the project, kept in [docs/changelog/](docs/changelog/). The player's guide is [README.md](README.md); the project overview is [PROJECT.md](PROJECT.md).
 
+## Your body casts every power its own way — December 2026
+
+![A fire punch, a flame jet, the chant, a ground slam, calling the storm, an air push, a sweeping cut and healing](docs/changelog/power-moves.jpg)
+
+- **19 new moves instead of one hand wave.** Punches for fire, a two-hand push for air, both fists into the ground for the heavy suit, arms to the sky for storms, a spear throw for ice and rock, a real chant for the Grand Explosion. All 51 forms have theirs.
+- One-handed moves swap hands each time. Jets and beams keep your hands up as long as you hold the button, and you hang by one arm when you swing.
+- Standing still, the whole body does it. While you walk or jog, only the upper body does, and your legs keep going. Your arms follow where you aim.
+- **Fixed:** big blasts no longer cover the screen when they go off right in front of your eyes.
+- See them in third person (V). In first person only your shadow does the moves. Damage, reach, timing and controls are the same. Second of four steps: a big third move for every power is next.
+
 ## Powers that look like what they are — December 2026
 
 ![Dragon's breath, a sandstorm, a lava pool, a lightning strike, a black hole, a hanging shield, a golem frozen in ice, a flame jet and the chest beam](docs/changelog/power-effects.jpg)

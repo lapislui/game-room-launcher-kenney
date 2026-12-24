@@ -26,8 +26,12 @@ const LIFT := {"slide": 0.1, "swim": 0.15}
 const HARD_LANDING := 0.6  # seconds in the air before landing bends the knees
 const LANDING_TIME := 0.45
 const MAX_TURN := 1.05  # how far the body turns towards a sideways step
-## Moves played over whatever the legs are doing.
+## Moves played on top. The model's own only use the upper body. HeroMoves' use
+## the legs too while you stand still.
 const ACTIONS := ["cast", "punch", "throw", "pickup", "hurt"]
+const MOVE_IN := 0.05  # seconds to get into a move, and out of it
+const MOVE_OUT := 0.28
+const LEGS := ["pelvis", "thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r", "ball_l", "ball_r"]
 
 var _model: Node3D
 var _skeleton: Skeleton3D
@@ -39,17 +43,35 @@ var _air := 0.0
 var _landing := 0.0
 var _turn := 0.0
 var _rate := 1.0
+var _slots := {}  # move -> the inputs to play it from, taken in turn
+var _lengths := {}
+var _move := ""
+var _move_left := 0.0
+var _move_held := false
+var _move_in := 0.0  # how much of the upper body the move has
+var _legs_in := 0.0
+var _turns := 0
+var _switches: Array[AnimationNodeTransition] = []
 
 
 ## Tilts the neck and head to where you look, on top of the animation.
 class HeadTurn:
 	extends SkeletonModifier3D
 	var pitch := 0.0
+	var aim := 0.0  # how far the chest (and so the arms) follows where you look
 	var bones: Array[int] = []
+	var chest: Array[int] = []
 
 	func _process_modification_with_delta(_delta: float) -> void:
 		var skeleton := get_skeleton()
-		if skeleton == null or absf(pitch) < 0.01:
+		if skeleton == null:
+			return
+		if absf(aim) > 0.01:
+			for bone in chest:
+				var bent := skeleton.get_bone_global_pose(bone)
+				bent.basis = Basis(Vector3.RIGHT, -aim / chest.size()) * bent.basis
+				skeleton.set_bone_global_pose(bone, bent)
+		if absf(pitch) < 0.01:
 			return
 		for bone in bones:
 			var pose := skeleton.get_bone_global_pose(bone)
@@ -98,6 +120,9 @@ func _set_up(model: Node3D, player: AnimationPlayer, skeleton: Skeleton3D) -> vo
 	for bone: String in ["neck_01", "head"]:
 		if skeleton.find_bone(bone) >= 0:
 			_turner.bones.append(skeleton.find_bone(bone))
+	for bone: String in ["spine_01", "spine_02", "spine_03"]:
+		if skeleton.find_bone(bone) >= 0:
+			_turner.chest.append(skeleton.find_bone(bone))
 	skeleton.add_child(_turner)
 	_tree = AnimationTree.new()
 	_tree.name = "AnimationTree"
@@ -121,30 +146,64 @@ func _blend_tree(player: AnimationPlayer, skeleton: Skeleton3D) -> AnimationNode
 		blend.connect_node("base", i, BASE[i])
 	blend.add_node("rate", AnimationNodeTimeScale.new())
 	blend.connect_node("rate", 0, "base")
-	var moves := AnimationNodeTransition.new()
-	moves.input_count = ACTIONS.size()
-	blend.add_node("moves", moves)
-	for i in ACTIONS.size():
-		moves.set_input_name(i, ACTIONS[i])
-		_add_clip(blend, ACTIONS[i])
-		blend.connect_node("moves", i, ACTIONS[i])
-	var shot := AnimationNodeOneShot.new()
-	shot.fadein_time = 0.08
-	shot.fadeout_time = 0.25
-	shot.filter_enabled = true
 	var root_path := String(player.get_node(player.root_node).get_path_to(skeleton))
+	var made := HeroMoves.build(skeleton, root_path)
+	if made.is_empty():
+		push_warning("HeroLook: the casting moves don't fit this skeleton; using the one it came with.")
+	else:
+		var library := AnimationLibrary.new()
+		for id: String in made:
+			library.add_animation(id, made[id])
+		player.add_animation_library("moves", library)
+	# Two inputs for every move, so it can blend into itself.
+	var clips: Array[String] = []
+	for id: String in ACTIONS:
+		_slots[id] = [clips.size(), clips.size() + 1]
+		_lengths[id] = player.get_animation(id).length
+		clips.append_array([id, id])
+	for id: String in HeroMoves.MOVES:
+		if made.is_empty():
+			_slots[id] = _slots["cast"]
+			_lengths[id] = _lengths["cast"]
+			continue
+		_slots[id] = [clips.size(), clips.size() + 1]
+		_lengths[id] = float(HeroMoves.MOVES[id]["long"])
+		clips.append_array(["moves/" + id, "moves/" + (id + "_other" if made.has(id + "_other") else id)])
+	var upper := _with_moves(blend, "upper", clips, "rate")
+	var legs := _with_moves(blend, "legs", clips, "upper")
 	var spine := skeleton.find_bone("spine_01")
 	for bone in skeleton.get_bone_count():
 		var up := bone
 		while up >= 0 and up != spine:
 			up = skeleton.get_bone_parent(up)
+		var id := skeleton.get_bone_name(bone)
 		if up == spine:
-			shot.set_filter_path(NodePath("%s:%s" % [root_path, skeleton.get_bone_name(bone)]), true)
-	blend.add_node("act", shot)
-	blend.connect_node("act", 0, "rate")
-	blend.connect_node("act", 1, "moves")
-	blend.connect_node("output", 0, "act")
+			upper.set_filter_path(NodePath("%s:%s" % [root_path, id]), true)
+		elif LEGS.has(id):
+			legs.set_filter_path(NodePath("%s:%s" % [root_path, id]), true)
+	blend.connect_node("output", 0, "legs")
 	return blend
+
+
+## Lays the moves over `under`, on the bones the returned node lets through.
+func _with_moves(blend: AnimationNodeBlendTree, id: String, clips: Array[String], under: String) -> AnimationNodeBlend2:
+	var moves := AnimationNodeTransition.new()
+	moves.input_count = clips.size()
+	_switches.append(moves)
+	blend.add_node(id + "_moves", moves)
+	for i in clips.size():
+		var node := AnimationNodeAnimation.new()
+		node.animation = clips[i]
+		moves.set_input_name(i, str(i))
+		moves.set_input_reset(i, true)
+		blend.add_node("%s_%d" % [id, i], node)
+		blend.connect_node(id + "_moves", i, "%s_%d" % [id, i])
+	var over := AnimationNodeBlend2.new()
+	over.filter_enabled = true
+	blend.add_node(id, over)
+	blend.connect_node(id, 0, under)
+	blend.connect_node(id, 1, id + "_moves")
+	return over
 
 
 func _add_clip(blend: AnimationNodeBlendTree, clip: String) -> void:
@@ -160,11 +219,46 @@ func _play(clip: String) -> void:
 	_tree.set("parameters/base/transition_request", clip)
 
 
-func act(what: String) -> void:
-	if not ACTIONS.has(what):
+## `keep` holds it until `let_go`.
+func act(what: String, keep := false) -> void:
+	if not _slots.has(what):
 		return
-	_tree.set("parameters/moves/transition_request", what)
-	_tree.set("parameters/act/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	if keep and _move_held and _move == what:
+		return
+	_turns += 1
+	for switch in _switches:  # blend from a move that's still going, not from an old one
+		switch.xfade_time = 0.06 if _move_in > 0.1 else 0.0
+	_move = what
+	_move_held = keep
+	_move_left = _lengths[what]
+	_move_in = maxf(_move_in, 0.05)
+	var slot: int = _slots[what][_turns % 2]
+	for part: String in ["upper", "legs"]:
+		_tree.set("parameters/%s_moves/transition_request" % part, str(slot))
+
+
+func let_go() -> void:
+	if _move_held:
+		_move_held = false
+		_move_left = 0.0
+
+
+## The move playing now ("" when it's over), for the tests.
+func move_name() -> String:
+	return _move
+
+
+func _blend_moves(delta: float, still: bool) -> void:
+	if not _move_held:
+		_move_left = maxf(0.0, _move_left - delta)
+	var on := _move_held or _move_left > MOVE_OUT * 0.4
+	_move_in = move_toward(_move_in, 1.0 if on else 0.0, delta / (MOVE_IN if on else MOVE_OUT))
+	if _move_in <= 0.0:
+		_move = ""
+	var legs_on := on and still and not ACTIONS.has(_move)
+	_legs_in = move_toward(_legs_in, 1.0 if legs_on else 0.0, delta / (0.08 if legs_on else 0.18))
+	_tree.set("parameters/upper/blend_amount", smoothstep(0.0, 1.0, _move_in))
+	_tree.set("parameters/legs/blend_amount", smoothstep(0.0, 1.0, _legs_in))
 
 
 ## The clip playing now, for the tests.
@@ -214,7 +308,11 @@ func animate(delta: float, pose: String, speed: float, look_pitch := 0.0, lean :
 	_model.rotation.z = lerpf(_model.rotation.z, lean * 0.25, k)
 	_model.position.y = lerpf(_model.position.y, float(LIFT.get(clip, 0.0)), k)
 	var lying := pose in ["crawl", "swim", "fly", "slide"]
-	_turner.pitch = lerpf(_turner.pitch, 0.0 if lying else clampf(look_pitch * 0.6, -0.7, 0.7), k)
+	_blend_moves(delta, pose == "stand" and _landing <= 0.0)
+	# Casting, the arms go up or down with your aim.
+	var aiming := 0.0 if lying or _move.is_empty() or ACTIONS.has(_move) or _move == "hang" else _move_in
+	_turner.aim = lerpf(_turner.aim, clampf(look_pitch * 0.75, -0.6, 0.8) * aiming, minf(1.0, delta * 16.0))
+	_turner.pitch = lerpf(_turner.pitch, 0.0 if lying else clampf(look_pitch * 0.6, -0.7, 0.7) * (1.0 - 0.7 * aiming), k)
 	hips.position.y = (_skeleton.get_bone_global_pose(_pelvis).origin.y * SCALE + _model.position.y) if _pelvis >= 0 else 0.92
 
 

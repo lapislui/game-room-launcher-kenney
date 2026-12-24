@@ -180,8 +180,15 @@ func on_action(event: InputEvent) -> bool:
 	return false
 
 
+## Your body casts too. A jet or a beam is held for as long as the button is.
+func _cast(button: int) -> void:
+	var how: String = (PowerBook.CASTS.get(form_id(), ["palm", "palm"]) as Array)[button]
+	if not how.is_empty() and not (how == "chant" and _chant >= 0.0):
+		player.body_look.act(how, button == 1 and STREAMS.has(form_id()))
+
+
 func primary() -> void:
-	player.body_look.act("cast")
+	_cast(0)
 	_repeat_in = _repeat()
 	if current != "web" or form_id() != "web":
 		forms.hidden_left = 0.0  # attacking gives you away
@@ -269,7 +276,7 @@ func _repeat() -> float:
 
 
 func secondary() -> void:
-	player.body_look.act("cast")
+	_cast(1)
 	_tick = 0.0
 	match form_id():
 		"suit", "fire", "fire_blue":
@@ -438,9 +445,11 @@ func _physics_process(delta: float) -> void:
 			end_mode()
 		_release_grab(false)
 		_stop_jet()
+		player.body_look.let_go()
 		_chant = -1.0
 		return
 	_update_chant(delta)
+	_hold_pose()
 	if Input.is_action_pressed("throw") and REPEAT.has(form_id()):
 		_repeat_in -= delta
 		if _repeat_in <= 0.0:
@@ -479,6 +488,17 @@ func _physics_process(delta: float) -> void:
 		_tick = 0.15
 		cone(12.0 if blue else 8.0, 0.88, 11.0 if blue else 6.0, 1.5, "burn")
 		_sound("flame")
+
+
+## Moves that last as long as what they do: a line you hang from, a thing you
+## have hold of, a beam.
+func _hold_pose() -> void:
+	if mode == "swing" or mode == "zip":
+		player.body_look.act("hang", true)
+	elif _grabbed:
+		player.body_look.act("grasp", true)
+	elif not (Input.is_action_pressed("use_held") and STREAMS.has(form_id())):
+		player.body_look.let_go()
 
 
 func _stop_jet() -> void:
