@@ -69,6 +69,14 @@ Every texture and model in `assets/` comes from [Poly Haven](https://polyhaven.c
 
 Everything else (the room shells, house outside, terrain, trees, town buildings, the car, the fuel pumps, shelves, TV, arcade, LED strips, sounds and radio music) is built in code. The sea's ripples are generated noise.
 
+## Your character (`assets/models/hero/`)
+
+Built in Blender for this project (`tools/hero/`) from CC0 parts, with thanks:
+
+- Body, skin, eyes, eyebrows, outfit (`male_casualsuit05`) and shoes (`shoes01`): [MakeHuman system assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html), [CC0](https://static.makehumancommunity.org/about/license.html).
+- Hair: `culturalibre_hair_05` by culturalibre, from MakeHuman's [Hair 01](https://static.makehumancommunity.org/assets/assetpacks/hair01.html) pack, CC0.
+- Animations: Universal Animation Library [1](https://opengameart.org/content/universal-animation-library) and [2](https://opengameart.org/content/universal-animation-library-2) (Standard) by Quaternius, the versions he released as CC0 on OpenGameArt. The ladder, crawl, glide and flying moves were made for this project.
+
 ## Kenney
 
 Models from [Kenney](https://kenney.nl), released under CC0 1.0. Thanks, Kenney! Each kit used is listed below as it's added.

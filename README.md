@@ -28,6 +28,10 @@ A game launcher you walk around in. Your installed PC games are real-size game c
 
 The full list of updates, with every screenshot, is in [CHANGELOG.md](CHANGELOG.md).
 
+**A real character.** Your own body is a modelled person with a face, clothes and 26 blended animations, from walking to vaulting and flying. Press V to see him.
+
+![Your body before and after, in eight moves](docs/changelog/hero.jpg)
+
 **Powers and monsters.** O picks one of 18 powers: web swinging, a flight suit, super speed, bending the elements, magic, a shadow army and more. R changes a power's form, 51 in all ([every form](docs/powers.md)). A rift in the woods west of the house sends out monsters in waves, with a boss every fifth. Turn them off in Settings, Monsters, or in the powers window. Your yard and the town stay safe.
 
 ![Flame jet on the training dummies, the Grand Explosion, web swinging downtown, the rift and its monsters, flying over town, and the powers window](docs/changelog/powers.jpg)

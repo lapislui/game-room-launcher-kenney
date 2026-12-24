@@ -206,7 +206,9 @@ func _ready() -> void:
 	head.add_child(flashlight)
 
 	_build_glider()
-	body_look = CharacterLook.new().build(Color(0.86, 0.66, 0.5), Color(0.33, 0.42, 0.92), Color(0.2, 0.22, 0.3), Color(0.12, 0.08, 0.06))
+	body_look = HeroLook.create()
+	if body_look == null:
+		body_look = CharacterLook.new().build(Color(0.86, 0.66, 0.5), Color(0.33, 0.42, 0.92), Color(0.2, 0.22, 0.3), Color(0.12, 0.08, 0.06))
 	body_look.name = "Body"
 	add_child(body_look)
 	body_look.set_layers(1 | 2 | DayNight.OUTSIDE)
@@ -463,6 +465,7 @@ func throw_held() -> void:
 	var body := held
 	_release_held()
 	if body:
+		body_look.act("throw")
 		body.linear_velocity = -camera.global_basis.z * THROW_SPEED + velocity * 0.5
 		Sfx.play_at(self, "throw", -8.0)
 
@@ -1147,12 +1150,16 @@ func _animate_body(delta: float) -> void:
 		pose = "crawl"
 	elif crouching:
 		pose = "crouch"
-	elif not is_on_floor() and not traversing:
+	elif traversing:
+		pose = "mantle"
+	elif not is_on_floor():
 		pose = "fall"
 	elif speed > 0.3:
 		pose = "walk"
 	if powers and not powers.pose().is_empty():
 		pose = powers.pose()
+	var local := global_basis.inverse() * velocity
+	body_look.travel = Vector2(local.x, local.z)
 	body_look.animate(delta, pose, maxf(speed, 1.5 if pose == "climb" and absf(velocity.y) > 0.0 else speed), head.rotation.x, lean)
 
 

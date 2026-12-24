@@ -2105,6 +2105,29 @@ func _check_more_moves() -> void:
 	await _frames(10)
 
 
+## Your modelled body picks the right animation for each move.
+func _check_hero(look: CharacterLook) -> void:
+	var hero := look as HeroLook
+	if hero == null:
+		_fail("Your body should be the hero model, not the built-in one")
+		return
+	for want: Array in [["stand", 0.0, "idle"], ["walk", 1.2, "walk"], ["walk", 4.0, "jog"], ["walk", 7.0, "sprint"],
+			["crouch", 0.0, "crouch_idle"], ["crouch", 1.5, "crouch_walk"], ["swim", 2.0, "swim"], ["climb", 1.5, "climb"],
+			["fly", 12.0, "fly"], ["mantle", 0.0, "mantle"], ["no such pose", 0.0, "idle"]]:
+		hero.animate(0.016, want[0], want[1])
+		if hero.clip_name() != want[2]:
+			_fail("Pose %s at %.1f m/s should play %s, not %s" % [want[0], want[1], want[2], hero.clip_name()])
+	for i in 50:
+		hero.animate(0.016, "fall", 0.0)
+	hero.animate(0.016, "stand", 0.0)
+	if hero.clip_name() != "land":
+		_fail("Landing from a height should bend the knees (%s)" % hero.clip_name())
+	for i in 40:
+		hero.animate(0.016, "stand", 0.0)
+	if hero.clip_name() != "idle":
+		_fail("After landing you should stand again (%s)" % hero.clip_name())
+
+
 ## Your body and third person, zoom and binoculars, photo mode, fishing, goals
 ## and the journal, shells and gems, the post (packages, letters, new games),
 ## weather, sound, wildlife, townspeople and the planner with its reminders.
@@ -2129,6 +2152,7 @@ func _check_life() -> void:
 	await _frames(5)
 	if _player.camera.position.z < 1.5 or mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
 		_fail("V should put the camera behind you with your body showing (camera z %.2f)" % _player.camera.position.z)
+	_check_hero(look)
 	_player.cycle_stance()
 	await _frames(40)
 	if look.hips.position.y > 0.7:

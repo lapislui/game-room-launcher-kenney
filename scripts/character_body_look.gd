@@ -19,6 +19,9 @@ var arm_l: Node3D
 var _prop: Node3D
 ## What's in the right hand: "book", "cup" or "".
 var held := ""
+## Where the body is heading over the ground (x right, y back, m/s), set by its
+## owner before animate; only HeroLook uses it.
+var travel := Vector2.ZERO
 var arm_r: Node3D
 var fore_l: Node3D
 var fore_r: Node3D
@@ -119,6 +122,12 @@ static func prop_for(kind: String) -> Node3D:
 	return prop
 
 
+## A quick move on top of the pose: "cast", "punch", "throw", "pickup" or
+## "hurt". The box body has none.
+func act(_what: String) -> void:
+	pass
+
+
 static func _joint(parent: Node3D, at: Vector3) -> Node3D:
 	var j := Node3D.new()
 	j.position = at
@@ -186,7 +195,7 @@ func animate(delta: float, pose: String, speed: float, look_pitch := 0.0, lean :
 			knee = [0.6 + maxf(0.0, s) * 0.4, 0.6 + maxf(0.0, -s) * 0.4]
 			arm = [1.5 - s * 0.4, 1.5 + s * 0.4]
 			elbow = [0.0, 0.0]
-		"swim":
+		"swim", "fly":
 			hip_y = 0.3
 			hips_x = -PI / 2.0 + 0.25
 			leg = [s * 0.35, -s * 0.35]
@@ -249,7 +258,7 @@ func animate(delta: float, pose: String, speed: float, look_pitch := 0.0, lean :
 	hips.rotation.x = lerp_angle(hips.rotation.x, hips_x, minf(1.0, delta * 10.0))
 	hips.rotation.z = lerpf(hips.rotation.z, -lean * 0.25, minf(1.0, delta * 10.0))
 	torso.rotation.x = lerpf(torso.rotation.x, torso_x, k)
-	head.rotation.x = clampf(look_pitch * 0.6 - torso_x - (hips_x * 0.8 if pose == "crawl" or pose == "swim" else 0.0), -1.3, 1.3)
+	head.rotation.x = clampf(look_pitch * 0.6 - torso_x - (hips_x * 0.8 if pose == "crawl" or pose == "swim" or pose == "fly" else 0.0), -1.3, 1.3)
 	leg_l.rotation.x = lerpf(leg_l.rotation.x, leg[0], k)
 	leg_r.rotation.x = lerpf(leg_r.rotation.x, leg[1], k)
 	shin_l.rotation.x = lerpf(shin_l.rotation.x, -knee[0], k)

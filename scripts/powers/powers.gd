@@ -174,6 +174,7 @@ func on_action(event: InputEvent) -> bool:
 
 
 func primary() -> void:
+	player.body_look.act("cast")
 	_repeat_in = _repeat()
 	if current != "web" or form_id() != "web":
 		forms.hidden_left = 0.0  # attacking gives you away
@@ -247,6 +248,7 @@ func _repeat() -> float:
 
 
 func secondary() -> void:
+	player.body_look.act("cast")
 	_tick = 0.0
 	match form_id():
 		"suit", "fire", "fire_blue":
@@ -589,7 +591,7 @@ func pose() -> String:
 		"crawl":
 			return "climb"
 		"fly":
-			return "swim" if player.velocity.length() > 6.0 else "fall"
+			return "fly" if player.velocity.length() > 6.0 else "fall"
 		"swing", "zip":
 			return "fall"
 	return ""

@@ -2,6 +2,15 @@
 
 Every update to the Game Room Launcher, newest first. Screenshots are renders from the project, kept in [docs/changelog/](docs/changelog/). The player's guide is [README.md](README.md); the project overview is [PROJECT.md](PROJECT.md).
 
+## A real character — December 2026
+
+![Your body before and after: face, standing, from behind, jogging, sprinting, crouching, crawling and flying](docs/changelog/hero.jpg)
+
+- **Your body is a modelled person now, not boxes:** a face, hair, a jacket, jeans and shoes, with textures. Press V to see him.
+- **He moves like one too.** 26 animations on a real skeleton, blending into each other: idle, walk, jog, sprint, crouch, crawl, slide, jump, landing, swim, ladder, vault, glide, sit, throwing and casting. Flying has its own pose, not the swimming one.
+- His feet keep up with the ground, he turns towards where he's going, walks backwards properly, and looks where you look.
+- If the model is missing, the old body is used. How he was made: [tools/hero](tools/hero/README.md).
+
 ## Power forms, monster waves and a health bar — December 2026
 
 ![Lava, dragon's breath, the Fallen Star, a black hole, a shield prison, and the Rift King's wave](docs/changelog/power-forms.jpg)
