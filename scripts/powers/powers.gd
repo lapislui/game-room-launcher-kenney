@@ -31,14 +31,14 @@ const SLOW := 0.35
 const REPEAT := {"suit": 0.22, "fire": 0.3, "water": 0.35, "earth": 0.4, "air": 0.4, "storm": 0.4,
 	"web_trap": 0.4, "suit_heavy": 0.9, "suit_nano": 0.9, "speed_bolt": 0.5, "fire_blue": 0.13, "fire_burst": 0.6,
 	"water_ice": 0.4, "earth_sand": 0.6, "earth_metal": 0.35, "earth_lava": 0.5, "air_dome": 0.6, "air_free": 0.4,
-	"master": 0.25, "master_full": 0.7, "storm_black": 0.7, "light_sun": 0.4, "nova_cut": 0.5}
+	"master": 0.25, "master_full": 0.7, "storm_black": 0.7, "ring": 0.5, "ring_arms": 0.16, "sorcerer": 0.35, "sorcerer_bind": 0.4, "light_sun": 0.4, "nova_cut": 0.5}
 const STREAMS := ["suit", "fire", "fire_blue"]  # RMB held: a beam or a jet
 ## What each power's sparks and bursts are made of (PowerFx.STYLES). A form
 ## that isn't here goes by its power.
 const STYLE := {"fire": "fire", "fire_volt": "electric", "water": "water", "water_ice": "ice", "water_heal": "star",
 	"earth": "rock", "earth_sand": "sand", "earth_metal": "metal", "earth_lava": "fire", "air": "air", "suit_heavy": "rock",
 	"web_volt": "electric", "speed": "electric", "storm": "electric", "light": "star", "blink": "star", "time": "star",
-	"nova": "fire", "nova_star": "star", "nova_cut": "star", "summon": "star", "summon_ember": "fire", "summon_frost": "ice",
+	"ring": "star", "sorcerer": "fire", "nova": "fire", "nova_star": "star", "nova_cut": "star", "summon": "star", "summon_ember": "fire", "summon_frost": "ice",
 	"shadow": "smoke", "shield_wrath": "fire", "devour": "water"}
 const CHANT := 1.2
 
@@ -142,7 +142,7 @@ func _watch_form_key(delta: float) -> void:
 
 
 func _can_fly() -> bool:
-	return current == "suit" or current == "master" or form_id() == "air_free"
+	return current == "suit" or current == "ring" or current == "master" or form_id() == "air_free"
 
 
 func set_current(id: String) -> void:
@@ -598,7 +598,7 @@ func air_jump() -> bool:
 			burst(player.global_position, colour(), 40, 7.0, 0.18)
 			_coasting = true
 			_sound("flame")
-		"air":
+		"air", "sorcerer":
 			player.velocity.y = 7.5
 			PowerFx.ring(root, player.global_position, colour(), 2.5, 0.35)
 			_sound("throw")
@@ -621,7 +621,7 @@ func swim_scale() -> float:
 
 ## Falling: floaty with air (holding Space) and gravity magic.
 func soften_fall() -> void:
-	if current == "gravity" or (current == "air" and _held("jump")):
+	if current == "gravity" or (current in ["air", "sorcerer"] and _held("jump")):
 		player.velocity.y = maxf(player.velocity.y, -2.5)
 
 

@@ -11,6 +11,7 @@ const LAYERS := 1 | 2 | DayNight.OUTSIDE
 const SPRITES := "res://assets/effects/%s.png"
 const BEAM := preload("res://shaders/power_beam.gdshader")
 const SHELL := preload("res://shaders/power_shell.gdshader")
+const LIGHT := preload("res://shaders/power_light.gdshader")
 const WHIRL := preload("res://shaders/power_whirl.gdshader")
 const LAVA := preload("res://shaders/power_lava.gdshader")
 ## sprites: pick one. size: next to the old square sparks. fall: gravity.

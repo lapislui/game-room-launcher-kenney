@@ -101,7 +101,11 @@ func _open(forms_only: bool) -> void:
 
 
 func _process(delta: float) -> void:
-	if not visible or _held < 0.0:
+	if not visible:
+		return
+	_point_with(_stick(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y), dial.forms_only)
+	_point_with(_stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y), true)
+	if _held < 0.0:
 		return
 	if Input.is_action_pressed("rotate_item" if dial.forms_only else "powers"):
 		_held += delta / maxf(Engine.time_scale, 0.01)
@@ -136,9 +140,7 @@ func _input(event: InputEvent) -> void:
 		return
 	var tilt := event as InputEventJoypadMotion
 	if tilt:
-		_sticks[tilt.axis] = tilt.axis_value
-		_point_with(_stick(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y), dial.forms_only)
-		_point_with(_stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y), true)
+		_sticks[tilt.axis] = tilt.axis_value  # _process looks: a stick's two halves come one after the other
 		_done()
 		return
 	if event.is_action("ui_accept") or event.is_action("jump"):  # jump: A on a controller
@@ -202,6 +204,7 @@ func point_power(k: int) -> void:
 	if k == dial.power:
 		return
 	dial.power = k
+	Outfit.fetch(str(Powers.info(dial.id()).get("costume", "")))  # so it's there when you pick
 	dial.form = int(powers.picked.get(dial.id(), 0))  # the form you left it in
 	refresh()
 

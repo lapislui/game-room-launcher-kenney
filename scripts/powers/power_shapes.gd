@@ -220,7 +220,94 @@ static func dragon_part() -> ArrayMesh:
 		return _commit(out))
 
 
+# What the Light Ring makes.
+
+## A fist about 1.6 m across, knuckles forward.
+static func fist() -> ArrayMesh:
+	return _keep("fist", func() -> ArrayMesh:
+		var out := _block(Vector3(1.3, 1.1, 0.9), Vector3(0, 0, 0.25))
+		for k in 4:
+			var x := (k - 1.5) * 0.34
+			out.append_array(_block(Vector3(0.3, 0.42, 0.5), Vector3(x, 0.32 - absf(k - 1.3) * 0.05, -0.38)))
+			out.append_array(_block(Vector3(0.28, 0.6, 0.3), Vector3(x, -0.18, -0.36)))
+		out.append_array(_moved(_block(Vector3(0.32, 0.34, 0.95), Vector3.ZERO), Transform3D(Basis(Vector3.UP, 0.75), Vector3(-0.42, -0.15, -0.55))))
+		var wrist := _lathe([Vector2(0, -0.6), Vector2(0.42, -0.6), Vector2(0.5, 0.5), Vector2(0, 0.5)], 8)
+		out.append_array(_moved(_forward(wrist), Transform3D(Basis(), Vector3(0, 0, 1.2))))
+		return _commit(out))
+
+
+## A hammer 5 m long: its handle starts at the origin, its head hangs at the far end.
+static func hammer() -> ArrayMesh:
+	return _keep("hammer", func() -> ArrayMesh:
+		var out := _block(Vector3(0.28, 0.28, 4.2), Vector3(0, 0.5, -2.1))
+		out.append_array(_block(Vector3(1.5, 2.2, 1.5), Vector3(0, 0.4, -4.6)))
+		for y: float in [-0.75, 1.55]:
+			out.append_array(_block(Vector3(1.8, 0.3, 1.8), Vector3(0, y, -4.6)))
+		return _commit(out))
+
+
+## A birdcage, 1 m in radius, standing on the ground.
+static func cage() -> ArrayMesh:
+	return _keep("cage", func() -> ArrayMesh:
+		var out := PackedVector3Array()
+		for k in 14:
+			var turn := Basis(Vector3.UP, k * TAU / 14.0)
+			for j in 6:
+				var a := turn * Vector3(cos(j * PI / 12.0), sin(j * PI / 12.0), 0)
+				var b := turn * Vector3(cos((j + 1) * PI / 12.0), sin((j + 1) * PI / 12.0), 0)
+				var way := (b - a).normalized()
+				out.append_array(_moved(_block(Vector3(0.022, 0.022, a.distance_to(b)), Vector3.ZERO), Transform3D(Basis.looking_at(way, Vector3.UP if absf(way.y) < 0.95 else turn.x), (a + b) / 2.0)))
+			for high: float in [0.02, 0.5]:
+				var far := sqrt(1.0 - high * high)
+				var one := turn * Vector3(far, high, 0)
+				var two := Basis(Vector3.UP, (k + 1) * TAU / 14.0) * Vector3(far, high, 0)
+				out.append_array(_moved(_block(Vector3(0.03, 0.03, one.distance_to(two)), Vector3.ZERO), Transform3D(Basis.looking_at(two - one), (one + two) / 2.0)))
+		return _commit(out))
+
+
+## A stubby cannon, 2 m long.
+static func cannon() -> ArrayMesh:
+	return _keep("cannon", func() -> ArrayMesh:
+		return _commit(_forward(_lathe([Vector2(0, -0.9), Vector2(0.45, -0.7), Vector2(0.5, 0.1), Vector2(0.32, 0.2), Vector2(0.32, 0.8), Vector2(0.42, 0.85), Vector2(0.42, 1.05), Vector2(0, 1.05)], 8))))
+
+
+## A sword 2 m long.
+static func sword() -> ArrayMesh:
+	return _keep("sword", func() -> ArrayMesh:
+		var out := _moved(_forward(_lathe([Vector2(0, -0.5), Vector2(0.15, -0.45), Vector2(0.13, 0.8), Vector2(0, 1.2)], 4)), Transform3D(Basis.from_scale(Vector3(1, 0.35, 1))))
+		out.append_array(_block(Vector3(0.6, 0.1, 0.1), Vector3(0, 0, 0.5)))
+		out.append_array(_block(Vector3(0.09, 0.09, 0.4), Vector3(0, 0, 0.72)))
+		return _commit(out))
+
+
+## An engine and two wagons, 13 m in all, nose at -5 and on the ground.
+static func train() -> ArrayMesh:
+	return _keep("train", func() -> ArrayMesh:
+		var out := _moved(_forward(_lathe([Vector2(0, -2.0), Vector2(1.0, -2.0), Vector2(1.0, 1.7), Vector2(0.8, 1.9), Vector2(0, 1.9)], 12)), Transform3D(Basis(), Vector3(0, 1.75, -2.6)))
+		out.append_array(_block(Vector3(2.3, 2.6, 1.8), Vector3(0, 2.0, 0.1)))
+		out.append_array(_block(Vector3(2.6, 0.2, 2.2), Vector3(0, 3.4, 0.1)))
+		out.append_array(_block(Vector3(2.0, 0.35, 4.6), Vector3(0, 0.7, -2.0)))
+		out.append_array(_moved(_lathe([Vector2(0, 0), Vector2(0.24, 0), Vector2(0.24, 0.7), Vector2(0.42, 1.1), Vector2(0, 1.1)], 8), Transform3D(Basis(), Vector3(0, 2.6, -3.6))))
+		out.append_array(_moved(_lathe([Vector2(0, 0), Vector2(0.35, 0), Vector2(0.3, 0.45), Vector2(0, 0.6)], 8), Transform3D(Basis(), Vector3(0, 2.6, -2.0))))
+		for k in 5:  # the cowcatcher
+			out.append_array(_moved(_block(Vector3(0.12, 0.12, 1.1), Vector3.ZERO), Transform3D(Basis(Vector3.RIGHT, 0.7), Vector3((k - 2) * 0.42, 0.55, -4.8 + absf(k - 2) * 0.12))))
+		for wagon in 2:
+			out.append_array(_block(Vector3(2.2, 2.1, 3.2), Vector3(0, 1.85, 3.0 + wagon * 3.6)))
+			out.append_array(_block(Vector3(2.4, 0.15, 3.4), Vector3(0, 3.0, 3.0 + wagon * 3.6)))
+		var wheel := _lathe([Vector2(0, -0.1), Vector2(1, -0.1), Vector2(1, 0.1), Vector2(0, 0.1)], 10)
+		for side: float in [-1.0, 1.0]:
+			for at: Array in [[-3.6, 0.5], [-2.4, 0.5], [-0.4, 0.75], [2.2, 0.45], [3.8, 0.45], [5.8, 0.45], [7.4, 0.45]]:
+				out.append_array(_moved(wheel, Transform3D(Basis(Vector3.BACK, PI / 2.0) * Basis.from_scale(Vector3(at[1], 1, at[1])), Vector3(side * 1.1, at[1], at[0]))))
+		return _commit(out))
+
+
 # ---------------------------------------------------------------- the workshop
+
+static func _block(size: Vector3, at: Vector3) -> PackedVector3Array:
+	var box := BoxMesh.new()
+	box.size = size
+	return _moved(_triangles(box), Transform3D(Basis(), at))
+
 
 static func _keep(id: String, build: Callable) -> ArrayMesh:
 	if not _made.has(id):

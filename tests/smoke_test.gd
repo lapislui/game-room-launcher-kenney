@@ -2119,12 +2119,31 @@ func _check_more_moves() -> void:
 	await _frames(10)
 
 
-## Your modelled body picks the right animation for each move.
+## Your modelled body picks the right animation for each move, and wears the
+## right clothes.
 func _check_hero(look: CharacterLook) -> void:
 	var hero := look as HeroLook
 	if hero == null:
 		_fail("Your body should be the hero model, not the built-in one")
 		return
+	for power in PowerBook.LIST:
+		var costume := str(power.get("costume", ""))
+		_player.powers.set_current(power["id"])
+		if hero.outfit == null or hero.outfit.name != ("you" if costume.is_empty() else costume) or hero.outfit.parts.is_empty():
+			_fail("%s: wrong clothes (%s)" % [power["id"], hero.outfit.name if hero.outfit else "none"])
+	_player.dress(true, true, false)
+	if hero.outfit.name != "you":
+		_fail("With costumes off you should keep your own clothes")
+	_player.powers.set_current("")
+	for on: bool in [false, true]:
+		_player.dress(on, on, true)
+		for part in hero.outfit.parts:
+			if part.name in ["Glasses", "Headphones"] and part.visible != on:
+				_fail("%s should be %s" % [part.name, "on" if on else "off"])
+	hero.wear("")
+	if not hero._plain.visible or hero.outfit != null:
+		_fail("Without an outfit the plain body should show")
+	hero.wear("you")
 	for want: Array in [["stand", 0.0, "idle"], ["walk", 1.2, "walk"], ["walk", 4.0, "jog"], ["walk", 7.0, "sprint"],
 			["crouch", 0.0, "crouch_idle"], ["crouch", 1.5, "crouch_walk"], ["swim", 2.0, "swim"], ["climb", 1.5, "climb"],
 			["fly", 12.0, "fly"], ["mantle", 0.0, "mantle"], ["no such pose", 0.0, "idle"]]:

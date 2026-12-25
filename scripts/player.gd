@@ -124,6 +124,7 @@ var island: Island
 ## Your own body: seen in third person, only its shadow in first person.
 var body_look: CharacterLook
 var third_person := false
+var _costumes := true
 var base_fov := 75.0
 var zoom := 1.0  # 1 normal; 2 holding the middle mouse button; 5 through binoculars
 var binocular_view := false
@@ -607,6 +608,23 @@ func leave_car(car: Node, exit_at: Vector3) -> void:
 	head.rotation.x = 0.0
 	camera.current = true
 	_update_prompt()
+
+## Your look (settings): glasses and headphones, and costumes with hero powers.
+func dress(glasses: bool, headphones: bool, costumes: bool) -> void:
+	_costumes = costumes
+	if body_look is HeroLook:
+		(body_look as HeroLook).set_extras(glasses, headphones)
+	update_costume()
+
+
+## Puts on the costume of the power in your hands, or your own clothes.
+func update_costume() -> void:
+	var hero := body_look as HeroLook
+	if hero == null:
+		return
+	var costume := str(Powers.info(powers.current).get("costume", "")) if _costumes and powers else ""
+	hero.wear(costume if not costume.is_empty() and Outfit.exists(costume) else "you")
+
 
 func did(what: String) -> void:
 	did_something.emit(what)

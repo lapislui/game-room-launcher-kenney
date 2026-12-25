@@ -968,6 +968,9 @@ func _build_menu() -> void:
 	_menu_controls["show_hints"] = _menu_check(general, "Show controls")
 	_menu_controls["head_bob"] = _menu_check(general, "Head bob and landing dip")
 	_menu_controls["third_person"] = _menu_check(general, "Third-person view (V)")
+	_menu_controls["glasses"] = _menu_check(general, "Your glasses")
+	_menu_controls["headphones"] = _menu_check(general, "Your headphones")
+	_menu_controls["costumes"] = _menu_check(general, "Costumes with hero powers")
 
 	var graphics_row := HBoxContainer.new()
 	general.add_child(graphics_row)
@@ -1294,6 +1297,9 @@ func _open_menu() -> void:
 	_menu_controls["show_hints"].set_pressed_no_signal(settings.show_hints)
 	_menu_controls["head_bob"].set_pressed_no_signal(settings.head_bob)
 	_menu_controls["third_person"].set_pressed_no_signal(settings.third_person)
+	_menu_controls["glasses"].set_pressed_no_signal(settings.glasses)
+	_menu_controls["headphones"].set_pressed_no_signal(settings.headphones)
+	_menu_controls["costumes"].set_pressed_no_signal(settings.costumes)
 	_menu_controls["graphics"].select(LauncherSettings.GRAPHICS_MODES.find(settings.graphics))
 	_menu_controls["close_action"].select(LauncherSettings.CLOSE_ACTIONS.find(settings.close_action))
 	_menu_controls["notifications"].set_pressed_no_signal(settings.notifications)
@@ -1330,6 +1336,9 @@ func _read_menu() -> void:
 	settings.show_hints = _menu_controls["show_hints"].button_pressed
 	settings.head_bob = _menu_controls["head_bob"].button_pressed
 	settings.third_person = _menu_controls["third_person"].button_pressed
+	settings.glasses = _menu_controls["glasses"].button_pressed
+	settings.headphones = _menu_controls["headphones"].button_pressed
+	settings.costumes = _menu_controls["costumes"].button_pressed
 	settings.music_volume = _menu_controls["music"].value
 	settings.graphics = LauncherSettings.GRAPHICS_MODES[maxi(0, _menu_controls["graphics"].selected)]
 	settings.close_action = LauncherSettings.CLOSE_ACTIONS[maxi(0, _menu_controls["close_action"].selected)]
@@ -1350,6 +1359,7 @@ func _apply_settings() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(settings.volume, 0.0001)))
 	_hint_label.visible = settings.show_hints
 	player.head_bob = settings.head_bob
+	player.dress(settings.glasses, settings.headphones, settings.costumes)
 	if soundscape:
 		soundscape.set_music_volume(settings.music_volume)
 	if player.third_person != settings.third_person:
@@ -1617,6 +1627,7 @@ func _build_powers() -> void:
 	player.add_child(powers)
 	powers.setup(self, player, holder)
 	player.powers = powers
+	powers.changed.connect(player.update_costume)
 	powers.vitals.knocked_out.connect(_on_knocked_out)
 	monsters = Monsters.new()
 	planets.things[Planets.ISLAND].add_child(monsters)

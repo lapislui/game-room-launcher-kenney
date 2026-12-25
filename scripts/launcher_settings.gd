@@ -23,6 +23,10 @@ var show_hints := true
 var head_bob := true
 var music_volume := 0.5  # 0..1, on top of the main volume
 var third_person := false
+## Your look: glasses and headphones on, and a costume while you use a hero power.
+var glasses := true
+var headphones := true
+var costumes := true
 ## "battery" (lightest, the default), "balanced" or "high"
 var graphics := "battery"
 ## Closing the window: "ask", "tray" (keep running, reminders keep coming) or "quit".
@@ -87,6 +91,9 @@ func load_settings() -> bool:
 	head_bob = true
 	music_volume = 0.5
 	third_person = false
+	glasses = true
+	headphones = true
+	costumes = true
 	graphics = "battery"
 	close_action = "ask"
 	notifications = true
@@ -118,6 +125,9 @@ func load_settings() -> bool:
 	head_bob = bool(data.get("head_bob", true))
 	music_volume = clampf(float(data.get("music_volume", 0.5)), 0.0, 1.0)
 	third_person = bool(data.get("third_person", false))
+	glasses = bool(data.get("glasses", true))
+	headphones = bool(data.get("headphones", true))
+	costumes = bool(data.get("costumes", true))
 	graphics = str(data.get("graphics", "battery"))
 	if not GRAPHICS_MODES.has(graphics):
 		graphics = "battery"
@@ -165,6 +175,9 @@ func save_settings() -> bool:
 		"head_bob": head_bob,
 		"music_volume": music_volume,
 		"third_person": third_person,
+		"glasses": glasses,
+		"headphones": headphones,
+		"costumes": costumes,
 		"graphics": graphics,
 		"close_action": close_action,
 		"notifications": notifications,

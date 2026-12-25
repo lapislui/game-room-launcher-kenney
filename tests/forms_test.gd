@@ -7,10 +7,12 @@ extends SceneTree
 ## Forms whose button has to hurt the monster in front of you.
 const LMB_HURTS := ["web_trap", "web_volt", "suit_heavy", "suit_nano", "speed_bolt", "fire_blue", "fire_burst", "fire_volt",
 	"water_ice", "earth_sand", "earth_metal", "earth_lava", "air_dome", "air_free", "master", "master_full", "gravity_hole",
-	"gravity_push", "storm_black", "light_sun", "nova_star", "nova_cut", "shield_wrath", "devour"]
+	"gravity_push", "storm_black", "light_sun", "nova_star", "nova_cut", "shield_wrath", "devour",
+	"ring", "ring_build", "ring_arms", "sorcerer", "sorcerer_portal", "sorcerer_bind"]
 const RMB_HURTS := ["web_trap", "suit_heavy", "speed_bolt", "fire_blue", "fire_burst", "water_ice", "water_heal", "water_puppet",
 	"earth_sand", "earth_lava", "air_dome", "air_free", "master", "master_full", "blink_swap", "gravity_hole", "gravity_push",
-	"storm_black", "light_sun", "nova_star", "nova_cut", "shadow_lord", "shield", "shield_wrath"]
+	"storm_black", "light_sun", "nova_star", "nova_cut", "shadow_lord", "shield", "shield_wrath",
+	"ring_build", "ring_arms", "sorcerer_bind"]
 const YARD := Vector3(-8.0, 0.1, 13.0)
 
 var _main: Node3D
@@ -166,7 +168,7 @@ func _check_attacks() -> void:
 	if absf(_powers._ground_aim(30.0).y) > 0.3:
 		_fail("Lava should lie on the ground, not on the monster (%.1f m up)" % _powers._ground_aim(30.0).y)
 	# Webs and prisons hold it.
-	for pair: Array in [["web_trap", "throw"], ["shield", "use_held"], ["water_puppet", "use_held"]]:
+	for pair: Array in [["web_trap", "throw"], ["shield", "use_held"], ["water_puppet", "use_held"], ["ring_build", "use_held"], ["sorcerer_bind", "use_held"]]:
 		var foe := _target()
 		await _stand(YARD, foe.centre(), pair[0])
 		_aim(foe.centre())
@@ -189,7 +191,7 @@ func _check_attacks() -> void:
 
 
 func _check_guards() -> void:
-	for id: String in ["suit_nano", "air_dome", "light_bless"]:
+	for id: String in ["suit_nano", "air_dome", "light_bless", "ring", "sorcerer"]:
 		await _stand(YARD, YARD + Vector3(-9, 1.6, 0), id)
 		await _tap("use_held")
 		await _frames(2)
@@ -284,7 +286,7 @@ func _check_travel() -> void:
 		_fail("Swap should trade your places (you %s, it %s, was %s)" % [_player.global_position, foe.global_position, there])
 	foe.free()
 	# Weightless and Four Elements fly.
-	for id: String in ["air_free", "master"]:
+	for id: String in ["air_free", "ring", "master"]:
 		await _stand(YARD, YARD + Vector3(-9, 1.6, 0), id)
 		await _tap("jump")
 		await _frames(12)

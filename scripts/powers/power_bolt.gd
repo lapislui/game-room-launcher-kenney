@@ -25,7 +25,7 @@ var _homes := false
 var _spot := Vector3.ZERO
 
 
-## `shape`: orb, fire, water, air, spear, rock, shard, disc, missile, web or hole.
+## `shape`: orb, fire, water, air, spear, rock, shard, disc, missile, web, hole, sword or circle.
 ## `style`: what its trail and its burst are made of (PowerFx).
 static func make(owner_powers: Node, at: Vector3, speed: Vector3, shade: Color, size: float, form := "orb", made_of := "spark") -> PowerBolt:
 	var bolt := PowerBolt.new()
@@ -57,6 +57,15 @@ func _body(size: float) -> MeshInstance3D:
 		"disc":
 			out = PowerFx.plain(PowerShapes.disc(), Build.glow_material(colour, 1.6))
 			out.scale = Vector3.ONE * size * 1.7
+		"sword":
+			out = PowerFx.plain(PowerShapes.sword(), PowerFx.shader(PowerFx.LIGHT, {"colour": colour}))
+			out.scale = Vector3.ONE * size * 2.6
+		"circle":
+			out = HeroForms.rim(colour, size)
+			out.rotation = Vector3.ZERO  # lying flat: it flies edge first
+			var face := PowerFx.picture("magic_02", colour, size * 2.2)
+			face.rotation.x = PI / 2.0
+			out.add_child(face)
 		"missile":
 			out = PowerFx.plain(PowerShapes.missile(), Build.material(Color(0.82, 0.84, 0.88), 0.35, 0.3))
 			out.scale = Vector3.ONE * size * 2.8
@@ -93,7 +102,7 @@ static func _ball(size: float) -> SphereMesh:
 
 
 func _add_trail(size: float) -> void:
-	if shape == "web" or shape == "shard":
+	if shape == "web" or shape == "shard" or shape == "circle":
 		return
 	var with := style
 	var shade := colour
@@ -111,7 +120,7 @@ func _add_trail(size: float) -> void:
 
 ## Long things fly point first.
 func _aim() -> void:
-	if ["spear", "shard", "missile", "web", "water", "disc"].has(shape) and velocity.length() > 0.1:
+	if ["spear", "shard", "missile", "web", "water", "disc", "circle", "sword"].has(shape) and velocity.length() > 0.1:
 		var way := velocity.normalized()
 		look_at(global_position + way, Vector3.UP if absf(way.y) < 0.98 else Vector3.RIGHT)
 
@@ -139,7 +148,7 @@ func _physics_process(delta: float) -> void:
 		var goal: Vector3 = _prey.call("centre") if is_instance_valid(_prey) else _spot
 		var way := (goal - global_position).normalized() * velocity.length()
 		velocity = velocity.lerp(way, clampf(delta * (2.0 + _age * 8.0), 0.0, 1.0))
-	if shape == "disc":
+	if shape == "disc" or shape == "circle":
 		_spin += delta * 18.0
 	elif shape == "rock" or shape == "web":
 		_spin += delta * 6.0
@@ -147,7 +156,7 @@ func _physics_process(delta: float) -> void:
 	if shape == "rock":
 		rotation.x = _spin
 	elif _spin > 0.0:
-		rotate_object_local(Vector3.UP if shape == "disc" else Vector3.BACK, _spin)
+		rotate_object_local(Vector3.UP if shape == "disc" or shape == "circle" else Vector3.BACK, _spin)
 	var from := global_position
 	var to := from + velocity * delta
 	var player: CharacterBody3D = powers.get("player")

@@ -13,3 +13,4 @@ Thumbs.db
 
 # Kenney zips unpacked locally
 assets_incoming/
+__pycache__/

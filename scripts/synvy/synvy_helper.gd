@@ -21,7 +21,9 @@ func _init(owner_main: Node, seat: Node3D) -> void:
 	name = "Synvy"
 	main = owner_main
 	bench = seat
-	look = CharacterLook.new().build(Color(0.78, 0.58, 0.45), Color(0.18, 0.72, 0.78), Color(0.16, 0.16, 0.24), Color(0.1, 0.07, 0.06), 1)
+	look = HeroLook.create("synvy") if Outfit.exists("synvy") else null
+	if look == null:
+		look = CharacterLook.new().build(Color(0.78, 0.58, 0.45), Color(0.18, 0.72, 0.78), Color(0.16, 0.16, 0.24), Color(0.1, 0.07, 0.06), 1)
 	add_child(look)
 	look.hold("tablet")
 	var shape := CollisionShape3D.new()
@@ -31,7 +33,7 @@ func _init(owner_main: Node, seat: Node3D) -> void:
 	shape.position = Vector3(0, 0.7, -0.1)
 	add_child(shape)
 	_bubble = Label3D.new()
-	_bubble.position.y = 1.65
+	_bubble.position.y = 1.85
 	_bubble.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_bubble.font_size = 34
@@ -44,7 +46,7 @@ func _init(owner_main: Node, seat: Node3D) -> void:
 	add_child(_bubble)
 	var tag := Label3D.new()
 	tag.text = "Synvy"
-	tag.position.y = 1.5
+	tag.position.y = 1.68
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	tag.font_size = 24
 	tag.pixel_size = 0.004
@@ -53,6 +55,9 @@ func _init(owner_main: Node, seat: Node3D) -> void:
 	add_child(tag)
 	for mesh: VisualInstance3D in find_children("*", "VisualInstance3D", true, false):
 		mesh.layers = DayNight.OUTSIDE
+	if look is HeroLook:
+		look.position = Vector3(0, 0.09, -0.24)  # on the seat, clear of the back
+		(look as HeroLook).outfit.show_part("Cloak", false)  # she sits on a bench with a back
 
 
 func _ready() -> void:
@@ -97,8 +102,14 @@ func _physics_process(delta: float) -> void:
 	var player: Node3D = main.player
 	if _greet_cool <= 0.0 and player.global_position.distance_to(global_position) < GREET_RANGE and not main.is_indoors(player.global_position):
 		_greet_cool = 120.0
+		_wave_time = 1.6
 		say(greeting(), 5.0)
-	look.animate(delta, "sit_wave" if _wave_time > 0.0 else "sit_read", 0.0)
+	var hero := look as HeroLook
+	if hero == null:
+		look.animate(delta, "sit_wave" if _wave_time > 0.0 else "sit_read", 0.0)
+		return
+	hero.act("wave" if _wave_time > 0.0 else "read", true)
+	hero.animate(delta, "sit", 0.0, 0.0 if _wave_time > 0.0 or _bubble_time > 0.0 else -0.45)
 
 
 func greeting() -> String:

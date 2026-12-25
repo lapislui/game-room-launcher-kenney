@@ -107,6 +107,15 @@ const MOVES := {
 		{"l": Vector3(0.1, 1.36, 0.56), "r": Vector3(0.1, 1.36, 0.56), "lf": UP, "rf": UP, "lp": AHEAD, "rp": AHEAD, "lg": 0.05, "rg": 0.05, "bend": 0.12, "hip": Vector3(0, -0.12, 0.04), "fl": Vector3(0.05, 0, 0.28), "fr": Vector3(0.1, 0, -0.2)},
 		{"t": 0.25, "l": Vector3(0.11, 1.38, 0.54), "r": Vector3(0.11, 1.34, 0.54), "bend": 0.09},
 		{"t": 0.5, "l": Vector3(0.1, 1.36, 0.56), "r": Vector3(0.1, 1.36, 0.56), "bend": 0.12}]},
+	# Sitting with a tablet, and waving from the bench (Synvy).
+	"read": {"long": 2.4, "hit": 0.0, "loop": true, "keys": [
+		{"l": Vector3(0.14, 1.15, 0.33), "r": Vector3(0.14, 1.15, 0.33), "lf": Vector3(-0.35, 0.35, 1), "rf": Vector3(-0.35, 0.35, 1), "lp": Vector3(-0.8, 0.6, 0), "rp": Vector3(-0.8, 0.6, 0), "lg": 0.35, "rg": 0.35, "bend": 0.06},
+		{"t": 1.2, "bend": 0.08},
+		{"t": 2.4, "bend": 0.06}]},
+	"wave": {"long": 0.8, "hit": 0.0, "loop": true, "keys": [
+		{"l": Vector3(0.16, 1.12, 0.31), "lf": Vector3(-0.4, 0.3, 1), "lp": Vector3(-0.5, 1, 0), "lg": 0.3, "r": Vector3(0.36, 1.66, 0.2), "rf": Vector3(-0.35, 1, 0.1), "rp": AHEAD, "rg": 0.0},
+		{"t": 0.4, "r": Vector3(0.5, 1.62, 0.2), "rf": Vector3(0.45, 1, 0.1)},
+		{"t": 0.8, "r": Vector3(0.36, 1.66, 0.2), "rf": Vector3(-0.35, 1, 0.1)}]},
 	# something gripped from afar,
 	"grasp": {"long": 1.2, "hit": 0.0, "loop": true, "keys": [
 		{"r": Vector3(0.14, 1.46, 0.54), "rf": Vector3(0, 0.8, 0.6), "rp": Vector3(0, -0.4, 1), "rg": 0.45, "l": Vector3(0.34, 1.02, -0.02), "twist": 0.3, "hip": Vector3(0, -0.05, 0), "fr": Vector3(0.05, 0, -0.14)},

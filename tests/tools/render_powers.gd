@@ -51,6 +51,8 @@ func _run() -> void:
 	for third in 3:
 		if part.is_empty() or part == "big%d" % (third + 1):
 			await _big(third)
+	if part.is_empty() or part == "heroes":
+		await _heroes()
 	if part.is_empty() or part == "waves":
 		await _waves()
 	quit()
@@ -135,7 +137,8 @@ func _forms_on_golem(shots: Array, tag := "") -> void:
 func _big(third: int) -> void:
 	const SHOTS := [["web", 100, false], ["suit", 100, false], ["speed", 16, false], ["fire", 58, true], ["water", 40, false], ["earth", 92, true],
 		["air", 90, true], ["master", 60, false], ["blink", 20, true], ["gravity", 140, true], ["storm", 32, true], ["light", 120, true],
-		["time", 40, false], ["nova", 100, true], ["summon", 80, true], ["shadow", 70, true], ["shield", 120, true], ["devour", 50, true]]
+		["time", 40, false], ["nova", 100, true], ["summon", 80, true], ["shadow", 70, true], ["shield", 120, true], ["devour", 50, true],
+		["ring", 30, true], ["sorcerer", 110, true]]
 	var yard := Vector3(-8, 0.1, 13)
 	for layer: CanvasLayer in _main.find_children("*", "CanvasLayer", true, false):
 		layer.visible = false
@@ -211,6 +214,33 @@ func _body() -> void:
 		for node in _main.get_node("PowerEffects").get_children():
 			node.queue_free()
 		for i in 40:
+			await physics_frame
+	camera.queue_free()
+
+
+## The Light Ring and the Sorcerer, with you in the picture.
+func _heroes() -> void:
+	var yard := Vector3(-8, 0.1, 13)
+	_player.set_third_person(true)
+	for layer: CanvasLayer in _main.find_children("*", "CanvasLayer", true, false):
+		layer.visible = false
+	var camera := Camera3D.new()
+	camera.fov = 55.0
+	root.add_child(camera)
+	camera.make_current()
+	for shot: Array in [["ring", "throw", 7], ["ring_build", "throw", 14], ["ring_build", "use_held", 40], ["ring_arms", "throw", 3], ["ring_arms", "use_held", 5], ["ring", "use_held", 30],
+			["sorcerer", "throw", 6], ["sorcerer", "use_held", 40], ["sorcerer_portal", "throw", 16], ["sorcerer_bind", "throw", 4], ["sorcerer_bind", "use_held", 40]]:
+		for k in 3:
+			_main.monsters.spawn(["golem", "slime", "golem"][k], yard + Vector3(-7.0, 0.2, (k - 1) * 2.4)).stunned = 9.0
+		_choose(shot[0])
+		camera.global_position = yard + Vector3(1.6, 2.6, 6.2)
+		camera.look_at(yard + Vector3(-3.6, 1.2, 0))
+		await _shot("hero_%s_%s" % [shot[0], shot[1]], yard, yard + Vector3(-7, 1.0 if shot[0] != "ring_build" else 0.2, 0), _powers.current, shot[1], shot[2])
+		_powers.forms.reset()
+		_main.monsters.clear()
+		for node in _powers.root.get_children():
+			node.queue_free()
+		for i in 25:
 			await physics_frame
 	camera.queue_free()
 

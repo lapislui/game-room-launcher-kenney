@@ -218,6 +218,14 @@ func _streak(from: Vector3, to: Vector3) -> void:
 	PowerFx.lightning(p.root, from, to, p.colour(), 0.05)
 
 
+func _ring() -> bool:
+	return p.forms.heroes.train()
+
+
+func _sorcerer() -> bool:
+	return p.forms.heroes.ring_of_circles()
+
+
 # ---------------------------------------------------------------- bending
 
 func _fire() -> bool:

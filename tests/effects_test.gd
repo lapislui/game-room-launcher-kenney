@@ -33,7 +33,8 @@ func _check_shapes() -> void:
 	var shapes := {"rock": PowerShapes.rock(), "spear": PowerShapes.spear(), "shard": PowerShapes.shard(), "disc": PowerShapes.disc(),
 		"missile": PowerShapes.missile(), "crystals": PowerShapes.crystals(), "floe": PowerShapes.floe(2.25, 0.3), "plate": PowerShapes.plate(),
 		"wall": PowerShapes.slabs(Vector3(4.0, 2.6, 0.5)), "web": PowerShapes.web(), "band": PowerShapes.band(), "funnel": PowerShapes.funnel(1, 3, 6),
-		"wave": PowerShapes.wave(), "wave_crest": PowerShapes.wave_crest(), "dragon_head": PowerShapes.dragon_head(), "dragon_part": PowerShapes.dragon_part()}
+		"wave": PowerShapes.wave(), "wave_crest": PowerShapes.wave_crest(), "dragon_head": PowerShapes.dragon_head(), "dragon_part": PowerShapes.dragon_part(),
+		"fist": PowerShapes.fist(), "hammer": PowerShapes.hammer(), "cage": PowerShapes.cage(), "cannon": PowerShapes.cannon(), "sword": PowerShapes.sword(), "train": PowerShapes.train()}
 	for id: String in shapes:
 		var arrays := (shapes[id] as ArrayMesh).surface_get_arrays(0)
 		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]

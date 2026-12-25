@@ -52,6 +52,13 @@ var _move_in := 0.0  # how much of the upper body the move has
 var _legs_in := 0.0
 var _turns := 0
 var _switches: Array[AnimationNodeTransition] = []
+var outfit: Outfit
+var _plain: MeshInstance3D  # hero.glb's own body
+var _glasses := true
+var _headphones := true
+var _layers := 1
+var _held_thing: BoneAttachment3D
+var _shadow_only := false
 
 
 ## Tilts the neck and head to where you look, on top of the animation.
@@ -79,8 +86,8 @@ class HeadTurn:
 			skeleton.set_bone_global_pose(bone, pose)
 
 
-## The hero, or null if the model is missing or broken.
-static func create() -> HeroLook:
+## The hero in an outfit, or null if the model is missing or broken.
+static func create(wearing := "you") -> HeroLook:
 	if not ResourceLoader.exists(PATH):
 		push_warning("HeroLook: %s is missing; using the built-in body." % PATH)
 		return null
@@ -100,12 +107,42 @@ static func create() -> HeroLook:
 			return null
 	var look := HeroLook.new()
 	look._set_up(model, player, skeleton)
+	look.wear(wearing)
 	return look
+
+
+## Changes clothes: an Outfit's name, or "" for the plain MakeHuman body.
+func wear(wearing: String) -> void:
+	if (outfit.name if outfit else "") == wearing:
+		return
+	var next := Outfit.wear(wearing, _skeleton, _layers) if wearing != "" else null
+	if next == null and wearing != "":
+		return  # keep what's on
+	if outfit:
+		outfit.take_off()
+	outfit = next
+	_plain.visible = outfit == null
+	_show_extras()
+	set_shadow_only(_shadow_only)
+
+
+## Glasses and headphones, if the outfit has them.
+func set_extras(glasses: bool, headphones: bool) -> void:
+	_glasses = glasses
+	_headphones = headphones
+	_show_extras()
+
+
+func _show_extras() -> void:
+	if outfit:
+		outfit.show_part("Glasses", _glasses)
+		outfit.show_part("Headphones", _headphones)
 
 
 func _set_up(model: Node3D, player: AnimationPlayer, skeleton: Skeleton3D) -> void:
 	_model = model
 	_skeleton = skeleton
+	_plain = skeleton.find_children("*", "MeshInstance3D", true, false).front()
 	model.rotation.y = PI  # glTF characters face +z
 	model.scale = Vector3.ONE * SCALE
 	add_child(model)
@@ -267,6 +304,8 @@ func clip_name() -> String:
 
 
 func animate(delta: float, pose: String, speed: float, look_pitch := 0.0, lean := 0.0) -> void:
+	if outfit:
+		outfit.animate(delta)
 	if pose == "fall":
 		_air += delta
 	else:
@@ -316,5 +355,31 @@ func animate(delta: float, pose: String, speed: float, look_pitch := 0.0, lean :
 	hips.position.y = (_skeleton.get_bone_global_pose(_pelvis).origin.y * SCALE + _model.position.y) if _pelvis >= 0 else 0.92
 
 
-func hold(_kind: String) -> void:
-	pass  # you hold real items in first person
+## Only Synvy's tablet: you hold real items in first person.
+func hold(kind: String) -> void:
+	held = kind
+	if _held_thing:
+		_held_thing.queue_free()
+		_held_thing = null
+	if kind != "tablet":
+		return
+	_held_thing = BoneAttachment3D.new()
+	_skeleton.add_child(_held_thing)
+	_held_thing.bone_name = "spine_03"
+	var tablet := Node3D.new()
+	_held_thing.add_child(tablet)
+	# Placed as if she stood, in front of her where the "read" move has the hands.
+	var bone := _skeleton.get_bone_global_rest(_skeleton.find_bone("spine_03"))
+	tablet.transform = bone.affine_inverse() * Transform3D(Basis(Vector3.RIGHT, 0.75), Vector3(0, 1.17, 0.39))
+	tablet.add_child(Build.box_mesh(Vector3(0.24, 0.012, 0.17), Build.material(Color(0.1, 0.11, 0.14), 0.4)))
+	tablet.add_child(Build.box_mesh(Vector3(0.215, 0.004, 0.145), Build.glow_material(Color(0.45, 0.85, 1.0), 0.7), Vector3(0, 0.007, 0)))
+
+
+func set_layers(layer: int) -> void:
+	_layers = layer
+	super.set_layers(layer)
+
+
+func set_shadow_only(on: bool) -> void:
+	_shadow_only = on
+	super.set_shadow_only(on)

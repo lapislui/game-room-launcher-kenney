@@ -10,6 +10,7 @@ const MEMORY := 4.0  # how far back you can go in time
 const WEAK := 0.34  # the Devourer eats what's below this share of its health
 
 var p: Powers
+var heroes: HeroForms  # the Light Ring and the Sorcerer
 
 var bubble_left := 0.0  # nothing gets through
 var armour_left := 0.0
@@ -37,6 +38,7 @@ var _turn := 0
 
 func _init(owner_powers: Powers) -> void:
 	p = owner_powers
+	heroes = HeroForms.new(owner_powers)
 
 
 # ---------------------------------------------------------------- the buttons
@@ -185,6 +187,8 @@ func primary(id: String, from: Vector3, dir: Vector3) -> void:
 			p._sound("flame")
 		"devour":
 			_devour()
+		_:
+			heroes.primary(id, from, dir)
 
 
 func secondary(id: String) -> void:
@@ -347,6 +351,8 @@ func secondary(id: String) -> void:
 			_prison(true)
 		"devour":
 			_use_eaten()
+		_:
+			heroes.secondary(id)
 
 
 # ---------------------------------------------------------------- what lasts
