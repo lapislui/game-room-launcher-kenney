@@ -11,6 +11,11 @@ var island: Island
 ## Lamps that come on at night (street lamps, porch light, town windows).
 var night_lights: Array[Node3D] = []
 var town: Town
+## How far you can go: a circle round a middle point (flying powers and
+## teleports stop there).
+var middle := Island.CENTER
+var edge := Island.RADIUS + 26.0  # the sea wall is at + 30, but only 20 m high
+var ceiling := 120.0
 
 
 func build(house: HouseExterior) -> void:

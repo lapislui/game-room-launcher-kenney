@@ -1,7 +1,7 @@
 class_name Vitals
 extends Node
 ## Your health. Only monsters hurt you. It comes back by itself after a few
-## quiet seconds; at zero you're knocked out and wake up at home.
+## quiet seconds; at zero you're knocked out and come round by your front door.
 
 signal changed
 signal knocked_out

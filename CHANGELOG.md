@@ -2,6 +2,18 @@
 
 Every update to the Game Room Launcher, newest first. Screenshots are renders from the project, kept in [docs/changelog/](docs/changelog/). The player's guide is [README.md](README.md); the project overview is [PROJECT.md](PROJECT.md).
 
+## Two planets — December 2026
+
+![The house on the moon, the gate, the island in the sky and the way through](docs/changelog/planets.jpg)
+
+- **Your house is on a small moon now.** The launcher starts there, under a glass dome and the stars, with Synvy on her bench and the island's planet in the sky.
+- **Walk into the gate in the yard to go to the island.** The island house's front door, or its gate, brings you home. Teleport has a new form, World Gate, that opens one anywhere: 52 forms now.
+- **The island is only there while you are.** It's built while you're in the tunnel and freed when you leave. In the game room that's 2,264 objects instead of 6,276, 197,000 triangles drawn instead of 489,000, less than half the physics work, and about 20% less memory and 14% less graphics memory.
+- **Starting a game brings you home first,** so the island never runs behind it.
+- Your car, garden, buildings and dropped things stay on their own planet, and gardens and batteries carry on while you're away. Old saves are sorted out by themselves. You always start in your room.
+- Reminders still reach you: someone from town on the island, Synvy on the moon. Nobody knocks on the door any more.
+- Knocked out by a monster, you come round by the island house's front door.
+
 ## Powers on a dial — December 2026
 
 ![The powers dial with Blue Fire pointed at, and the dial of Earth's forms](docs/changelog/power-dial.jpg)

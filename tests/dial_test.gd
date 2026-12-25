@@ -96,8 +96,11 @@ func _run() -> void:
 	_main.set("show_main_menu", false)
 	_main.set("load_save_on_start", false)
 	_main.set("cover_api_url", "http://127.0.0.1:1/api/v2")
+	_main.desktop_folder = "user://dial_desktop/"  # its own, so tests can run side by side
 	root.add_child(_main)
 	_main.synvy.base_url = "http://127.0.0.1:1"
+	await _frames(10)
+	await _main.planets.go(Planets.ISLAND)
 	await _frames(20)
 	_ui = _main.power_ui
 	_powers = _main.powers

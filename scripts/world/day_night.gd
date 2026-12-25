@@ -29,6 +29,8 @@ var fog_amount := 0.0
 var fog_begin := 100.0
 var fog_end := 280.0
 var _refresh := 0.0
+var _sky := Sky.new()
+var _space := false  # up on the moon: stars, a steady sun, no weather
 
 
 func setup(environment: Environment) -> void:
@@ -51,15 +53,30 @@ func setup(environment: Environment) -> void:
 
 	sky_material.sun_angle_max = 8.0
 	sky_material.sun_curve = 0.08
-	var sky := Sky.new()
-	sky.sky_material = sky_material
-	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL  # cheap: the sky changes slowly
+	_sky.sky_material = sky_material
+	_sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL  # cheap: the sky changes slowly
 	env.background_mode = Environment.BG_SKY
-	env.sky = sky
+	env.sky = _sky
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_depth_curve = 1.4
 	env.fog_sky_affect = 0.0
+	_update()
+
+
+## On the moon the sky is black and full of stars, whatever the hour. The
+## clock keeps going, so you still know when it's bedtime.
+func set_space(on: bool) -> void:
+	_space = on
+	env.fog_enabled = not on
+	if on:
+		var stars := ShaderMaterial.new()
+		stars.shader = preload("res://shaders/space_sky.gdshader")
+		_sky.sky_material = stars
+		_sky.process_mode = Sky.PROCESS_MODE_QUALITY  # it never changes: worked out once
+	else:
+		_sky.sky_material = sky_material
+		_sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	_update()
 
 
@@ -96,6 +113,15 @@ func _update() -> void:
 	moon.light_energy = (1.0 - smoothstep(-0.2, 0.05, height)) * 0.32
 	moon.visible = height < 0.08
 
+	if _space:
+		sun.rotation = Vector3(-0.75, 0.7, 0.0)
+		sun.light_energy = 1.15
+		sun.light_color = Color(1.0, 0.97, 0.92)
+		sun.visible = true
+		moon.visible = false
+		_tell_night(height)
+		return
+
 	var day_top := Color(0.22, 0.42, 0.82)
 	var day_horizon := Color(0.62, 0.74, 0.9)
 	var dusk_top := Color(0.2, 0.2, 0.45)
@@ -120,6 +146,10 @@ func _update() -> void:
 	env.fog_depth_begin = lerpf(fog_begin, 4.0, fog_amount)
 	env.fog_depth_end = lerpf(fog_end, 70.0, fog_amount)
 
+	_tell_night(height)
+
+
+func _tell_night(height: float) -> void:
 	var night := height < -0.05
 	if night != is_night:
 		is_night = night
@@ -128,5 +158,7 @@ func _update() -> void:
 
 ## The light outside, for the outdoor half of the ambient blend.
 func outdoor_ambient() -> Array:
+	if _space:
+		return [Color(0.5, 0.56, 0.8), 0.75]
 	var color := Color(0.3, 0.36, 0.6).lerp(Color(0.62, 0.7, 0.85), daylight)
 	return [color.lerp(Color(0.55, 0.58, 0.64), overcast * 0.5), lerpf(0.28, 0.6, daylight) * (1.0 - overcast * 0.2)]  # moonlit nights, not pitch black

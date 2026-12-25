@@ -21,6 +21,7 @@ signal hotbar_changed
 signal sleep_requested
 signal map_requested
 signal phone_requested
+signal travel_requested(planet: String, indoors: bool)
 signal powers_requested
 signal tidy_requested
 signal view_changed(third_person: bool)
@@ -1442,6 +1443,11 @@ func give(id: String, n := 1, data := {}) -> int:
 		_drop_goods(id, left, data)
 		toast("Backpack full: dropped %d %s." % [left, ItemDB.display_name(id).to_lower()])
 	return left
+
+
+## Off to another planet (indoors: into your room, not the yard).
+func travel(planet: String, indoors := false) -> void:
+	travel_requested.emit(planet, indoors)
 
 
 func toast(text: String) -> void:

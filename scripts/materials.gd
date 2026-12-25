@@ -48,6 +48,15 @@ const SURFACES := {
 static var _cache := {}
 
 
+## Lets go of the materials nothing uses any more (the island's, once it's gone).
+static func drop_unused() -> void:
+	for key: String in _cache.keys():
+		var mat: Variant = _cache[key]
+		if mat is RefCounted and (mat as RefCounted).get_reference_count() <= 2:  # the cache, and mat here
+			_cache.erase(key)
+
+
+
 ## A named surface from SURFACES, optionally re-tinted (velvet takes any colour).
 static func surface(surface_name: String, tint_override := Color(0, 0, 0, 0)) -> StandardMaterial3D:
 	var spec: Array = SURFACES[surface_name]

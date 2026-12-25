@@ -28,6 +28,7 @@ func _run() -> void:
 	root.add_child(_main)
 	_main.synvy.base_url = "http://127.0.0.1:1"
 	_main.weather.set_kind("clear", 100000.0, true)
+	await _main.planets.go(Planets.ISLAND)
 	_main.day_night.set_hour(16.0)
 	_player = _main.player
 	_powers = _main.powers
@@ -123,7 +124,7 @@ func _forms_on_golem(shots: Array, tag := "") -> void:
 		await _shot(shot[0] + (tag if shot[1] == "use_held" or not tag.is_empty() else "_lmb"), yard, foe.centre(), _powers.current, shot[1], shot[2])
 		_main.monsters.clear()
 		_powers.forms.reset()
-		for node in _main.world.get_node("PowerEffects").get_children():
+		for node in _main.get_node("PowerEffects").get_children():
 			node.queue_free()
 		for i in 5:
 			await physics_frame
@@ -207,7 +208,7 @@ func _body() -> void:
 		camera.look_at(yard + Vector3(-0.8, 1.15, 0))
 		await _shot("body_%s_%s" % [shot[0], shot[1]], yard, yard + Vector3(-12, 1.6, 0), _powers.current, shot[1], shot[2])
 		_powers.forms.reset()
-		for node in _main.world.get_node("PowerEffects").get_children():
+		for node in _main.get_node("PowerEffects").get_children():
 			node.queue_free()
 		for i in 40:
 			await physics_frame

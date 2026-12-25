@@ -11,7 +11,7 @@ extends SceneTree
 ## into one is reported.
 const STRUCTURE_NAMES := ["Terrain", "Sea", "Boundary", "Floor", "Wall", "Ceiling", "Roof", "Road", "Pavement",
 	"Ground", "Plot", "Lawn", "Path", "Driveway", "Stair", "Step", "Fence", "Trim", "Frame",
-	"GarageBack", "GarageWest", "GarageEast", "GarageFront", "SportsField", "Quay", "Pier"]
+	"GarageBack", "GarageWest", "GarageEast", "GarageFront", "SportsField", "Quay", "Pier", "Dome"]
 ## Single-mesh models whose crown or arm overhangs a slim collider on purpose.
 const OVERHANG_NAMES := ["Lamp", "Tree", "Crane", "Lighthouse", "TrafficLight"]
 ## People sit on benches and walk about: not props.
@@ -34,12 +34,19 @@ func _run() -> void:
 	main.synvy.base_url = "http://127.0.0.1:1"
 	for _i in 30:
 		await process_frame
+	if OS.get_environment("PLANET") != "moon":
+		await main.planets.go(Planets.ISLAND)
 	var min_overlap := float(OS.get_environment("MIN_OVERLAP")) if OS.get_environment("MIN_OVERLAP") != "" else 0.05
 	var problems := audit(main, min_overlap)
 	for line in problems:
 		print(line)
 	print("overlap_audit: %d problem(s)" % problems.size())
 	quit(1 if problems.size() > 0 else 0)
+
+
+## On the planet you're not on: hidden and out of the physics world.
+static func _parked(body: Node) -> bool:
+	return not (body as Node3D).can_process()
 
 
 static func ignored(body: Node) -> bool:
@@ -68,7 +75,7 @@ static func audit(scene_root: Node, min_overlap := 0.05) -> Array[String]:
 	var boxes: Array = []  # [body, AABB]
 	var visuals: Array = []  # [body, AABB] of what you see
 	for body: CollisionObject3D in scene_root.find_children("*", "CollisionObject3D", true, false):
-		if not (body is StaticBody3D or body is RigidBody3D) or ignored(body):
+		if not (body is StaticBody3D or body is RigidBody3D) or ignored(body) or not body.is_visible_in_tree() and _parked(body):
 			continue
 		if body is RigidBody3D and (body as RigidBody3D).freeze and body.get("locked"):
 			continue  # held in something (a case in the console)

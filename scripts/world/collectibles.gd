@@ -29,7 +29,7 @@ func _init(owner_main: Node) -> void:
 
 
 ## Spots need the physics world (to find roofs), so they're placed a couple
-## of physics frames after the island is built.
+## of physics frames after the island is first built.
 func place() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
@@ -40,7 +40,6 @@ func place() -> void:
 		add_child(piece)
 		_pieces.append(piece)
 		piece.visible = not taken.has(k)
-	_build_display()
 	ready_to_play = true
 
 
@@ -202,7 +201,7 @@ func collect(k: int) -> void:
 
 ## A wall shelf in the bedroom (south wall, east of the window) with a cubby
 ## for each piece: empty until you find it.
-func _build_display() -> void:
+func build_display() -> void:
 	var bed: Vector3 = main.bedroom.center
 	var shelf := Node3D.new()
 	shelf.name = "CollectionShelf"

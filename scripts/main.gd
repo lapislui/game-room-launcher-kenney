@@ -58,6 +58,9 @@ var mailbox: Node
 var goals: Goals
 var planner: Planner
 var planner_path := "user://planner.json"
+## The moon you live on and the island; world is the one you're on. The town
+## and what lives in it (down to events) are null while you're on the moon.
+var planets: Planets
 var town_people: TownPeople
 var traffic: TownTraffic
 var boats: TownBoats
@@ -105,6 +108,7 @@ var _goal_poll := 0.0
 var _glide_from := Vector3.ZERO
 var _last_fuel := -1.0
 const WAKE_HOUR := 7.0
+const COME_ROUND := Vector3(HouseExterior.FRONT_DOOR_X, 0.2, HouseExterior.GAME_Z1 + 2.6)  # by the island's front door
 const SLEEP_FROM := 18.0
 ## 0 = inside the house, 1 = outside (eased as you walk through a door).
 var _outdoors := 0.0
@@ -209,7 +213,7 @@ func _ready() -> void:
 	_games_root.name = "Games"
 	add_child(_games_root)
 	rebuild_games()
-	collectibles.place()
+	collectibles.build_display()
 	cover_art.fetch_missing(library.games)
 
 	save_game = SaveGame.new(save_path)
@@ -479,12 +483,12 @@ func _build_rooms() -> void:
 	bedroom.build(bedroom_center, GameRoom.DOOR_Z, GameRoom.DOOR_WIDTH, GameRoom.DOOR_HEIGHT)
 	add_child(bedroom)
 	bedroom.light_switch.toggled.connect(_on_switch_toggled)
-	_build_world(bedroom_center)
+	_build_world()
 
 
-## The island outside: terrain, sea, the house's outside, yard, road, town,
-## trees, and the sun and moon.
-func _build_world(bedroom_center: Vector3) -> void:
+## Outside: the sun and stars, your two planets, and the moon you start on.
+## The island is built when you first go there (Planets).
+func _build_world() -> void:
 	# Room lights stay inside: they don't reach the outdoor layer (no
 	# shadows on battery, so they'd shine straight through the walls).
 	for light: Light3D in game_room.find_children("*", "Light3D", true, false) + bedroom.find_children("*", "Light3D", true, false):
@@ -492,48 +496,44 @@ func _build_world(bedroom_center: Vector3) -> void:
 	day_night = DayNight.new()
 	add_child(day_night)
 	day_night.setup(_env)
-	world = World.new()
-	add_child(world)
-	var house := HouseExterior.new(bedroom_center.x + Bedroom.WINDOW_LEFT, bedroom_center.x + Bedroom.WINDOW_RIGHT)
-	world.build(house)
-	car = house.car
-	watch_car(car)
-	nature = Nature.new()
-	world.add_child(nature)
-	nature.build(world.island)
-	World._set_outside_layer(nature)
 	day_night.sun.set_meta("battery_shadow", true)  # outside needs its shadows, kept cheap on battery
-	world.set_night(day_night.is_night)
-	day_night.night_changed.connect(world.set_night)
+	day_night.set_space(true)
+	planets = Planets.new(self)
+	add_child(planets)
+	planets.moon = Moon.new()
+	add_child(planets.moon)
+	planets.moon.build(make_house())
+	world = planets.moon
+	car = HouseExterior.make_car()
+	planets.things[Planets.ISLAND].add_child(car)
+	watch_car(car)
+	var can := HouseExterior.make_jerrycan()
+	can.set_meta("save_id", SaveGame.JERRYCAN)
+	planets.things[Planets.ISLAND].add_child(can)
+	day_night.night_changed.connect(func(night: bool) -> void: world.set_night(night))
 	# The game room's curtains shut at nightfall and open in the morning
 	# (E on them changes that whenever you like).
 	day_night.night_changed.connect(func(night: bool) -> void: game_room.set_curtains(not night))
-	_build_items(house)
+	_build_items()
 
 
-## Where placed and dropped things live, what runs them, and the free supply
-## stalls in town, the garden tap and the starter crate in the garage.
-func _build_items(_house: HouseExterior) -> void:
-	placed_root = Node3D.new()
-	placed_root.name = "Placed"
-	add_child(placed_root)
-	drops_root = Node3D.new()
-	drops_root.name = "Dropped"
-	add_child(drops_root)
+func make_house() -> HouseExterior:
+	return HouseExterior.new(bedroom.center.x + Bedroom.WINDOW_LEFT, bedroom.center.x + Bedroom.WINDOW_RIGHT)
+
+
+## Where placed and dropped things live, what runs them, and the starter crate
+## in the garage.
+func _build_items() -> void:
+	placed_root = planets.placed(Planets.MOON)
+	drops_root = planets.dropped(Planets.MOON)
 	item_systems = ItemSystems.new()
 	item_systems.name = "ItemSystems"
 	item_systems.root = placed_root
 	item_systems.day_night = day_night
-	item_systems.is_indoors = is_indoors
+	item_systems.is_indoors = func(node: Node3D) -> bool: return planets.of(node) == Planets.MOON and _in_rooms(node.global_position)
+	item_systems.gets_rain = func(node: Node3D) -> bool: return planets.of(node) == Planets.ISLAND
+	item_systems.planet_of = planets.of
 	add_child(item_systems)
-	var stalls := SupplyStall.build_all()
-	world.add_child(stalls)
-	Placeable.apply_layer(stalls, DayNight.OUTSIDE)
-	var tap: StaticBody3D = preload("res://scripts/items/garden_tap.gd").new()
-	tap.position = Vector3(HouseExterior.GARAGE.end.x + 0.08, 0.7, HouseExterior.GARAGE.get_center().y + 1.5)
-	tap.rotation.y = PI / 2.0
-	world.add_child(tap)
-	Placeable.apply_layer(tap, DayNight.OUTSIDE)
 	var crate := Placeable.create("storage_crate")
 	crate.title = "Starter crate"
 	crate.contents = Inventory.new(27)  # a bigger one, so everything fits
@@ -542,7 +542,7 @@ func _build_items(_house: HouseExterior) -> void:
 			["solar_lamp", 4], ["rain_barrel", 1], ["repair_kit", 2], ["lantern", 1], ["paraglider", 1], ["fishing_rod", 1], ["binoculars", 1],
 			["planks", 32], ["stone", 24], ["glass", 12], ["wall_lamp", 2], ["potted_plant", 1]]:
 		crate.contents.add(item[0], item[1], item[2] if item.size() > 2 else {})
-	placed_root.add_child(crate)
+	planets.placed(Planets.ISLAND).add_child(crate)
 	var g := HouseExterior.GARAGE
 	crate.global_position = Vector3(g.end.x - 0.6, 0.0, g.position.y + 2.4)
 	crate.rotation.y = PI / 2.0
@@ -551,7 +551,11 @@ func _build_items(_house: HouseExterior) -> void:
 
 ## Render layer for a spot: game room 1, bedroom 2, outside DayNight.OUTSIDE.
 func layer_for(pos: Vector3) -> int:
-	if not is_indoors(pos):
+	return layer_on(planets.here, pos)
+
+
+func layer_on(planet: String, pos: Vector3) -> int:
+	if planet != Planets.MOON or not _in_rooms(pos):
 		return DayNight.OUTSIDE
 	var bed := bedroom.center
 	if absf(pos.x - bed.x) < Bedroom.SIZE.x / 2.0 + 0.4 and absf(pos.z - bed.z) < Bedroom.SIZE.z / 2.0 + 0.1:
@@ -559,8 +563,12 @@ func layer_for(pos: Vector3) -> int:
 	return 1
 
 
-## True while the player is inside the house (either room).
+## Inside your house (either room). The island's house is shut, so never there.
 func is_indoors(pos: Vector3) -> bool:
+	return planets.here == Planets.MOON and _in_rooms(pos)
+
+
+func _in_rooms(pos: Vector3) -> bool:
 	var in_game_room := absf(pos.x) < GameRoom.SIZE.x / 2.0 + 0.1 and absf(pos.z) < GameRoom.SIZE.z / 2.0 + 0.1
 	var bed := bedroom.center
 	var in_bedroom := absf(pos.x - bed.x) < Bedroom.SIZE.x / 2.0 + 0.4 and absf(pos.z - bed.z) < Bedroom.SIZE.z / 2.0 + 0.1
@@ -614,12 +622,14 @@ func _spawn_player() -> void:
 	player.remove_requested.connect(_on_player_remove_requested)
 	player.menu_requested.connect(_open_menu)
 	player.island = world.island
+	player.water_level = Planets.NO_SEA
 	player.placed_root = placed_root
 	player.drops_root = drops_root
 	player.layer_for = layer_for
 	player.toast_requested.connect(show_toast)
 	player.sleep_requested.connect(sleep_till_morning)
 	player.map_requested.connect(toggle_map)
+	player.travel_requested.connect(_on_travel_requested)
 	player.tidy_requested.connect(tidy_up)
 
 
@@ -806,23 +816,13 @@ func _build_hud() -> void:
 	hud.move_child(_underwater, 0)
 
 	map_hud = MapHUD.new()
+	map_hud.visible = false  # nothing to map up here
 	hud.add_child(map_hud)
-	var gr := GameRoom.SIZE
-	var bed_c := bedroom.center
-	var g := HouseExterior.GARAGE
-	var structures: Array[Rect2] = [Rect2(-gr.x / 2.0, -gr.z / 2.0, gr.x, gr.z),
-		Rect2(bed_c.x - Bedroom.SIZE.x / 2.0, bed_c.z - Bedroom.SIZE.z / 2.0, Bedroom.SIZE.x, Bedroom.SIZE.z), g, Town.STATION]
-	for spec: Array in Town.BUILDINGS:
-		var centre: Vector2 = spec[1]
-		var size: Vector3 = spec[2]
-		structures.append(Rect2(centre.x - size.x / 2.0, centre.y - size.z / 2.0, size.x, size.z))
-	structures.append_array(TownPlan.footprints())
-	map_hud.setup(player, world.island, structures, map_markers)
 	phone = PhoneUI.new()
 	hud.add_child(phone)
-	phone.setup(self, map_hud.map_texture)
+	phone.setup(self, null)
 	phone.closed.connect(func() -> void:
-		map_hud.visible = true
+		map_hud.visible = planets.here == Planets.ISLAND
 		_unlock_input())
 	player.phone_requested.connect(toggle_phone)
 
@@ -849,6 +849,24 @@ func _build_hud() -> void:
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(_fade)
+
+
+## The island's map, drawn the first time you're there.
+func set_up_map() -> void:
+	if map_hud.map_texture:
+		return
+	var gr := GameRoom.SIZE
+	var bed_c := bedroom.center
+	var g := HouseExterior.GARAGE
+	var structures: Array[Rect2] = [Rect2(-gr.x / 2.0, -gr.z / 2.0, gr.x, gr.z),
+		Rect2(bed_c.x - Bedroom.SIZE.x / 2.0, bed_c.z - Bedroom.SIZE.z / 2.0, Bedroom.SIZE.x, Bedroom.SIZE.z), g, Town.STATION]
+	for spec: Array in Town.BUILDINGS:
+		var centre: Vector2 = spec[1]
+		var size: Vector3 = spec[2]
+		structures.append(Rect2(centre.x - size.x / 2.0, centre.y - size.z / 2.0, size.x, size.z))
+	structures.append_array(TownPlan.footprints())
+	map_hud.setup(player, world.island, structures, map_markers)
+	phone.map_texture = map_hud.map_texture
 
 
 func _make_hud_label(font_size: int) -> Label:
@@ -999,7 +1017,7 @@ func _build_menu() -> void:
 	quit_button.custom_minimum_size = Vector2(140, 40)
 	quit_button.pressed.connect(quit_launcher)
 	var reset_button := Button.new()
-	reset_button.text = "Start over (reset the house and island)"
+	reset_button.text = "Start over (reset the moon and island)"
 	reset_button.pressed.connect(func() -> void:
 		if Time.get_ticks_msec() / 1000.0 < _reset_armed_until:
 			reset_world()
@@ -1007,7 +1025,7 @@ func _build_menu() -> void:
 			_reset_armed_until = Time.get_ticks_msec() / 1000.0 + 4.0
 			reset_button.text = "Click again to really start over"
 			get_tree().create_timer(4.0).timeout.connect(func() -> void:
-				reset_button.text = "Start over (reset the house and island)")
+				reset_button.text = "Start over (reset the moon and island)")
 	)
 	_menu_controls["reset"] = reset_button
 	buttons.add_child(quit_button)
@@ -1157,8 +1175,12 @@ POWERS
 O pick a power (hero, bending, magic, otherworld) or none    LMB and RMB use it    R changes its form    1-9 put it away
 Go near the rift in the woods west of the house and monsters come in waves; some roam at night. Turn them off in Settings, Monsters
 
+TRAVEL
+Your house is on a small moon. The gate in the yard goes to the island: walk in, or E. The island house's front door or its gate brings you home
+Teleport's World Gate form opens one wherever you are. Starting a game always brings you home first
+
 THE REST
-M map    K phone    O powers    J journal    N planner    P photo mode    Z (on the bed) sleep
+M map (on the island)    K phone    O powers    J journal    N planner    P photo mode    Z (on the bed) sleep
 TV remote (hold it, RMB or U): click its buttons, or A/D or arrows change channel, Space / Enter / T play, X stop, F power, RMB / U / E / Esc put it down
 Esc pause    In the car: W/S drive, A/D steer, Space handbrake, C camera, L lights, R radio, E get out
 
@@ -1483,18 +1505,15 @@ func _build_life() -> void:
 	weather = Weather.new()
 	weather.setup(day_night)
 	weather.camera_source = func() -> Camera3D: return get_viewport().get_camera_3d()
-	weather.is_outdoors = func(pos: Vector3) -> bool: return not is_indoors(pos)
+	weather.is_outdoors = func(_pos: Vector3) -> bool: return planets.here == Planets.ISLAND
 	weather.changed.connect(func(kind: String) -> void:
-		if not player.input_locked:
+		if not player.input_locked and planets.here == Planets.ISLAND:
 			show_toast(Weather.SAY[kind]))
 	add_child(weather)
 	item_systems.weather = weather
-	wildlife = Wildlife.new(self)
-	world.add_child(wildlife)
-	wildlife.build()
 	collectibles = Collectibles.new(self)
-	add_child(collectibles)
-	mailbox = world.find_child("Mailbox", true, false)
+	planets.things[Planets.ISLAND].add_child(collectibles)
+	mailbox = planets.moon.mailbox
 	post = Post.new(self, mailbox)
 	add_child(post)
 	mailbox.contents.changed.connect(post.refresh_pending)
@@ -1513,34 +1532,14 @@ func _build_life() -> void:
 	planner.load_file()
 	planner.reminder.connect(_on_reminder)
 	add_child(planner)
-	town_people = TownPeople.new(self)
-	world.add_child(town_people)
-	town_people.build()
-	if settings:
-		town_people.apply_world(settings.world)
-	traffic = TownTraffic.new()
-	world.add_child(traffic)
-	traffic.build(self)
-	if settings:
-		traffic.apply_world(settings.world)
-	boats = TownBoats.new()
-	world.add_child(boats)
-	boats.build(self)
-	if settings:
-		boats.apply_world(settings.world)
-	town_sounds = TownSounds.new()
-	world.add_child(town_sounds)
-	town_sounds.build(self)
-	if settings:
-		town_sounds.apply_world(settings.world)
-	events = AmbientEvents.new()
-	world.add_child(events)
-	events.build(self)
-	if settings:
-		events.apply_world(settings.world)
 	_build_powers()
-	planner.travel_seconds = town_people.travel_seconds
-	planner.send_messenger.connect(town_people.send)
+	# Someone from town brings your reminders on the island; Synvy calls them
+	# out on the moon (_on_reminder).
+	planner.travel_seconds = func(item: Dictionary) -> float: return town_people.travel_seconds(item) if town_people else -1.0
+	planner.send_messenger.connect(func(item: Dictionary) -> void:
+		if town_people:
+			town_people.send(item))
+	planets.arrived.connect(_on_arrived)
 	fishing = Fishing.new(self)
 	add_child(fishing)
 	player.fishing_requested.connect(fishing.use)
@@ -1609,24 +1608,18 @@ func _build_life() -> void:
 	add_child(main_menu)
 
 
-## Your powers, the training dummies in the yard, and the monsters.
+## Your powers and the monsters (who only come out on the island).
 func _build_powers() -> void:
 	var holder := Node3D.new()
 	holder.name = "PowerEffects"
-	world.add_child(holder)
+	add_child(holder)
 	powers = Powers.new()
 	player.add_child(powers)
 	powers.setup(self, player, holder)
 	player.powers = powers
 	powers.vitals.knocked_out.connect(_on_knocked_out)
-	for k in 3:
-		var dummy := TrainingDummy.new()
-		dummy.name = "TrainingDummy%d" % (k + 1)
-		dummy.position = Vector3(-15.0, 0.0, -8.5 + k * 2.5)
-		dummy.rotation.y = PI / 2.0  # facing the yard
-		world.add_child(dummy)
 	monsters = Monsters.new()
-	world.add_child(monsters)
+	planets.things[Planets.ISLAND].add_child(monsters)
 	monsters.build(self, powers)
 	if settings:
 		monsters.apply_world(settings.world)
@@ -1651,18 +1644,18 @@ func open_form_dial() -> void:
 		power_ui.open_forms()
 
 
-## Beaten by a monster: you come round at home, no harm done.
+## Beaten by a monster: you come round by your front door, no harm done.
 func _on_knocked_out() -> void:
 	powers.stop()
 	player.set_gliding(false)
 	player.velocity = Vector3.ZERO
-	player.global_position = PLAYER_SPAWN
+	player.global_position = COME_ROUND if planets.here == Planets.ISLAND else PLAYER_SPAWN
 	powers.forms.reset()
 	powers.vitals.heal()
 	var how_far := monsters.knocked_out()
 	_fade.color.a = 1.0
 	create_tween().tween_property(_fade, "color:a", 0.0, 1.5)
-	show_toast("Knocked out! Someone carried you home." + how_far)
+	show_toast("Knocked out! Someone carried you to your front door." + how_far)
 
 
 func open_journal() -> void:
@@ -1681,12 +1674,13 @@ func open_photo_mode() -> void:
 
 
 func _any_window_open() -> bool:
-	return is_menu_open() or inventory_ui.is_open() or map_hud.is_full_map_open() or sleeping \
+	return is_menu_open() or planets.travelling or inventory_ui.is_open() or map_hud.is_full_map_open() or sleeping \
 		or (phone != null and phone.is_open()) or journal_ui.visible or planner_ui.visible or power_ui.visible or letter_ui.visible or (synvy_ui != null and synvy_ui.visible) or photo_mode.active
 
 
 ## A reminder from the planner: a banner (an alarm keeps ringing until
-## dismissed). Someone from town also comes in person (planner.send_messenger).
+## dismissed). On the island someone from town also comes in person; on the
+## moon Synvy calls it out.
 func _on_reminder(item: Dictionary, soon: bool) -> void:
 	var text := Planner.describe(item)
 	if notifier:
@@ -1697,7 +1691,8 @@ func _on_reminder(item: Dictionary, soon: bool) -> void:
 		else:
 			notifier.notify("It's time", text, "plan%d" % int(item["id"]))
 	if soon:
-		town_people.wait_for(item)  # someone comes to wait in the garden
+		if town_people:
+			town_people.wait_for(item)  # someone comes to wait in the garden
 		_reminder_label.text = "Coming up in %d minutes: %s" % [Planner.HEADS_UP, text]
 	elif item["alarm"]:
 		_reminder_label.text = Glyphs.translate("ALARM: %s\n[E]  Dismiss      [Z]  Snooze 5 min" % text)
@@ -1705,6 +1700,8 @@ func _on_reminder(item: Dictionary, soon: bool) -> void:
 		_alarm_ring = 0.0
 	else:
 		_reminder_label.text = "Now: %s" % text
+	if planets.here == Planets.MOON:
+		synvy_helper.announce(("In %d minutes: %s" % [Planner.HEADS_UP, text]) if soon else "It's time: %s" % text)
 	_reminder_panel.visible = true
 	Sfx.play_at(player, "chime", 0.0, 1.0)
 	if _alarm_item.is_empty():
@@ -1773,6 +1770,21 @@ func _poll_goals() -> void:
 			goals.note("battery_full")
 
 
+# ---------------------------------------------------------------- planets
+
+func _on_travel_requested(planet: String, indoors: bool) -> void:
+	if not game_monitor.current().is_empty() and planet != Planets.MOON:
+		show_toast("A game's running: you're staying home till it's closed.")
+	elif not _any_window_open() and not sleeping:
+		planets.go(planet, indoors)
+
+
+func _on_arrived(planet: String) -> void:
+	goals.note("travel")
+	show_toast("The island. The gate in your yard takes you back." if planet == Planets.ISLAND else "Home.")
+	_sync_running()
+
+
 # ---------------------------------------------------------------- map
 
 ## The places on the compass, minimap and full map.
@@ -1801,6 +1813,9 @@ func toggle_phone() -> void:
 	if phone.is_open():
 		phone.set_open(false)
 		return
+	if planets.here == Planets.MOON:
+		show_toast("No signal up here. Your phone works on the island.")
+		return
 	if _any_window_open():
 		return
 	phone.set_open(true)
@@ -1809,7 +1824,10 @@ func toggle_phone() -> void:
 
 
 func toggle_map() -> void:
-	if map_hud == null or is_menu_open() or inventory_ui.is_open() or sleeping:
+	if map_hud == null or is_menu_open() or inventory_ui.is_open() or sleeping or planets.travelling:
+		return
+	if planets.here == Planets.MOON:
+		show_toast("There's only the one house up here. The map's for the island.")
 		return
 	var open := not map_hud.is_full_map_open()
 	map_hud.set_full_map(open)
@@ -2087,6 +2105,9 @@ func _launch_from_remote(exe: String) -> void:
 func _sync_running() -> void:
 	var exe := game_monitor.current()
 	_update_power()
+	if not exe.is_empty() and (planets.here != Planets.MOON or planets.travelling):
+		planets.bring_home()  # comes back here once you're in your room
+		return
 	if exe.is_empty():
 		tv.clear_running()
 		if console.holds_running_game():
@@ -2411,8 +2432,10 @@ func _on_results_confirmed() -> void:
 
 ## Saves the house and island now (also every minute, when a game starts,
 ## and on quitting).
-func save_now() -> bool:
+func save_now(setting_off := false) -> bool:
 	_autosave_timer = AUTOSAVE_SECONDS
+	if planets.travelling and not setting_off:
+		return true  # half a planet: it was saved as you set off
 	if save_game == null:
 		return false
 	var ok := save_game.save(self)
@@ -2563,9 +2586,9 @@ func _build_synvy() -> void:
 	synvy_ui = SynvyUI.new(self, synvy)
 	synvy_ui.player = player
 	hud.add_child(synvy_ui)
-	var bench := world.find_child("SynvyBench", true, false) as Node3D
+	var bench := planets.moon.find_child("SynvyBench", true, false) as Node3D
 	synvy_helper = SynvyHelper.new(self, bench)
-	world.add_child(synvy_helper)
+	planets.things[Planets.MOON].add_child(synvy_helper)
 	# Tasks with a due time live in the planner too (so townspeople bring them).
 	synvy.tasks_changed.connect(func() -> void: SynvyPlannerLink.sync(synvy, planner))
 	synvy.signed_in_changed.connect(func(_on: bool) -> void: SynvyPlannerLink.sync(synvy, planner))

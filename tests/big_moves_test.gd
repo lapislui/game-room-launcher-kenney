@@ -38,6 +38,7 @@ func _run() -> void:
 	_main.show_main_menu = false
 	_main.load_save_on_start = false
 	_main.cover_api_url = "http://127.0.0.1:1/api/v2"
+	_main.desktop_folder = "user://big%s_desktop/" % OS.get_environment("PART")  # its own, so tests can run side by side
 	root.add_child(_main)
 	_main.synvy.base_url = "http://127.0.0.1:1"
 	_main.weather.set_kind("clear", 100000.0, true)
@@ -45,6 +46,8 @@ func _run() -> void:
 	_player = _main.player
 	_powers = _main.powers
 	_monsters = _main.monsters
+	await _frames(10)
+	await _main.planets.go(Planets.ISLAND)
 	await _frames(40)
 	_monsters.set_physics_process(false)
 	var part := OS.get_environment("PART")
@@ -200,6 +203,7 @@ func _check_waiting() -> void:
 			dummy.remove_from_group("put_back")
 			dummy.add_to_group("power_target")
 	await _stage("nova", [])
+	await _main.planets.go(Planets.MOON, true)
 	_player.global_position = Vector3(-2, 0.1, 0)
 	await _frames(2)
 	if _main.is_indoors(_player.global_position):
@@ -207,6 +211,7 @@ func _check_waiting() -> void:
 		_check(_powers.big.left("nova") == 0.0, "no big moves in the house")
 	else:
 		_check(false, "the test isn't in the house")
+	await _main.planets.go(Planets.ISLAND)
 
 
 func _check_own_ways() -> void:

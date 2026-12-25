@@ -100,10 +100,14 @@ func _check_powers() -> void:
 	main.set("show_main_menu", false)
 	main.set("load_save_on_start", false)
 	main.set("cover_api_url", "http://127.0.0.1:1/api/v2")
+	main.set("desktop_folder", "user://effects_desktop/")  # its own, so tests can run side by side
 	root.add_child(main)
 	main.get("synvy").set("base_url", "http://127.0.0.1:1")
 	var player: CharacterBody3D = main.get("player")
 	var powers: Powers = main.get("powers")
+	for i in 10:
+		await physics_frame
+	await (main.get("planets") as Planets).go(Planets.ISLAND)
 	for i in 40:
 		await physics_frame
 	(main.get("monsters") as Node).set_physics_process(false)

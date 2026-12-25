@@ -44,6 +44,7 @@ func _run() -> void:
 	_main.show_main_menu = false
 	_main.load_save_on_start = false
 	_main.cover_api_url = "http://127.0.0.1:1/api/v2"
+	_main.desktop_folder = "user://forms_desktop/"  # its own, so tests can run side by side
 	root.add_child(_main)
 	_main.synvy.base_url = "http://127.0.0.1:1"
 	_main.weather.set_kind("clear", 100000.0, true)
@@ -51,6 +52,8 @@ func _run() -> void:
 	_player = _main.player
 	_powers = _main.powers
 	_monsters = _main.monsters
+	await _frames(10)
+	await _main.planets.go(Planets.ISLAND)
 	await _frames(40)
 	_monsters.set_physics_process(false)
 	_check_book()
@@ -89,7 +92,7 @@ func _pick(form_id: String) -> void:
 func _stand(at: Vector3, look_at: Vector3, form_id: String) -> void:
 	_powers.set_current("")
 	_powers.forms.reset()
-	for node in _main.world.get_node("PowerEffects").get_children():
+	for node in _main.get_node("PowerEffects").get_children():
 		node.free()
 	_powers.forms._bubble = null
 	_powers.forms.decoy = null
@@ -233,7 +236,8 @@ func _check_guards() -> void:
 
 
 func _check_travel() -> void:
-	# Through the wall of the house.
+	# Through the wall of the house, on the moon.
+	await _main.planets.go(Planets.MOON)
 	await _stand(Vector3(-2.0, 0.1, 9.0), Vector3(-2.0, 1.6, 0.0), "speed_phase")
 	for i in 10:
 		if _main.is_indoors(_player.global_position):
@@ -244,6 +248,10 @@ func _check_travel() -> void:
 		_fail("Phasing left you inside something (%s)" % _player.global_position)
 	if not _main.is_indoors(_player.global_position):
 		_fail("Phasing at the house should get you in (%s)" % _player.global_position)
+	_monsters.set_physics_process(true)  # the rift finds its clearing again
+	await _main.planets.go(Planets.ISLAND)
+	await _frames(10)
+	_monsters.set_physics_process(false)
 	# Gates.
 	await _stand(YARD, YARD + Vector3(-5, 0, 0), "blink_gate")
 	await _tap("throw")
@@ -489,8 +497,8 @@ func _check_waves() -> void:
 	await _frames(5)
 	_powers.vitals.hurt(500.0)
 	await _frames(3)
-	if _monsters.state != "idle" or not _main.is_indoors(_player.global_position):
-		_fail("Knocked out, the run ends and you wake up at home")
+	if _monsters.state != "idle" or _player.global_position.distance_to(_main.COME_ROUND) > 0.5:
+		_fail("Knocked out, the run ends and you come round by your front door")
 	var data: Dictionary = _main.save_game.collect(_main)
 	_monsters.best_wave = 0
 	_main.save_game.apply(_main, data)

@@ -23,6 +23,7 @@ const LIST := [
 	["roof", "Climb onto the garage roof", "on_garage_roof", 1],
 	["log", "Crawl through the hollow log", "crawled_log", 1],
 	["swim", "Go for a swim in the sea", "swim", 1],
+	["travel", "Travel to the island", "travel", 1],
 	["glide", "Fly 100 m with the paraglider", "glide_100", 1],
 	["fish", "Catch a fish", "fish", 1],
 	["fish10", "Catch 10 fish", "fish", 10],

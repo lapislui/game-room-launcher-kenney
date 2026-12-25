@@ -123,6 +123,8 @@ func primary(id: String, from: Vector3, dir: Vector3) -> void:
 			p.shake(0.15)
 		"blink_gate":
 			_open_gate()
+		"blink_world":
+			_open_world_gate()
 		"blink_swap":
 			_swap()
 		"gravity_hole":
@@ -286,6 +288,8 @@ func secondary(id: String) -> void:
 				p._sound("bell")
 		"blink_gate":
 			close_gates()
+		"blink_world":
+			p.player.travel(Planets.other(p.main.planets.here))
 		"blink_swap":
 			_behind()
 		"gravity_hole":
@@ -712,7 +716,7 @@ func _phase(dir: Vector3) -> void:
 		var free: bool = p.player._room_for_body(p.player.BODY_HEIGHT, spot)
 		if not free:
 			crossed = true
-		elif (crossed or step == 12) and Vector2(spot.x, spot.z).distance_to(Island.CENTER) < Powers.EDGE:
+		elif (crossed or step == 12) and Vector2(spot.x, spot.z).distance_to(p.main.world.middle) < p.main.world.edge:
 			line(here + Vector3(0, 1, 0), spot + Vector3(0, 1, 0), 0.8, 25.0, 4.0, "stun")
 			p._blink_to(spot)
 			return
@@ -731,6 +735,30 @@ func _afterimage() -> void:
 	decoy.global_position = p.player.global_position
 	decoy_left = 8.0
 	p._sound("throw")
+
+
+## A gate to the other planet, where you look. One at a time.
+func _open_world_gate() -> void:
+	var at := p._ground_aim(12.0)
+	var back := p.player.global_position - at
+	back.y = 0.0
+	at += back.normalized()  # clear of a wall you're looking at
+	back -= back.normalized()
+	if back.length() < 2.0:  # you'd be standing in it
+		at = p.player.global_position + Vector3(p.look().x, 0, p.look().z).normalized() * 2.2
+		back = p.player.global_position - at
+	if not p.player._room_for_body(p.player.BODY_HEIGHT, at + Vector3(0, 0.1, 0)):
+		p.player.toast("No room for a gate there.")
+		return
+	for node in p.root.get_children():
+		if node is WorldGate:
+			node.queue_free()
+	var gate := WorldGate.make(Planets.other(p.main.planets.here), p.player)
+	p.root.add_child(gate)
+	gate.global_position = at
+	gate.rotation.y = atan2(back.x, back.z)
+	PowerFx.ring(p.root, at, p.colour(), 2.5, 0.4)
+	p._sound("chime")
 
 
 func _open_gate() -> void:

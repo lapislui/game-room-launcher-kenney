@@ -47,6 +47,7 @@ func _run() -> void:
 	root.add_child(main)
 	main.synvy.base_url = "http://127.0.0.1:1"
 	main.weather.set_kind("clear", 100000.0, true)
+	await main.planets.go(Planets.ISLAND)
 	if OS.get_environment("HOUR") != "":
 		main.day_night.set_hour(float(OS.get_environment("HOUR")))
 	elif OS.get_environment("NIGHT") != "":

@@ -2,8 +2,8 @@ class_name HouseExterior
 extends RefCounted
 ## The outside of the house and the yard around it: white plank cladding over
 ## the room walls, flat roofs, the front porch and canopy, glowing windows,
-## the bedroom window's frame, a path, the fence, the mailbox, the garage with
-## its roller door, a fire pit with benches, two garden benches by the path, and Synvy's bench by the front door.
+## the bedroom window's frame, a path, the fence, the garage with
+## its roller door, a fire pit with benches, and two garden benches by the path.
 ##
 ## The rooms' own walls stay as they are (the interior faces). Everything here
 ## sits just outside them, on the outdoor render layer.
@@ -33,12 +33,10 @@ const GARAGE_DOOR_WIDTH := 3.0
 const GARAGE_DOOR_HEIGHT := 2.5
 const FENCE := Rect2(-17.0, -14.0, 42.0, 33.0)
 const GATE_X := FRONT_DOOR_X
-const MAILBOX_POS := Vector3(-2.3, 0.0, 19.4)
 
 var world: Node3D
 var bedroom_window: Rect2  # x0, y0 (bottom), width, height of the opening
 var garage_door: Node3D
-var car: Car
 var night_lights: Array[Node3D] = []
 
 
@@ -46,7 +44,9 @@ func _init(window_x0: float, window_x1: float) -> void:
 	bedroom_window = Rect2(window_x0, 1.0, window_x1 - window_x0, 1.2)
 
 
-func build(target: Node3D) -> void:
+## On the moon: the outside of your rooms. On the island: the same house, shut
+## up, with the yard and the garage.
+func build(target: Node3D, on_moon := false) -> void:
 	world = target
 	var root := Node3D.new()
 	root.name = "HouseExterior"
@@ -55,6 +55,9 @@ func build(target: Node3D) -> void:
 	_build_roofs(root)
 	_build_porch(root)
 	_build_windows(root)
+	if on_moon:
+		return
+	_build_shut(root)
 	_build_garage(root)
 	_build_yard(root)
 	world.night_lights.append_array(night_lights)
@@ -171,6 +174,21 @@ func _build_porch(root: Node3D) -> void:
 	root.add_child(number)
 
 
+## Nobody's rooms are in here any more: solid, dark behind the windows, and a
+## front door that takes you home.
+func _build_shut(root: Node3D) -> void:
+	var dark := Build.material(Color(0.05, 0.045, 0.07), 0.25)
+	dark.emission_enabled = true
+	dark.emission = Color(0.35, 0.2, 0.5)
+	dark.emission_energy_multiplier = 0.12
+	for r: Rect2 in [Rect2(GAME_X0, GAME_Z0, GAME_X1 - GAME_X0, GAME_Z1 - GAME_Z0), Rect2(GAME_X1, BED_Z0, BED_X1 - GAME_X1, GAME_Z1 - BED_Z0)]:
+		root.add_child(Build.static_box_mat("HouseInside", Vector3(r.size.x - 0.02, ROOF_Y, r.size.y - 0.02),
+			Vector3(r.get_center().x, ROOF_Y / 2.0, r.get_center().y), dark), true)
+	var door := HomeDoor.new()
+	door.position = Vector3(FRONT_DOOR_X, 0.0, GAME_Z1)
+	root.add_child(door)
+
+
 # ---------------------------------------------------------------- windows
 
 ## The game room's real windows (GameRoom.WINDOWS) get dark frames outside;
@@ -281,13 +299,8 @@ func _build_garage(root: Node3D) -> void:
 	garage.add_child(inside_light)
 	garage.add_child(Build.box_mesh(Vector3(1.2, 0.04, 0.12), Build.glow_material(Color(0.95, 0.97, 1.0), 2.0), Vector3(g.get_center().x, h - 0.03, g.get_center().y)))
 
-	# The car, nose to the door; a jerrycan by the bench; old tyres in the corner.
-	car = Car.new()
-	car.position = Vector3(g.get_center().x, car.ride_height(), g.get_center().y + 0.2)
-	garage.add_child(car)
-	var can: Pickable = JerrycanScript.new()
-	can.position = Vector3(g.get_center().x + 1.4, 0.05, z0 + 0.55)
-	garage.add_child(can)
+	# Old tyres in the corner (the car and the jerrycan aren't part of the
+	# building: see make_car).
 	for k in 3:
 		var tyre := Materials.model("old_tyre")
 		tyre.rotation.x = PI / 2.0
@@ -298,6 +311,20 @@ func _build_garage(root: Node3D) -> void:
 	garage_door.setup(GARAGE_DOOR_WIDTH, GARAGE_DOOR_HEIGHT)
 	garage_door.position = Vector3(g.get_center().x, GARAGE_DOOR_HEIGHT, z1 - t / 2.0)
 	garage.add_child(garage_door)
+
+
+## Your car, nose to the garage door. It's yours, so it outlives the island.
+static func make_car() -> Car:
+	var made := Car.new()
+	made.position = Vector3(GARAGE.get_center().x, made.ride_height(), GARAGE.get_center().y + 0.2)
+	return made
+
+
+## The jerrycan by the workbench.
+static func make_jerrycan() -> Pickable:
+	var can: Pickable = JerrycanScript.new()
+	can.position = Vector3(GARAGE.get_center().x + 1.4, 0.05, GARAGE.position.y + 0.55)
+	return can
 
 
 # ---------------------------------------------------------------- yard
@@ -324,7 +351,6 @@ func _build_yard(root: Node3D) -> void:
 	yard.add_child(drive)
 	_build_fence(yard)
 	_build_log(yard)
-	_build_mailbox(yard)
 	# Fire pit with two benches, off to the side of the lawn.
 	var pit := Materials.model("stone_fire_pit")
 	pit.position = Vector3(-10.0, 0.13, 8.0)
@@ -346,13 +372,6 @@ func _build_yard(root: Node3D) -> void:
 		garden_bench.position = spec[0]
 		garden_bench.rotation.y = spec[1]
 		yard.add_child(garden_bench)
-	# Synvy's bench, against the house to the right of the front door. Not in
-	# the "bench" group: she's always on it, so messengers use the others.
-	var synvy_bench := GardenBench.new()
-	synvy_bench.name = "SynvyBench"
-	synvy_bench.remove_from_group("bench")
-	synvy_bench.position = Vector3(GATE_X + 2.7, 0.0, GAME_Z1 + 0.45)
-	yard.add_child(synvy_bench)
 	# Kenney's trashcan fitted to the bin's box (Poly Haven's model is wider
 	# than its collision, so it's the fallback rather than a KENNEY_SWAPS entry).
 	var bin := Materials.kenney_furniture("trashcan", AABB(Vector3(-0.3, 0, -0.275), Vector3(0.6, 0.98, 0.55)))
@@ -440,9 +459,3 @@ func _build_fence(yard: Node3D) -> void:
 	post_node.name = "FencePosts"
 	post_node.multimesh = posts
 	body.add_child(post_node)
-
-
-func _build_mailbox(yard: Node3D) -> void:
-	var mailbox := preload("res://scripts/world/mailbox.gd").new()
-	mailbox.position = MAILBOX_POS
-	yard.add_child(mailbox)

@@ -17,16 +17,13 @@ extends AnimatableBody3D
 ## Reminders: when the planner sends them, they set off (along the road and
 ## through the yard gate, not through walls) to reach you on time. They call
 ## out and wave when they spot you, tell you when they get to you, and follow
-## you if you walk off, repeating it, before heading back to town. If you're
-## indoors they knock on the front door and call it through, then wait a
-## little in case you come out.
+## you if you walk off, repeating it, before heading back to town.
 
 const WALK_SPEED := 1.3
 const HURRY_SPEED := 3.6  # a light jog
 const TALK_RANGE := 3.0
 const SHOUT_RANGE := 28.0  # close enough to call out to you
 const STAY_TIME := 20.0  # how long they hang about after telling you
-const DOOR_WAIT := 25.0  # how long they wait at the door
 const GIVE_UP := 240.0  # seconds chasing you (say you drove off) before giving up
 
 var person_name := ""
@@ -44,8 +41,7 @@ var _heading := 0.0
 var _speed := 0.0
 ## The planner item they're bringing you, or {}.
 var job: Dictionary = {}
-## "wander", "fetch" (on the way to you), "knock" (at the front door),
-## "stay" (with you, after telling you) or "return" (walking back to town).
+## "wander", "fetch" (on the way to you), "stay" (with you, after telling you) or "return" (walking back to town).
 var state := "wander"
 var _route: Array[Vector2] = []
 var _route_goal := Vector2(INF, INF)
@@ -57,13 +53,11 @@ var _job_time := 0.0
 var _stay := 0.0
 var _repeats := 0
 var _wandered_off := false
-var _knocks := 0
 var _at_shore := false
 ## The bench they're waiting on (state "to_bench" or "bench").
 var bench: Node3D = null
 var _reading := true
 var _greet_cool := 0.0
-var _you_were_indoors := true
 ## Who they are in town (set by TownPeople).
 var messenger := false  # one of the six friends who run planner errands
 ## While an ambient event has them: {"prompt": String, "use": Callable(player) -> String}.
@@ -146,7 +140,7 @@ func get_prompt() -> String:
 		return "[E]  %s: %s" % [person_name, service]
 	if state == "bench":
 		return "[E]  Talk to %s (waiting for your %s)" % [person_name, job.get("time", "")]
-	if state == "stay" or state == "knock":
+	if state == "stay":
 		return "[E]  Got it, thanks %s" % person_name
 	return "[E]  Talk to %s" % person_name
 
@@ -157,7 +151,7 @@ func use(player: Node) -> void:
 			say("I'm here for your %s: %s. I'll come and get you when it's time." % [job.get("time", ""), job.get("text", "")], 6.0)
 		"fetch":
 			_tell("")
-		"stay", "knock":
+		"stay":
 			say("Right, I'll leave you to it. See you!", 4.0)
 			_go_back()
 		_ when not event_talk.is_empty():
@@ -173,7 +167,7 @@ func use(player: Node) -> void:
 ## Bringing a reminder right now (waiting for it on a bench, on the way, or
 ## with you after)?
 func busy() -> bool:
-	return state in ["to_bench", "bench", "fetch", "knock", "stay"]
+	return state in ["to_bench", "bench", "fetch", "stay"]
 
 
 ## Go and wait on this bench in your garden until the planner sends them.
@@ -280,8 +274,6 @@ func _physics_process(delta: float) -> void:
 			_on_bench(you)
 		"fetch":
 			moving = _fetch(me, you, delta)
-		"knock":
-			_at_door(delta)
 		"stay":
 			moving = _stay_with(me, you, delta)
 		"return":
@@ -445,33 +437,26 @@ func set_shadows(on: bool) -> void:
 
 
 ## On the way to you: call out when they spot you, tell you when they get
-## there, knock if you're indoors.
+## there.
 func _fetch(me: Vector2, you: Vector2, delta: float) -> bool:
 	_job_time += delta
 	if _job_time > GIVE_UP:
 		main.show_toast("%s couldn't catch up with you. Reminder: %s" % [person_name, Planner.describe(job)])
 		_go_back()
 		return false
-	var you_inside: bool = main.is_indoors(main.player.global_position)
 	var distance := me.distance_to(you)
-	if not you_inside and distance <= TALK_RANGE - 0.6:
+	if distance <= TALK_RANGE - 0.6:
 		_tell("There you are! ")
 		return false
-	if you_inside and me.distance_to(TownPeople.DOOR_POINT) < 0.6:
-		state = "knock"
-		_stay = DOOR_WAIT
-		_knocks = 0
-		_knock()
-		return false
-	if not you_inside and _at_shore and distance < SHOUT_RANGE * 1.6:
+	if _at_shore and distance < SHOUT_RANGE * 1.6:
 		_tell("Hey! Out there! ")  # you're swimming: they shout it from the beach
 		return false
-	if not you_inside and distance < SHOUT_RANGE and distance > TALK_RANGE + 2.0 and _shout_cool <= 0.0:
+	if distance < SHOUT_RANGE and distance > TALK_RANGE + 2.0 and _shout_cool <= 0.0:
 		_shout()
 	if _pose_time > 0.0:  # stop for a moment to wave
 		_face(you - me, delta)
 		return false
-	return _follow_route(TownPeople.DOOR_POINT if you_inside else you, HURRY_SPEED, delta)
+	return _follow_route(you, HURRY_SPEED, delta)
 
 
 func _shout() -> void:
@@ -493,35 +478,11 @@ func _tell(greeting: String) -> void:
 	_wandered_off = false
 
 
-func _knock() -> void:
-	_knocks += 1
-	Sfx.play_at(self, "knock", 3.0)
-	_pose = "knock"
-	_pose_time = 1.0
-	var words := reminder_words()
-	say("Knock knock, it's %s! %s" % [person_name, words], 9.0)
-	main.show_toast("Knock knock: %s is at the front door. \"%s\"" % [person_name, words])
-
-
-## At the front door: knock again once, and come round if you step outside.
-func _at_door(delta: float) -> void:
-	_face(Vector2(0, -1), delta)  # the door is north of the porch
-	if not main.is_indoors(main.player.global_position):
-		state = "fetch"  # you came out: walk over and tell you
-		_job_time = minf(_job_time, GIVE_UP - 60.0)
-		return
-	_stay -= delta
-	if _knocks == 1 and _stay < DOOR_WAIT - 12.0:
-		_knock()
-	if _stay <= 0.0:
-		_go_back()
-
-
 ## After telling you: hang about, follow you if you walk off and say it again.
 func _stay_with(me: Vector2, you: Vector2, delta: float) -> bool:
 	_stay -= delta
 	var distance := me.distance_to(you)
-	if main.is_indoors(main.player.global_position) or distance > 45.0:
+	if distance > 45.0:
 		_go_back()
 		return false
 	if distance > 6.0:
@@ -554,23 +515,19 @@ func _to_bench(delta: float) -> bool:
 		_heading = bench.global_rotation.y + PI
 		_reading = randf() < 0.5
 		look.hold("book" if _reading else "cup")
-		_you_were_indoors = main.is_indoors(main.player.global_position)
 		return false
 	return _follow_route(seat, WALK_SPEED * 1.6, delta)
 
 
-## Sitting on the bench: wave when you come outside (or come close), and
+## Sitting on the bench: wave when you come close, and
 ## give up if the reminder goes away (ticked off, deleted, long past).
 func _on_bench(you: Vector2) -> void:
 	if not is_instance_valid(bench) or not _job_still_on():
 		_go_back()
 		return
 	_heading = bench.global_rotation.y + PI
-	var you_inside: bool = main.is_indoors(main.player.global_position)
-	var came_out := _you_were_indoors and not you_inside
-	_you_were_indoors = you_inside
 	var distance := Vector2(global_position.x, global_position.z).distance_to(you)
-	if not you_inside and _greet_cool <= 0.0 and distance < 25.0 and (came_out or distance < 8.0):
+	if _greet_cool <= 0.0 and distance < 8.0:
 		_greet_cool = 60.0
 		_pose = "sit_wave"
 		_pose_time = 1.8

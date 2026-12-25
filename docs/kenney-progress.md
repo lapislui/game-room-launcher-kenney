@@ -32,6 +32,14 @@ Scripts that already load imported models (Poly Haven CC0):
 Kenney packs are unzipped by hand into `assets_incoming/` (gitignored). Unpacked so far (zips checked CC0): Car Kit, Food Kit, Retro Urban Kit, Toy Car Kit, Train Kit, Blocky Characters, City Kit Commercial / Industrial / Roads / Suburban, Furniture Kit, Mini Characters, Nature Kit, Survival Kit. Industrial, Suburban, Train Kit and Blocky Characters are not used yet. Kenney Furniture pieces go in `assets/models/kenney_furniture/`. Copy only the models actually used into `assets/`, keep a fallback to the procedural mesh if a model is missing, and credit each pack in `CREDITS.md`.
 
 
+## Planets, looks and pets (December 2026)
+
+Design: `docs/superpowers/specs/2026-12-25-planets-look-pets-design.md`. One step at a time, each shown to Keval before the next.
+
+1. Two planets: **done** (`Planets`: `go()` builds the island or frees it, `bring_home()` before a game; `Moon extends World`, so `main.world` is always the planet you're on, and `main.town_people`, `traffic` and the like are null on the moon; `MoonThings` / `IslandThings` hold what's yours and are only parked). Tests: `tests/planets_test.gd`. Pictures: `tests/tools/render_planets.gd` (`PART=moon|island`).
+2. Next: the player's and Synvy's new looks (Keval's images 2 and 3), glasses and headphones as an option.
+3. Then: pets: the red dragon, fox, wolf, owl, baby golem.
+
 ## Powers overhaul (December 2026)
 
 Design: `docs/superpowers/specs/2026-12-24-powers-overhaul-design.md`.
@@ -39,4 +47,4 @@ Design: `docs/superpowers/specs/2026-12-24-powers-overhaul-design.md`.
 1. Effects: **done** (`PowerShapes`, `PowerFx` styles, `shaders/power_*.gdshader`).
 2. Body moves: **done** (`HeroMoves`: 19 moves as key poses in code, made into animations when the body loads; `PowerBook.CASTS` says which form uses which). Tests: `tests/moves_test.gd`. Pictures: `tests/tools/render_moves.gd`.
 3. Big moves: **done** (`BigMoves`, one function per power; `PowerBook.BIG` has names, waits and casts; `BigThing` is what most leave in the world; `PowerDragon`, `StoneGiant`). T, or D-pad down. Tests: `tests/big_moves_test.gd` (`PART=1..4`). Pictures: `render_powers.gd` with `PART=big1..big3`.
-4. Next: creatures: animated models for the foxes and the five monsters.
+4. Paused until Keval says so: creatures: animated models for the foxes and the five monsters.

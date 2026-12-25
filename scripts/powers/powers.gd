@@ -40,8 +40,6 @@ const STYLE := {"fire": "fire", "fire_volt": "electric", "water": "water", "wate
 	"web_volt": "electric", "speed": "electric", "storm": "electric", "light": "star", "blink": "star", "time": "star",
 	"nova": "fire", "nova_star": "star", "nova_cut": "star", "summon": "star", "summon_ember": "fire", "summon_frost": "ice",
 	"shadow": "smoke", "shield_wrath": "fire", "devour": "water"}
-const EDGE := Island.RADIUS + 26.0  # the sea wall is at + 30, but only 20 m high
-const CEILING := 120.0
 const CHANT := 1.2
 
 var player: CharacterBody3D
@@ -170,6 +168,16 @@ func stop() -> void:
 	_stop_jet()
 	_chant = -1.0
 	_coasting = false
+
+
+## Off to another planet: nothing you made here comes along.
+func leave_planet() -> void:
+	stop()
+	forms.reset()
+	for node in root.get_children():
+		node.queue_free()
+	familiar = null
+	_blink_back = Vector3.INF
 
 
 func end_mode() -> void:
@@ -657,12 +665,12 @@ func pose() -> String:
 ## The end of the world, high up too, where the sea wall doesn't reach.
 func _keep_in() -> void:
 	var p: Vector3 = player.global_position
-	var flat := Vector2(p.x, p.z) - Island.CENTER
-	if flat.length() > EDGE:
-		flat = flat.normalized() * EDGE + Island.CENTER
+	var flat: Vector2 = Vector2(p.x, p.z) - main.world.middle
+	if flat.length() > main.world.edge:
+		flat = flat.normalized() * main.world.edge + main.world.middle
 		p.x = flat.x
 		p.z = flat.y
-	p.y = minf(p.y, CEILING)
+	p.y = minf(p.y, main.world.ceiling)
 	if p != player.global_position:
 		player.global_position = p
 
@@ -984,7 +992,7 @@ func _blink() -> void:
 		var ground: float = main.world.island.height_at(spot.x, spot.z)
 		if not main.is_indoors(spot):
 			spot.y = maxf(spot.y, ground + 0.1)
-		if Vector2(spot.x, spot.z).distance_to(Island.CENTER) < EDGE and player._room_for_body(player.BODY_HEIGHT, spot):
+		if Vector2(spot.x, spot.z).distance_to(main.world.middle) < main.world.edge and player._room_for_body(player.BODY_HEIGHT, spot):
 			_blink_back = from
 			_blink_to(spot)
 			return

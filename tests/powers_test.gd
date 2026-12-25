@@ -34,12 +34,15 @@ func _run() -> void:
 	_main.show_main_menu = false
 	_main.load_save_on_start = false
 	_main.cover_api_url = "http://127.0.0.1:1/api/v2"  # never the real servers
+	_main.desktop_folder = "user://powers_desktop/"  # its own, so tests can run side by side
 	root.add_child(_main)
 	_main.synvy.base_url = "http://127.0.0.1:1"
 	_main.weather.set_kind("clear", 100000.0, true)
 	_main.day_night.set_hour(12.0)
 	_player = _main.player
 	_powers = _main.powers
+	await _frames(10)
+	await _main.planets.go(Planets.ISLAND)
 	await _frames(40)
 	_main.monsters.set_physics_process(false)  # none but the ones the test spawns
 	await _check_picking()
@@ -223,10 +226,10 @@ func _check_suit() -> void:
 	if absf(_player.global_position.y - settled) > 0.5 or hover < 5.0:
 		_fail("Letting go should hover (%.1f to %.1f)" % [settled, _player.global_position.y])
 	# The edge of the world holds high up too.
-	_player.global_position = Vector3(Island.CENTER.x - Powers.EDGE + 5.0, 60.0, Island.CENTER.y)
+	_player.global_position = Vector3(Island.CENTER.x - _main.world.edge + 5.0, 60.0, Island.CENTER.y)
 	_look_at(_player.head.global_position + Vector3(-50, 5, 0))
 	await _hold(["move_forward", "sprint"], 60)
-	if Vector2(_player.global_position.x, _player.global_position.z).distance_to(Island.CENTER) > Powers.EDGE + 0.5:
+	if Vector2(_player.global_position.x, _player.global_position.z).distance_to(Island.CENTER) > _main.world.edge + 0.5:
 		_fail("The suit flew off the edge of the world")
 	# Landing ends it.
 	_player.global_position = _yard() + Vector3(0, 3, 0)
@@ -442,6 +445,7 @@ func _check_magic() -> void:
 
 ## Indoors nothing of yours moves, and the big spells refuse.
 func _check_room_is_safe() -> void:
+	await _main.planets.go(Planets.MOON, true)
 	var duck: Pickable = _main.game_room.find_child("RubberDuck", true, false)
 	var at := duck.global_position
 	for power: String in ["suit", "fire", "air", "gravity", "nova"]:
@@ -454,6 +458,10 @@ func _check_room_is_safe() -> void:
 		_fail("Powers shouldn't move things in the game room (duck moved %.2f m)" % duck.global_position.distance_to(at))
 	if _powers._chant >= 0.0:
 		_fail("No explosions in the house")
+	_main.monsters.set_physics_process(true)  # the rift finds its clearing again
+	await _main.planets.go(Planets.ISLAND)
+	await _frames(10)
+	_main.monsters.set_physics_process(false)
 
 
 func _check_monsters() -> void:
@@ -531,11 +539,11 @@ func _check_monsters() -> void:
 	_main.apply_world()
 	monsters.set_physics_process(false)
 	_player.input_locked = false
-	# Knocked out: home, whole again.
+	# Knocked out: by your front door, whole again.
 	_powers.vitals.hurt(500.0)
 	await _frames(3)
-	if not _main.is_indoors(_player.global_position) or _powers.vitals.health < Vitals.FULL:
-		_fail("Knocked out, you should wake up at home")
+	if _player.global_position.distance_to(_main.COME_ROUND) > 0.5 or _powers.vitals.health < Vitals.FULL:
+		_fail("Knocked out, you should come round by your front door")
 
 
 func _check_save() -> void:

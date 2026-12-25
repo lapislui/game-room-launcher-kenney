@@ -38,6 +38,11 @@ func _init(seed_value := 7) -> void:
 	_noise.fractal_octaves = 4
 	_detail.seed = seed_value + 1
 	_detail.frequency = 0.08
+	_fill(seed_value)
+
+
+## Works the ground out (the moon has its own).
+func _fill(_seed_value: int) -> void:
 	verts_per_side = int(SIZE / STEP) + 1
 	heights.resize(verts_per_side * verts_per_side)
 	for j in verts_per_side:

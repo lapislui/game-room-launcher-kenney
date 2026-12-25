@@ -22,6 +22,7 @@ Around that core is a small life sim. Step out of the front door and the house s
 | --- | --- |
 | Core launcher (library, scan, cover art, launch, running-game detection, close) | Done, covered by tests |
 | Rooms (game room, bedroom) and island (house, town, nature, sea, day/night) | Done |
+| Two planets: the moon (your house, small) and the island (built when you go, freed when you leave) | Done |
 | Car, inventory, garden, solar power, build mode, fishing, collectibles, post, weather, wildlife | Done |
 | Town life: 40 residents, staff, traffic, bus, service vehicles, boats, events, town sounds, phone | Done (4 phases, PRs #5 and #6) |
 | Game room windows and curtains, see-through shop glass | Done (PR #7) |

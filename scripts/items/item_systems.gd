@@ -9,8 +9,12 @@ const TICK := 1.0
 var root: Node3D
 var day_night: DayNight
 var weather: Weather
-## Is a point inside the house? (no sun on panels indoors)
+## Is this thing inside the house? (no sun on panels indoors)
 var is_indoors: Callable
+## Is it somewhere it rains? (not on the moon)
+var gets_rain: Callable
+## Which planet it's on: power doesn't reach across.
+var planet_of: Callable
 var _timer := 0.0
 
 
@@ -47,8 +51,8 @@ func tick(seconds: float, game_hours := -1.0) -> void:
 			"battery":
 				batteries.append(node)
 			"solar_panel":
-				var sunny: bool = not (is_indoors.is_valid() and is_indoors.call(node.global_position))
-				var clouds := weather.overcast if weather else 0.0
+				var sunny: bool = not (is_indoors.is_valid() and is_indoors.call(node))
+				var clouds := weather.overcast if weather and _rained_on(node) else 0.0
 				node.output = node.PEAK * daylight * (1.0 - clouds * 0.7) if sunny else 0.0
 				generators.append([node, node.output])
 			"wind_turbine":
@@ -56,20 +60,20 @@ func tick(seconds: float, game_hours := -1.0) -> void:
 			"solar_lamp", "wall_lamp":
 				lamps.append(node)
 			"planter":
-				if weather and weather.rain > 0.5 and not (is_indoors.is_valid() and is_indoors.call(node.global_position)):
+				if weather and weather.rain > 0.5 and not (is_indoors.is_valid() and is_indoors.call(node)) and _rained_on(node):
 					node.water_hours = maxf(node.water_hours, node.WATER_HOURS)  # the rain waters it
 				node.grow(game_hours)
 			"rain_barrel":
-				if not (is_indoors.is_valid() and is_indoors.call(node.global_position)):
-					node.add_water(node.PER_HOUR * game_hours * (5.0 if weather and weather.rain > 0.5 else 1.0))
+				if not (is_indoors.is_valid() and is_indoors.call(node)):
+					node.add_water(node.PER_HOUR * game_hours * (5.0 if weather and weather.rain > 0.5 and _rained_on(node) else 1.0))
 	for gen in generators:
-		var in_reach := _in_reach(batteries, gen[0].global_position)
+		var in_reach := _in_reach(batteries, gen[0])
 		for battery in in_reach:
 			battery.add_charge(float(gen[1]) * seconds / in_reach.size())
 	for lamp in lamps:
 		var lit := false
 		if night:
-			for battery in _in_reach(batteries, lamp.global_position):
+			for battery in _in_reach(batteries, lamp):
 				if battery.charge > 0.0:
 					battery.add_charge(-lamp.DRAW * seconds)
 					lit = true
@@ -78,9 +82,14 @@ func tick(seconds: float, game_hours := -1.0) -> void:
 			lamp.set_lit(lit)
 
 
-static func _in_reach(batteries: Array[Node], pos: Vector3) -> Array[Node]:
+func _rained_on(node: Node3D) -> bool:
+	return not gets_rain.is_valid() or gets_rain.call(node)
+
+
+func _in_reach(batteries: Array[Node], thing: Node3D) -> Array[Node]:
 	var found: Array[Node] = []
 	for battery in batteries:
-		if battery.global_position.distance_to(pos) <= battery.REACH:
+		if battery.global_position.distance_to(thing.global_position) <= battery.REACH \
+				and (not planet_of.is_valid() or planet_of.call(battery) == planet_of.call(thing)):
 			found.append(battery)
 	return found

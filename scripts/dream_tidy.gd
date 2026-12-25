@@ -42,7 +42,9 @@ func strays() -> Array[Pickable]:
 			continue  # sorted out by run(): it's let go first
 		if in_open_drawers.has(item) and item.global_position.distance_to(item.home_transform.origin) < 0.7:
 			continue
-		if not item.is_home():
+		if main.planets.of(item) != main.planets.here:
+			continue
+		if not item.is_home() or main.planets.of(_home_parent(item)) != main.planets.here:
 			found.append(item)
 	return found
 
@@ -72,7 +74,7 @@ func run() -> int:
 	for k in items.size():
 		var item := items[k]
 		if car and car.cargo.has(item):
-			car.unload(item, _home_parent(item))
+			car.unload(item, main.planets.things[main.planets.here])
 		_fly_home(item, k * STAGGER)
 		flights += 1
 	await get_tree().create_timer(FLIGHT + items.size() * STAGGER + 0.15).timeout
@@ -86,13 +88,11 @@ func run() -> int:
 	return flights
 
 
-## The node an object started under, from the path it was saved under.
+## The node an object started under.
 func _home_parent(item: Pickable) -> Node:
-	if item.has_meta("save_id"):
-		var parent := main.get_node_or_null(NodePath(str(item.get_meta("save_id")).get_base_dir()))
-		if parent:
-			return parent
-	return main
+	if item.has_meta("home_parent") and is_instance_valid(item.get_meta("home_parent")):
+		return item.get_meta("home_parent")
+	return item.get_parent()
 
 
 func _fly_home(item: Pickable, delay: float) -> void:
@@ -121,6 +121,9 @@ func _fly_home(item: Pickable, delay: float) -> void:
 		item.global_transform = Transform3D(turn * Basis(rot), a.lerp(b, eased)),
 		0.0, 1.0, FLIGHT)
 	tween.tween_callback(func() -> void:
+		var home := _home_parent(item)
+		if item.get_parent() != home:  # it may be back on the other planet from here
+			item.reparent(home)
 		item.global_transform = end
 		item.collision_layer = layer
 		item.collision_mask = mask

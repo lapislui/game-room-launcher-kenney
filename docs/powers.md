@@ -1,6 +1,6 @@
 # Powers: every form, and where the ideas come from
 
-18 powers, 51 forms. **O** opens the dial of powers, with forms on the inner ring. **R** is the next form (D-pad right on a controller); hold it for a dial of forms. **LMB** and **RMB** use it. **T** (D-pad down) is the power's big move, the same one for all its forms, with a wait before the next. The list the game reads is `scripts/powers/power_book.gd`.
+18 powers, 52 forms. **O** opens the dial of powers, with forms on the inner ring. **R** is the next form (D-pad right on a controller); hold it for a dial of forms. **LMB** and **RMB** use it. **T** (D-pad down) is the power's big move, the same one for all its forms, with a wait before the next. The list the game reads is `scripts/powers/power_book.gd`.
 
 The names, looks and effects are the game's own. No show's or comic's characters, names, logos or art are used; only the general ideas of how such powers work.
 
@@ -117,6 +117,7 @@ Skip the space in between, or fold it and leave the door open.
 | Blink | teleport where you look | swap back to where you were |
 | Gates | open a gate, then a second: walk between them | close them |
 | Swap | swap places with a monster or a loose thing | appear behind a monster and hit it |
+| World Gate | open a gate to the island, or home to the moon: walk in | go there at once |
 
 **T, Long Drop:** a gate under every monster there, and one high above. Every 24 seconds.
 

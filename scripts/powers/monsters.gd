@@ -84,7 +84,6 @@ func build(owner_main: Node, owner_powers: Powers) -> void:
 	light.light_cull_mask = DayNight.OUTSIDE
 	light.position.y = 2.4
 	rift.add_child(light)
-	_place_rift(RIFT_AT)
 
 
 func apply_world(world: Dictionary) -> void:
@@ -99,6 +98,18 @@ func apply_world(world: Dictionary) -> void:
 	if not enabled:
 		clear()
 	_tell()
+
+
+## You're on the island: the rift opens (in a clearing, a few frames on).
+func arrive() -> void:
+	_place_rift(RIFT_AT)
+	_settle = 4
+
+
+func leave() -> void:
+	_stop_run()
+	for node in get_tree().get_nodes_in_group("monster"):
+		node.free()
 
 
 func clear() -> void:

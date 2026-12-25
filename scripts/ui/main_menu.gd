@@ -60,7 +60,7 @@ func _ready() -> void:
 	title.add_theme_color_override("font_outline_color", Color(0.3, 0.05, 0.4))
 	column.add_child(title)
 	var tagline := Label.new()
-	tagline.text = "your games, your island"
+	tagline.text = "your games, your moon, your island"
 	tagline.add_theme_font_size_override("font_size", 22)
 	tagline.add_theme_color_override("font_color", Color(0.6, 0.85, 1.0))
 	column.add_child(tagline)
@@ -156,7 +156,7 @@ func new_game() -> void:
 		main.reset_world()
 		return
 	_new_armed_until = now + 4.0
-	_new.text = "Click again: this wipes your saved island"
+	_new.text = "Click again: this wipes your moon and island"
 
 
 func show_info(text: String) -> void:

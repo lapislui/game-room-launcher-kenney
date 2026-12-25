@@ -83,19 +83,27 @@ func _run() -> void:
 	await _check_running_game()
 	_check_process_matching()
 	_check_graphics_and_power()
+	await _main.planets.go(Planets.ISLAND)
+	await _frames(30)
 	await _check_world()
 	await _check_car()
 	await _check_inventory()
 	await _check_moves_sleep_and_map()
+	await _main.planets.go(Planets.MOON, true)
 	await _check_dream_tidy()
+	await _main.planets.go(Planets.ISLAND)
 	await _check_more_moves()
+	await _main.planets.go(Planets.ISLAND)
 	await _check_life()
 	await _check_town_life()
 	await _check_traffic()
 	await _check_services_and_boats()
 	await _check_events_sounds_phone()
+	await _main.planets.go(Planets.MOON, true)
 	await _check_windows_and_curtains()
 	await _check_building()
+	await _main.planets.go(Planets.MOON, true)
+	await _frames(10)
 	await _check_desktop()
 	await _check_synvy()
 	await _check_save_load()
@@ -1120,7 +1128,7 @@ func _check_town(island: Island) -> void:
 func _check_world() -> void:
 	var world: World = _main.world
 	for path in ["World/Terrain", "World/Sea", "World/Boundary", "World/HouseExterior/Garage/GarageDoor",
-			"World/HouseExterior/Yard/Mailbox", "World/Town/Road", "World/Nature", "DayNight/Sun", "DayNight/Moon"]:
+			"World/HouseExterior/HomeDoor", "Moon/Yard/Mailbox", "World/Town/Road", "World/Nature", "DayNight/Sun", "DayNight/Moon"]:
 		if not _main.has_node(path):
 			_fail("World is missing %s" % path)
 	var island := world.island
@@ -1221,7 +1229,7 @@ func _check_world() -> void:
 func _check_car() -> void:
 	var car: Car = _main.car
 	var garage_door: Node = _main.find_child("GarageDoor", true, false)
-	if car == null or not car.get_parent().name == "Garage":
+	if car == null or not HouseExterior.GARAGE.has_point(Vector2(car.global_position.x, car.global_position.z)):
 		_fail("The car should be in the garage")
 		return
 	if car._wheels_on_ground() < 4 or absf(car.global_position.y - car.ride_height()) > 0.12:
@@ -1622,8 +1630,8 @@ func _check_moves_sleep_and_map() -> void:
 	_player.input_locked = false
 	main.day_night.paused = true
 
-	# Crouch on the game room floor, then under a low shelf you can't stand up under.
-	_player.global_position = Vector3(0, 0.05, 2.5)
+	# Crouch on the lawn, then under a low shelf you can't stand up under.
+	_player.global_position = Vector3(-6.0, 0.05, 12.0)
 	_player.velocity = Vector3.ZERO
 	_player._crouch_toggled = true
 	await _frames(40)
@@ -1711,6 +1719,7 @@ func _check_moves_sleep_and_map() -> void:
 	# Sleep: refused by day, otherwise the night passes, the garden grows, the game saves.
 	main.day_night.set_hour(12.0)
 	main._toast_label.text = ""
+	await main.planets.go(Planets.MOON, true)  # your bed's at home
 	await main.sleep_till_morning()
 	if absf(main.day_night.hour - 12.0) > 0.01 or not String(main._toast_label.text).contains("not tired"):
 		_fail("Sleeping at noon should be refused")
@@ -1719,8 +1728,8 @@ func _check_moves_sleep_and_map() -> void:
 	if not _player.is_on_bed() or not _player.current_prompt().contains("Sleep till morning"):
 		_fail("On the bed the prompt should offer to sleep")
 	var planter := Placeable.create("planter")
-	main.placed_root.add_child(planter)
-	planter.global_position = Vector3(-12.0, isl.height_at(-12.0, 10.0), 10.0)
+	main.planets.placed(Planets.ISLAND).add_child(planter)  # it grows while you're away
+	planter.global_position = Vector3(-12.0, 0.0, 10.0)
 	planter.set_state({"crop": "lettuce", "growth": 0.0, "water_hours": 6.0})
 	var turbine := Placeable.create("wind_turbine")
 	var battery := Placeable.create("battery")
@@ -1804,6 +1813,7 @@ func _check_moves_sleep_and_map() -> void:
 
 	# The map: drawn from the island, a compass heading, the full map on M.
 	var hud: MapHUD = main.map_hud
+	await main.planets.go(Planets.ISLAND)
 	var image := hud.map_texture.get_image()
 	var deep := MapHUD.world_to_pixel(Vector2(sea.x, sea.z), image.get_width() - 1)
 	var sea_pixel := image.get_pixelv(deep)
@@ -1844,11 +1854,13 @@ func _check_dream_tidy() -> void:
 	var duck: Pickable = main.find_child("RubberDuck", true, false)
 	var book: Pickable = main.get_node("Bedroom/Book")
 	var can: Pickable = main.find_child("Jerrycan", true, false)
+	can.reparent(main.game_room)  # you brought it in from the island
+	pad.reparent(main.game_room)  # and the pad, out there since the earlier checks
 	var remote: Pickable = main.find_child("TVRemote", true, false)
 	for item: Pickable in [mug, pad, can]:
 		item.freeze = false
 		item.global_position = Vector3(randf_range(-3.0, 3.0), 0.4, randf_range(-3.0, 3.0))
-	main.car.store(book)
+	book.global_position = Vector3(1.0, 0.4, -1.0)
 	_player.global_position = Vector3(0, 0.05, 3.0)
 	if remote:
 		_player.inventory.clear()
@@ -1863,8 +1875,8 @@ func _check_dream_tidy() -> void:
 			_fail("%s should be solid again once it's home" % item.name)
 	if count < 5:
 		_fail("At least 5 things should have flown home (%d)" % count)
-	if main.car.cargo.has(book) or book.get_parent() == main.car:
-		_fail("The book should be off the car seat")
+	if main.planets.of(can) != Planets.ISLAND:
+		_fail("The jerrycan belongs in the garage, on the island")
 	if _player.held != null:
 		_fail("You should let go of the duck so it can fly home")
 	if remote and not Inventory.is_stashed(remote):
@@ -1892,7 +1904,7 @@ func _check_more_moves() -> void:
 	var isl: Island = main.world.island
 
 	# Stand -> crouch -> crawl -> stand.
-	_player.global_position = Vector3(0, 0.05, 2.5)
+	_player.global_position = Vector3(-6.0, 0.05, 12.0)
 	_player.velocity = Vector3.ZERO
 	await _frames(10)
 	var capsule := _player._body_shape.shape as CapsuleShape3D
@@ -1938,7 +1950,7 @@ func _check_more_moves() -> void:
 		_fail("Out of the log you should be able to stand")
 
 	# Sprint, then crouch: a slide.
-	_player.global_position = Vector3(0.0, isl.height_at(0.0, 12.0) + 0.05, 12.0)
+	_player.global_position = Vector3(-2.0, isl.height_at(-2.0, 16.0) + 0.05, 16.0)
 	_player.velocity = Vector3.ZERO
 	_player.rotation.y = -PI / 2.0  # facing +X, along the front yard
 	await _frames(5)
@@ -1978,9 +1990,9 @@ func _check_more_moves() -> void:
 	var block := StaticBody3D.new()
 	block.add_child(Build.box_shape(Vector3(2.0, 1.4, 2.0)))
 	main.add_child(block)
-	var ground := isl.height_at(4.0, 12.0)
-	block.global_position = Vector3(4.0, ground + 0.7, 12.0)
-	_player.global_position = Vector3(4.0, ground + 0.05, 13.5)
+	var ground := isl.height_at(8.0, 12.0)
+	block.global_position = Vector3(8.0, ground + 0.7, 12.0)
+	_player.global_position = Vector3(8.0, ground + 0.05, 13.5)
 	_player.velocity = Vector3.ZERO
 	_player.rotation.y = 0.0  # facing -Z, the block
 	await _frames(20)
@@ -2025,7 +2037,7 @@ func _check_more_moves() -> void:
 		_fail("Climbing all the way down should step you off at the bottom (feet %.2f)" % _player.global_position.y)
 
 	# Lean: Alt + D peeks right without stepping.
-	_player.global_position = Vector3(0, 0.05, 1.5)
+	_player.global_position = Vector3(-6.0, 0.05, 12.0)
 	_player.velocity = Vector3.ZERO
 	_player.rotation.y = 0.0
 	await _frames(20)
@@ -2081,12 +2093,14 @@ func _check_more_moves() -> void:
 	var spots := {
 		"grass": Vector3(-6.0, isl.height_at(-6.0, 12.0), 12.0),
 		"road": Vector3(45.0, isl.height_at(45.0, 27.5), 27.5),
-		"wood": Vector3(0.0, 0.0, 0.5),
+		"wood": Vector3(0.0, 0.0, 0.5),  # on the moon: checked after the rest
 		"stone": Vector3(HouseExterior.GARAGE.position.x + 0.8, 0.0, HouseExterior.GARAGE.position.y + 1.5),
 		"sand": beach,
 		"water": shallows,
 	}
-	for surface: String in spots:
+	for surface: String in ["grass", "road", "stone", "sand", "water", "wood"]:
+		if surface == "wood":
+			await main.planets.go(Planets.MOON, true)
 		var at: Vector3 = spots[surface]
 		if at == Vector3.ZERO:
 			_fail("Couldn't find a %s spot to test" % surface)
@@ -2390,11 +2404,7 @@ func _check_life() -> void:
 	sounds = scape.targets()
 	if sounds["waves"] < 0.5:
 		_fail("Waves should be loud on the beach (%.2f)" % sounds["waves"])
-	_player.global_position = Vector3(0, 0.05, 1.0)
 	main.day_night.set_hour(12.0)
-	sounds = scape.targets()
-	if sounds["birds_day"] > 0.2:
-		_fail("Indoors the birds should be muffled (%.2f)" % sounds["birds_day"])
 	scape.play_next()
 	if not Soundscape.TRACKS["day"].has(scape.current_track()):
 		_fail("At noon the music should be a day track ('%s')" % scape.current_track())
@@ -2518,7 +2528,7 @@ func _check_life() -> void:
 	if reread.items.size() != 1 or reread.items[0]["text"] != "Call mum":
 		_fail("The planner should be saved to its own file")
 	reread.free()
-	# At night, indoors: Ravi (who'd be home by now) comes and knocks.
+	# At night: Ravi (who'd be home by now) comes out to find you.
 	main.day_night.set_hour(23.0)
 	await _frames(3)
 	var ravi: Townsperson = people.people[1]
@@ -2527,7 +2537,7 @@ func _check_life() -> void:
 	ravi.global_position = Vector3(HouseExterior.GATE_X - 4.0, 0.0, 24.0)
 	plans.items.clear()
 	plans.add("Feed the cat", "15:30", "once", false, "Ravi")
-	_player.global_position = Vector3(0, 0.05, 2.0)
+	_player.global_position = Vector3(HouseExterior.FRONT_DOOR_X + 2.5, 0.05, HouseExterior.GAME_Z1 + 3.5)
 	_player.velocity = Vector3.ZERO
 	await _frames(3)
 	fake_now["minute"] = 29
@@ -2538,18 +2548,10 @@ func _check_life() -> void:
 		_fail("Ravi should come out at night to bring a reminder (%s, visible %s)" % [ravi.state, ravi.visible])
 	for k in 60:
 		await _seconds(0.25)
-		if ravi.state == "knock":
-			break
-	if ravi.state != "knock" or not ravi._bubble.text.begins_with("Knock knock") \
-			or Vector2(ravi.global_position.x, ravi.global_position.z).distance_to(TownPeople.DOOR_POINT) > 0.8:
-		_fail("You're indoors: Ravi should knock at the front door (%s, '%s')" % [ravi.state, ravi._bubble.text])
-	_player.global_position = Vector3(HouseExterior.FRONT_DOOR_X + 2.5, 0.05, HouseExterior.GAME_Z1 + 3.5)  # step out
-	for k in 30:
-		await _seconds(0.25)
 		if ravi.state == "stay":
 			break
 	if ravi.state != "stay" or not ravi._bubble.text.contains("Feed the cat"):
-		_fail("Step outside and Ravi should come over and tell you (%s, '%s')" % [ravi.state, ravi._bubble.text])
+		_fail("Ravi should come over and tell you (%s, '%s')" % [ravi.state, ravi._bubble.text])
 	ravi.use(_player)
 	main.day_night.set_hour(12.0)
 
@@ -2566,7 +2568,7 @@ func _check_life() -> void:
 	tom.global_position = Vector3(HouseExterior.GATE_X + 1.0, 0.0, 16.0)
 	plans.items.clear()
 	var water := plans.add("Water the plants", "16:10", "once", false, "Tom")
-	_player.global_position = Vector3(0, 0.05, 2.0)  # indoors
+	_player.global_position = Vector3(10.0, 0.05, 15.0)  # across the yard
 	_player.velocity = Vector3.ZERO
 	fake_now["hour"] = 16
 	fake_now["minute"] = 0
@@ -2584,14 +2586,13 @@ func _check_life() -> void:
 		_fail("Tom should be sitting on a garden bench with a book or tea (%s, %s)" % [tom.state, tom.look.held])
 	if people.free_bench() == tom.bench or people.free_bench() == null:
 		_fail("The other bench is still free, Tom's isn't")
-	_player.global_position = Vector3(HouseExterior.FRONT_DOOR_X + 1.0, 0.05, HouseExterior.GAME_Z1 + 1.6)  # step outside
+	_player.global_position = Vector3(HouseExterior.FRONT_DOOR_X + 1.0, 0.05, HouseExterior.GAME_Z1 + 1.6)  # come close
 	await _frames(4)
 	if not tom._bubble.text.contains("here for your 16:10"):
-		_fail("Tom should wave and say hi when you come outside ('%s')" % tom._bubble.text)
+		_fail("Tom should wave and say hi when you come close ('%s')" % tom._bubble.text)
 	tom.use(_player)
 	if not tom._bubble.text.contains("come and get you") or tom.state != "bench":
 		_fail("Chatting to Tom on the bench: he's waiting for your 16:10 ('%s')" % tom._bubble.text)
-	_player.global_position = Vector3(0, 0.05, 2.0)  # back indoors
 	fake_now["minute"] = 9
 	fake_now["second"] = 45
 	plans.check()
@@ -2599,10 +2600,10 @@ func _check_life() -> void:
 		_fail("When it's nearly time Tom should get up and come (%s, holding '%s')" % [tom.state, tom.look.held])
 	for k in 32:
 		await _seconds(0.25)
-		if tom.state == "knock":
+		if tom.state == "stay":
 			break
-	if tom.state != "knock":
-		_fail("From the bench Tom should reach the front door in seconds (%s)" % tom.state)
+	if tom.state != "stay":
+		_fail("From the bench Tom should reach you in seconds (%s)" % tom.state)
 	tom.use(_player)
 	plans.clock = func() -> Dictionary: return Time.get_datetime_dict_from_system()
 	plans.items.clear()
@@ -2756,8 +2757,6 @@ func _check_synvy() -> void:
 	if Vector2(synvy.global_position.x, synvy.global_position.z).distance_to(Vector2(seat.x, seat.z)) > 0.05 \
 			or synvy.look.held != "tablet" or Vector2(bench.global_position.x, bench.global_position.z).distance_to(TownPeople.DOOR_POINT) > 4.0:
 		_fail("Synvy should sit on her bench by the front door with her tablet")
-	if main.town_people.free_bench() == bench:
-		_fail("Messengers must never pick Synvy's bench")
 	if not String(synvy.get_prompt()).contains("sign in") or main.synvy.signed_in():
 		_fail("Signed out, Synvy offers to sign you in ('%s')" % synvy.get_prompt())
 	synvy._greet_cool = 0.0  # she may have said hello already, earlier in the run
@@ -3085,7 +3084,11 @@ func _check_services_and_boats() -> void:
 		await _frames(2)
 		bus.use(_player)
 		var seat_from := _player.global_position
-		await _seconds(12.0)
+		# It waits at the stop first, then for any traffic.
+		waited = 0.0
+		while waited < 30.0 and _player.global_position.distance_to(seat_from) < 5.0:
+			await _seconds(0.5)
+			waited += 0.5
 		if _player.seated_on != bus or _player.global_position.distance_to(bus.get_seat_feet()) > 0.2:
 			_fail("Riding the bus you should stay in your seat (seated %s)" % str(_player.seated_on))
 		if _player.global_position.distance_to(seat_from) < 5.0:
@@ -3427,6 +3430,7 @@ func _check_windows_and_curtains() -> void:
 		_fail("The curtains should open in the morning")
 	main.day_night.set_hour(12.0)
 	# The walk-in buildings: their model's glass is see-through, rooms on show.
+	await main.planets.go(Planets.ISLAND)
 	var interiors: Interiors = main.world.town.interiors
 	for key: String in Interiors.KEYS:
 		if not interiors.glazed(key):
@@ -3670,6 +3674,7 @@ func _check_save_load() -> void:
 	var can: Pickable = main.find_child("Jerrycan", true, false)
 	can.litres = 4.0
 	await _seconds(1.2)
+	await main.planets.go(Planets.ISLAND)
 	car.global_transform = Transform3D(Basis(Vector3.UP, 0.7), Vector3(30.0, main.world.island.height_at(30.0, 26.0) + 0.5, 26.0))
 	car.linear_velocity = Vector3.ZERO
 	car.fuel = 12.5
@@ -3721,6 +3726,7 @@ func _check_save_load() -> void:
 	_main.cover_cache_dir = TEST_COVERS
 	_main.cover_api_url = "http://127.0.0.1:1/api/v2"
 	_main.scan_on_startup = false
+	_main.desktop_folder = TEST_DESKTOP
 	root.add_child(_main)
 	_main.game_monitor.auto_poll = false
 	_player = _main.get_node("Player")
@@ -3746,8 +3752,9 @@ func _check_save_load() -> void:
 		_fail("The car should be where it was parked, with its fuel and lights (at %s, %.1f l)" % [loaded_car.global_position, loaded_car.fuel])
 	if loaded_car.cargo.size() != 1 or loaded_car.cargo[0].name != "Book":
 		_fail("The book should still be on the car's seat")
-	if _player.driving != loaded_car:
-		_fail("You saved in the car, so you should be back in the driver's seat")
+	if _player.driving != null or not loaded.is_indoors(_player.global_position):
+		_fail("You saved out on the island, so you should wake up in your room")
+	var island_placed: Node3D = loaded.planets.placed(Planets.ISLAND)
 	var loaded_inv: Inventory = _player.inventory
 	var tomatoes: Variant = loaded_inv.get_slot(2)
 	if tomatoes == null or tomatoes["id"] != "tomato" or tomatoes["count"] != 5 or _player.selected != 2:
@@ -3756,14 +3763,14 @@ func _check_save_load() -> void:
 	if pad_slot == null or pad_slot.get("node") != loaded.find_child("Gamepad", true, false) or pad_slot["node"].visible:
 		_fail("The pocketed gamepad should still be in the backpack, out of sight")
 	var found_planter: Node = null
-	for node in loaded.placed_root.get_children():
+	for node in island_placed.get_children():
 		if node.get("item_id") == "planter":
 			found_planter = node
 	if found_planter == null or found_planter.crop != "lettuce" or absf(found_planter.growth - 0.5) > 0.01 \
 			or found_planter.global_position.distance_to(Vector3(-8.0, 0.0, 13.0)) > 1.0:
 		_fail("The planter should still be on the lawn with its lettuce half grown")
 	var crate_still := false
-	for node in loaded.placed_root.get_children():
+	for node in island_placed.get_children():
 		crate_still = crate_still or node.get("title") == "Starter crate"
 	if not crate_still:
 		_fail("The (emptied) starter crate should still be in the garage")
@@ -3773,7 +3780,7 @@ func _check_save_load() -> void:
 	if loaded.weather.kind != "windy" or not loaded.collectibles.taken.has(5) or loaded.post.day != 4 or not loaded.goals.is_done("photo"):
 		_fail("Weather, found shells, the post and goals should come back (%s, %s, %d, %s)" % [loaded.weather.kind, loaded.collectibles.taken.has(5), loaded.post.day, loaded.goals.is_done("photo")])
 	var wall_back := false
-	for node in loaded.placed_root.get_children():
+	for node in island_placed.get_children():
 		wall_back = wall_back or node.get("item_id") == "s_wall_stone"
 	var plant_back: Node = null
 	for node in loaded_car.get_children():
@@ -3783,7 +3790,6 @@ func _check_save_load() -> void:
 		_fail("A stone wall and the plant on the car's rack should come back (wall %s, plant %s)" % [wall_back, plant_back])
 	if loaded.collectibles.ready_to_play and loaded.collectibles._pieces[5].visible:
 		_fail("A shell you found shouldn't be back in the world")
-	loaded_car.try_exit()
 
 	# A broken save is ignored, with a message.
 	var file := FileAccess.open(TEST_SAVE, FileAccess.WRITE)

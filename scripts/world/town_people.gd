@@ -38,7 +38,7 @@ const MODELS := {
 	"Tom": "male-e", "Lina": "female-b", "Old Joe": "male-b",
 }
 
-## Where a messenger stands to knock: on the porch, outside the front door.
+## The porch, outside the front door.
 const DOOR_POINT := Vector2(HouseExterior.FRONT_DOOR_X, HouseExterior.GAME_Z1 + 1.4)
 ## The house and garage, with a margin: routes go round this.
 const HOUSE_BLOCK := Rect2(-5.9, -5.4, 24.7, 11.0)
@@ -533,10 +533,8 @@ func _free_from_event(person: Townsperson) -> void:
 			release(person)
 
 
-## Where a messenger heads for: you, or the front door if you're indoors.
+## Where a messenger heads for.
 func player_goal() -> Vector2:
-	if main.is_indoors(main.player.global_position):
-		return DOOR_POINT
 	return _flat(main.player.global_position)
 
 

@@ -73,6 +73,8 @@ func setup(owner_player: Node3D, world_island: Island, structures: Array[Rect2],
 
 
 func _process(delta: float) -> void:
+	if _full == null:
+		return  # you haven't been to the island yet
 	_redraw -= delta
 	if _redraw > 0.0:
 		return
@@ -84,7 +86,7 @@ func _process(delta: float) -> void:
 
 
 func is_full_map_open() -> bool:
-	return _full.visible
+	return _full != null and _full.visible
 
 
 func set_full_map(open: bool) -> void:

@@ -28,6 +28,7 @@ func _run() -> void:
 	root.add_child(_main)
 	_main.synvy.base_url = "http://127.0.0.1:1"
 	_main.weather.set_kind("clear", 100000.0, true)
+	await _main.planets.go(Planets.ISLAND)
 	_main.day_night.set_hour(15.0)
 	_main.day_night.paused = true
 	var player: CharacterBody3D = _main.player

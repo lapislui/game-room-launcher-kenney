@@ -1,7 +1,6 @@
 class_name SaveGame
 extends RefCounted
-## Remembers the house and the island between runs: where you are (or that
-## you're in the car), the time of day, which doors, drawers and lights are
+## Remembers the house and the island between runs: where you are, the time of day, which doors, drawers and lights are
 ## open or on, the TV and radio, where every loose object is, and the car:
 ## where it's parked, its fuel, lights, radio and what's on its seat. Also
 ## your backpack, everything you've put down (panels, planters, crates and
@@ -13,6 +12,8 @@ extends RefCounted
 
 const DEFAULT_PATH := "user://save.json"
 const VERSION := 1
+## The jerrycan's name in saves, from when the garage was always there.
+const JERRYCAN := "World/HouseExterior/Garage/Jerrycan"
 
 var path := DEFAULT_PATH
 var last_error := ""
@@ -26,8 +27,34 @@ func _init(save_path := DEFAULT_PATH) -> void:
 ## world was built). Call once after building, before anything moves.
 static func tag_objects(main: Node) -> void:
 	for item in _loose_objects(main):
+		item.set_meta("home_parent", item.get_parent())
 		if not item.has_meta("save_id"):
 			item.set_meta("save_id", str(main.get_path_to(item)))
+
+
+## Which doors under a node stand open: node path (or "garage") -> open.
+static func doors_in(main: Node, under: Node) -> Dictionary:
+	var out := {}
+	for door in under.find_children("*", "AnimatableBody3D", true, false):
+		if door.has_method("_set_swing"):
+			out[str(main.get_path_to(door))] = door.is_open
+		elif door.name == "GarageDoor":
+			out["garage"] = door.is_open
+	return out
+
+
+static func set_doors(main: Node, doors: Dictionary) -> void:
+	for key: String in doors:
+		var open := bool(doors[key])
+		var door: Node = main.world.find_child("GarageDoor", true, false) if key == "garage" else main.get_node_or_null(NodePath(key))
+		if door == null:
+			continue
+		if door.has_method("_set_swing"):
+			door.is_open = open
+			door._set_swing(door.OPEN_ANGLE if open else 0.0)
+		elif key == "garage" and open != door.is_open:
+			door.is_open = open
+			door._set_closed_amount(0.0 if open else 1.0)
 
 
 func save(main: Node) -> bool:
@@ -69,6 +96,7 @@ func delete() -> void:
 func collect(main: Node) -> Dictionary:
 	var player: Node3D = main.player
 	var car: Car = main.car
+	var planets: Planets = main.planets
 	var data := {
 		"version": VERSION,
 		"saved_at": Time.get_datetime_string_from_system(),
@@ -77,7 +105,7 @@ func collect(main: Node) -> Dictionary:
 			"position": _vec(player.global_position),
 			"yaw": player.rotation.y,
 			"pitch": player.head.rotation.x,
-			"driving": player.driving != null and player.driving == car,  # a borrowed town car isn't saved
+			"planet": planets.here,
 			"flashlight": player.flashlight_on,
 			"power": player.powers.current if player.powers else "",
 			"forms": player.powers.picked.duplicate() if player.powers else {},
@@ -90,11 +118,10 @@ func collect(main: Node) -> Dictionary:
 	}
 	for door in main.find_children("*", "AnimatableBody3D", true, false):
 		var key := str(main.get_path_to(door))
-		if door.has_method("_set_swing"):
-			data["doors"][key] = door.is_open
-		elif door.get("contents") != null:
+		if door.get("contents") != null:
 			data["drawers"][key] = door.is_open
-	data["doors"]["garage"] = main.world.find_child("GarageDoor", true, false).is_open
+	data["doors"] = planets.island_doors.duplicate()
+	data["doors"].merge(doors_in(main, main), true)
 	data["switches"] = {
 		"game_room_lights": main.game_room.light_switch.is_on,
 		"bedroom_lights": main.bedroom.light_switch.is_on,
@@ -105,7 +132,7 @@ func collect(main: Node) -> Dictionary:
 	for item in _loose_objects(main):
 		if not item.has_meta("save_id") or item.held:
 			continue
-		var entry := {"transform": _xform(item.global_transform)}
+		var entry := {"transform": _xform(item.global_transform), "planet": planets.of(item)}
 		if item.get("litres") != null:
 			entry["litres"] = item.litres
 		data["objects"][item.get_meta("save_id")] = entry
@@ -132,20 +159,20 @@ func collect(main: Node) -> Dictionary:
 	data["inventory"] = player.inventory.to_data()
 	data["selected"] = player.selected
 	var placed := []
-	if main.placed_root:
-		for node in main.placed_root.get_children():
+	for planet: String in planets.things:
+		for node in planets.placed(planet).get_children():
 			if node is Placeable and not node.is_queued_for_deletion():
-				placed.append({"id": node.item_id, "transform": _xform(node.global_transform), "state": node.get_state()})
+				placed.append({"planet": planet, "id": node.item_id, "transform": _xform(node.global_transform), "state": node.get_state()})
 	if car:  # up on the roof rack: kept relative to the car
 		for node in car.get_children():
 			if node is Placeable and not node.is_queued_for_deletion():
 				placed.append({"id": node.item_id, "transform": _xform(node.transform), "state": node.get_state(), "on_car": true})
 	data["placed"] = placed
 	var drops := []
-	if main.drops_root:
-		for node in main.drops_root.get_children():
+	for planet: String in planets.things:
+		for node in planets.dropped(planet).get_children():
 			if node is ItemPickup and not node.is_queued_for_deletion() and not node.held:
-				drops.append({"id": node.item_id, "count": node.count, "data": node.data, "transform": _xform(node.global_transform)})
+				drops.append({"planet": planet, "id": node.item_id, "count": node.count, "data": node.data, "transform": _xform(node.global_transform)})
 	data["drops"] = drops
 	return data
 
@@ -153,21 +180,15 @@ func collect(main: Node) -> Dictionary:
 # ---------------------------------------------------------------- apply
 
 func apply(main: Node, data: Dictionary) -> void:
+	var planets: Planets = main.planets
 	Sfx.muted = true  # no door slams and clicks while the house is put back
 	if main.day_night and data.has("hour"):
 		main.day_night.set_hour(float(data["hour"]))
 	var doors: Dictionary = data.get("doors", {})
-	for key in doors:
-		if key == "garage":
-			var garage: Node = main.world.find_child("GarageDoor", true, false)
-			if garage and bool(doors[key]) != garage.is_open:
-				garage.is_open = bool(doors[key])
-				garage._set_closed_amount(0.0 if garage.is_open else 1.0)
-			continue
-		var door: Node = main.get_node_or_null(NodePath(key))
-		if door and door.has_method("_set_swing"):
-			door.is_open = bool(doors[key])
-			door._set_swing(door.OPEN_ANGLE if door.is_open else 0.0)
+	set_doors(main, doors)
+	for key: String in doors:  # the island's, for when it's built
+		if key == "garage" or key.begins_with("World/"):
+			planets.island_doors[key] = bool(doors[key])
 	var drawers: Dictionary = data.get("drawers", {})
 	for key in drawers:
 		var drawer: Node = main.get_node_or_null(NodePath(key))
@@ -194,7 +215,11 @@ func apply(main: Node, data: Dictionary) -> void:
 		if item == null:
 			continue
 		var entry: Dictionary = objects[id]
-		item.global_transform = _to_xform(entry.get("transform", []), item.global_transform)
+		var at := _to_xform(entry.get("transform", []), item.global_transform)
+		var planet := _planet_of(main, entry, at.origin)
+		if planet != planets.of(item):
+			item.reparent(planets.things[planet])
+		item.global_transform = at
 		item.linear_velocity = Vector3.ZERO
 		item.angular_velocity = Vector3.ZERO
 		item.sleeping = true
@@ -226,10 +251,11 @@ func apply(main: Node, data: Dictionary) -> void:
 	Placeable.object_finder = find_object
 	if car and car_data.has("boot"):
 		car.boot.from_data(car_data["boot"], find_object)
-	if data.has("placed") and main.placed_root:
+	if data.has("placed"):
 		main.player.clear_focus()
-		for node in main.placed_root.get_children():
-			node.free()
+		for planet: String in planets.things:
+			for node in planets.placed(planet).get_children():
+				node.free()
 		if car:
 			for node in car.get_children():
 				if node is Placeable:
@@ -248,21 +274,26 @@ func apply(main: Node, data: Dictionary) -> void:
 				placed.set_state(state if state is Dictionary else {})
 				Placeable.apply_layer(placed, 1 | 2 | DayNight.OUTSIDE)
 				continue
-			main.placed_root.add_child(placed)
-			placed.global_transform = _to_xform(entry.get("transform", []), Transform3D.IDENTITY)
+			var at := _to_xform(entry.get("transform", []), Transform3D.IDENTITY)
+			var planet := _planet_of(main, entry, at.origin)
+			planets.placed(planet).add_child(placed)
+			placed.global_transform = at
 			placed.set_state(state if state is Dictionary else {})
-			Placeable.apply_layer(placed, main.layer_for(placed.global_position))
-	if data.has("drops") and main.drops_root:
-		for node in main.drops_root.get_children():
-			node.free()
+			Placeable.apply_layer(placed, main.layer_on(planet, at.origin))
+	if data.has("drops"):
+		for planet: String in planets.things:
+			for node in planets.dropped(planet).get_children():
+				node.free()
 		for entry: Variant in data["drops"]:
 			if not entry is Dictionary or not ItemDB.has(str(entry.get("id", ""))):
 				continue
 			var extra: Variant = entry.get("data", {})
 			var pickup := ItemPickup.make(str(entry["id"]), maxi(1, int(entry.get("count", 1))), extra if extra is Dictionary else {})
-			main.drops_root.add_child(pickup)
-			pickup.global_transform = _to_xform(entry.get("transform", []), Transform3D.IDENTITY)
-			Placeable.apply_layer(pickup, main.layer_for(pickup.global_position))
+			var at := _to_xform(entry.get("transform", []), Transform3D.IDENTITY)
+			var planet := _planet_of(main, entry, at.origin)
+			planets.dropped(planet).add_child(pickup)
+			pickup.global_transform = at
+			Placeable.apply_layer(pickup, main.layer_on(planet, at.origin))
 	if data.has("inventory"):
 		var inv: Variant = data["inventory"]
 		main.player.inventory.from_data(inv if inv is Array else [], find_object)
@@ -281,10 +312,14 @@ func apply(main: Node, data: Dictionary) -> void:
 	var p: Dictionary = data.get("player", {})
 	var player: Node3D = main.player
 	if not p.is_empty():
-		player.global_position = _to_vec(p.get("position", []), player.global_position)
+		# You always start at home. If you were out on the island (or the save's
+		# from before the moon and you were outside), that's in your room.
+		var at := _to_vec(p.get("position", []), player.global_position)
+		if planets.here == Planets.MOON and _planet_of(main, p, at) == Planets.MOON:
+			player.global_position = at
+			player.rotation.y = float(p.get("yaw", player.rotation.y))
+			player.head.rotation.x = float(p.get("pitch", 0.0))
 		player.velocity = Vector3.ZERO
-		player.rotation.y = float(p.get("yaw", player.rotation.y))
-		player.head.rotation.x = float(p.get("pitch", 0.0))
 		if bool(p.get("flashlight", false)) != player.flashlight_on:
 			player.toggle_flashlight()
 		if player.powers:
@@ -295,9 +330,16 @@ func apply(main: Node, data: Dictionary) -> void:
 			player.powers.set_current(str(p.get("power", "")))
 		if main.monsters:
 			main.monsters.best_wave = int(p.get("best_wave", 0))
-		if bool(p.get("driving", false)) and car:
-			car.enter(player)
 	Sfx.muted = false
+
+
+## The planet something was saved on. Saves from before the moon don't say:
+## what was in the house is on the moon now, the rest stayed on the island.
+static func _planet_of(main: Node, entry: Dictionary, at: Vector3) -> String:
+	var planet := str(entry.get("planet", ""))
+	if Planets.TITLES.has(planet):
+		return planet
+	return Planets.MOON if main._in_rooms(at) else Planets.ISLAND
 
 
 static func _set_toggle(node: Node, wanted: Variant) -> void:
