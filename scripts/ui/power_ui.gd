@@ -16,6 +16,7 @@ var _card: Label
 var _keys: Label
 var _none: Button
 var _monsters: Button
+var _pets: Button
 var _held := -1.0  # how long the key that opened it has been down; -1: let go
 var _pointed := false  # you've pointed at something since it opened
 var _mouse_ready := false
@@ -47,6 +48,7 @@ func setup(owner_player: Node, owner_powers: Powers) -> void:
 	_keys.modulate = Color(1, 1, 1, 0.65)
 	_side.add_child(_keys)
 	_none = _button(pick.bind(""))
+	_pets = _button(_open_pets)
 	_monsters = _button(_toggle_monsters)
 	_monsters.name = "MonstersToggle"
 
@@ -149,6 +151,9 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("drop_item") and not dial.forms_only:
 		_done()
 		pick("")
+	elif event.is_action_pressed("interact") and not dial.forms_only:
+		_done()
+		_open_pets()
 	elif event.is_action_pressed("inventory") and not dial.forms_only:
 		_done()
 		_toggle_monsters()
@@ -240,6 +245,11 @@ func pick(id: String, form := -1) -> void:
 	close()
 
 
+func _open_pets() -> void:
+	close()
+	powers.main.open_pets(false)
+
+
 func _toggle_monsters() -> void:
 	powers.main.set_monsters(not powers.main.monsters.enabled)
 	refresh()
@@ -248,6 +258,7 @@ func _toggle_monsters() -> void:
 func refresh() -> void:
 	dial.queue_redraw()
 	_none.text = Glyphs.translate("[Q]  Put powers away")
+	_pets.text = Glyphs.translate("[E]  Pets")
 	_monsters.text = Glyphs.translate("[Tab]  Monsters: %s" % ("ON" if powers.main.monsters.enabled else "OFF"))
 	_keys.text = "Left stick: power.  Right stick: form.  %s picks." % ("Cross" if Glyphs.style == Glyphs.PLAYSTATION else "A") if Glyphs.is_pad() \
 		else "Point and click. The inner ring (or the wheel) is its form. Or hold O, point and let go."

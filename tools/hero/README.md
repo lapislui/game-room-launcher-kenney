@@ -11,3 +11,9 @@ Builds `assets/models/hero/hero.glb`: MakeHuman's CC0 body and clothes, given st
 3. With `HERO_WORK` set to the work folder and `BLENDER_USER_RESOURCES` to its `bl/`, run `body.py`, then `hero.py`. Copy `hero.glb` over the one in `assets/models/hero/`.
 
 Look at it in the game with `tests/tools/render_hero.gd`. The add-on is GPL, so it stays out of this repo; what it makes is CC0.
+
+## The drawn looks
+
+`python3 tools/hero/outfits.py [name ...]` (numpy and pillow) makes `you`, `synvy` and the costumes `web`, `suit`, `speed`, `jade`, `sorcerer` in `assets/models/hero/`. They have no animations: `Outfit` puts their meshes on `hero.glb`'s skeleton. Look at them with `tests/tools/render_outfits.gd`.
+
+`python3 tools/pets/pets.py [name ...]` does the same for the pets, each on its own small skeleton. Look at them with `tests/tools/render_pets.gd` (`ICONS=1` makes the dial's pictures).

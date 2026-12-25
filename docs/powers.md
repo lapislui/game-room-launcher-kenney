@@ -1,6 +1,6 @@
 # Powers: every form, and where the ideas come from
 
-18 powers, 52 forms. **O** opens the dial of powers, with forms on the inner ring. **R** is the next form (D-pad right on a controller); hold it for a dial of forms. **LMB** and **RMB** use it. **T** (D-pad down) is the power's big move, the same one for all its forms, with a wait before the next. The list the game reads is `scripts/powers/power_book.gd`.
+20 powers, 58 forms. **O** opens the dial of powers, with forms on the inner ring. **R** is the next form (D-pad right on a controller); hold it for a dial of forms. **LMB** and **RMB** use it. **T** (D-pad down) is the power's big move, the same one for all its forms, with a wait before the next. The list the game reads is `scripts/powers/power_book.gd`.
 
 The names, looks and effects are the game's own. No show's or comic's characters, names, logos or art are used; only the general ideas of how such powers work.
 
@@ -41,6 +41,32 @@ So fast that water holds you, the world looks slow and walls are mostly gaps.
 | Phase | vibrate through what's in front of you | leave an afterimage for monsters to chase |
 
 **T, Lap of Honour:** hit every monster near you before the first one falls. Every 20 seconds.
+
+### Light Ring
+
+A ring that makes whatever you can picture, out of green light. Space in the air to fly.
+
+| Form | LMB | RMB |
+|---|---|---|
+| Fist | a giant fist goes where you look | a shell of light for 4 seconds |
+| Builder | a hammer comes down where you look | a cage: holds everything in it |
+| Armoury | two cannons at your shoulders | eight swords that find their own way |
+
+**T, Night Train:** a train of green light runs right through them. Every 24 seconds.
+
+### Sorcerer
+
+Circles of gold, drawn in the air: to throw, to hide behind, to step through. Space in the air: the cloak lifts you; hold it to float down.
+
+| Form | LMB | RMB |
+|---|---|---|
+| Circles | throw a spinning circle | a circle on each hand for 4 seconds: shots go back |
+| Portals | punch through a portal: it comes out by the monster | step through one to where you look |
+| Bindings | a whip of light | bands of light hold every monster there |
+
+**T, Eightfold Circle:** eight circles open round the spot and burn inwards. Every 32 seconds.
+
+Web Slinger, Flight Suit, Super Speed, Light Ring and Sorcerer each put a costume on you (Settings: Costumes with hero powers). All of them are this project's own designs.
 
 ## Bending
 

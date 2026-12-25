@@ -124,6 +124,7 @@ var island: Island
 ## Your own body: seen in third person, only its shadow in first person.
 var body_look: CharacterLook
 var third_person := false
+var pets: Pets
 var _costumes := true
 var base_fov := 75.0
 var zoom := 1.0  # 1 normal; 2 holding the middle mouse button; 5 through binoculars
@@ -290,6 +291,8 @@ func on_action(event: InputEvent) -> void:
 		map_requested.emit()
 	elif event.is_action_pressed("phone"):
 		phone_requested.emit()
+	elif event.is_action_pressed("pets"):
+		powers.main.open_pets()
 	elif event.is_action_pressed("powers"):
 		powers_requested.emit()
 	elif event.is_action_pressed("tidy_up"):
@@ -1314,6 +1317,7 @@ func _update_focus() -> void:
 		if collider and collider.is_in_group("interactable") and not collider.is_queued_for_deletion() \
 				and collider != held and _has_prompt(collider):
 			hit = collider
+	hit = _pet_ahead(hit)
 
 	if hit == focused:
 		return
@@ -1323,6 +1327,13 @@ func _update_focus() -> void:
 	if focused != null and focused.has_method("set_focused"):
 		focused.set_focused(true)
 	focus_changed.emit(focused)
+
+
+## Your pet has no body for the ray to hit: near enough, and in the way.
+func _pet_ahead(hit: Node) -> Node:
+	if hit != null or pets == null or held != null:
+		return hit
+	return pets.looked_at(camera.global_position, -camera.global_basis.z, 3.2 + camera.global_position.distance_to(head.global_position))
 
 
 func _has_prompt(target: Node) -> bool:

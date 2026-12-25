@@ -37,8 +37,8 @@ Kenney packs are unzipped by hand into `assets_incoming/` (gitignored). Unpacked
 Design: `docs/superpowers/specs/2026-12-25-planets-look-pets-design.md`. One step at a time, each shown to Keval before the next.
 
 1. Two planets: **done** (`Planets`: `go()` builds the island or frees it, `bring_home()` before a game; `Moon extends World`, so `main.world` is always the planet you're on, and `main.town_people`, `traffic` and the like are null on the moon; `MoonThings` / `IslandThings` hold what's yours and are only parked). Tests: `tests/planets_test.gd`. Pictures: `tests/tools/render_planets.gd` (`PART=moon|island`).
-2. Next: the player's and Synvy's new looks (Keval's images 2 and 3), glasses and headphones as an option.
-3. Then: pets: the red dragon, fox, wolf, owl, baby golem.
+2. Looks: **done** (`tools/hero/outfits.py` makes them, `Outfit` puts them on the hero's skeleton, `shaders/toon*.gdshader` draw them; `HeroLook.wear`, `player.dress` / `update_costume`; `PowerBook` entries have a `costume`). With them two new heroes, `HeroForms`: Light Ring and Sorcerer.
+3. Pets: **done** (`tools/pets/pets.py`, `scripts/pets/`: `Pets` data and the one that's out, `Pet` behaviour, `PetLook` moves in code, `PetUI` / `PetDial` on the , key). Tests: `tests/pets_test.gd`. Pictures: `tests/tools/render_pets.gd`.
 
 ## Powers overhaul (December 2026)
 

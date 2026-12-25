@@ -32,6 +32,18 @@ The full list of updates, with every screenshot, is in [CHANGELOG.md](CHANGELOG.
 
 ![The house on the moon, the gate, the island in the sky and the way through](docs/changelog/planets.jpg)
 
+**You and Synvy, as in your pictures.** Glasses, headphones, cape and all. Hero powers come with their own costume.
+
+![You and Synvy on the moon](docs/changelog/looks.jpg)
+
+**Two new heroes.** The Light Ring builds things out of green light. The Sorcerer throws spell circles and steps through portals.
+
+![The Light Ring and the Sorcerer](docs/changelog/heroes.jpg)
+
+**Pets.** Press , for a red dragon, fox, wolf, owl or baby golem. They follow you, fight for you and sleep while you play.
+
+![The five pets](docs/changelog/pets.jpg)
+
 **A real character.** Your own body is a modelled person with a face, clothes and 26 blended animations, from walking to vaulting and flying. Press V to see him.
 
 ![Your body before and after, in eight moves](docs/changelog/hero.jpg)
@@ -40,7 +52,7 @@ The full list of updates, with every screenshot, is in [CHANGELOG.md](CHANGELOG.
 
 ![The powers dial and the forms dial](docs/changelog/power-dial.jpg)
 
-**A big move for every power.** T (D-pad down) calls a fire dragon, a stone giant, a great wave, a little moon and 14 more, each with a wait before the next.
+**A big move for every power.** T (D-pad down) calls a fire dragon, a stone giant, a great wave, a little moon and 16 more, each with a wait before the next.
 
 ![Nine of the big moves](docs/changelog/power-big-moves.jpg)
 
@@ -52,7 +64,7 @@ The full list of updates, with every screenshot, is in [CHANGELOG.md](CHANGELOG.
 
 ![New effects for nine powers](docs/changelog/power-effects.jpg)
 
-**Powers and monsters.** O picks one of 18 powers: web swinging, a flight suit, super speed, bending the elements, magic, a shadow army and more. R changes a power's form, 52 in all ([every form](docs/powers.md)). A rift in the woods west of the house sends out monsters in waves, with a boss every fifth. Turn them off in Settings, Monsters, or in the powers window. Your yard and the town stay safe.
+**Powers and monsters.** O picks one of 20 powers: web swinging, a flight suit, super speed, bending the elements, magic, a shadow army and more. R changes a power's form, 58 in all ([every form](docs/powers.md)). A rift in the woods west of the house sends out monsters in waves, with a boss every fifth. Turn them off in Settings, Monsters, or in the powers window. Your yard and the town stay safe.
 
 ![Flame jet on the training dummies, the Grand Explosion, web swinging downtown, the rift and its monsters, flying over town, and the powers window](docs/changelog/powers.jpg)
 
@@ -364,6 +376,7 @@ The save is `save.json` in the launcher's user folder (`%APPDATA%\Godot\app_user
 | B | Build mode (Tab: Place / Build, F: material, R: rotate, LMB: place) |
 | M | Island map |
 | K | Phone: live map, bus and ferry times, events, where everyone is |
+| , | The pets dial: click one (or hold , point and let go). Q sends yours home. E on your pet strokes it |
 | O | The powers dial: click one (or hold O, point and let go), then LMB and RMB use it (T is its big move, R is its next form, held R a dial of its forms, 1-9 puts it away) |
 | V | First / third person |
 | Middle mouse (hold) | Zoom 2x (binoculars selected + LMB: 5x) |

@@ -44,6 +44,8 @@ var phone: PhoneUI
 var powers: Powers
 var monsters: Monsters
 var power_ui: PowerUI
+var pets: Pets
+var pet_ui: PetUI
 var hud: CanvasLayer
 var _fade: ColorRect  # black, for falling asleep
 var _underwater: ColorRect
@@ -160,7 +162,7 @@ var _power_timer := 0.0
 ## Frame cap while you're in the room, per graphics mode (0 = the monitor's refresh rate).
 const MODE_FPS := {"battery": 30, "balanced": 60, "high": 0}
 const BACKGROUND_FPS := 10
-const WALK_HINT := "WASD move   Shift sprint   E use / pocket   hold E carry   1-9 / [ ] select   Tab backpack   LMB use / throw   RMB / U use carried   Q drop   G pocket carried   B build   T place   R rotate   C crouch / crawl   Alt+A/D lean   Space at a ledge climb / vault   Y zoom   M map   K phone   O powers   V view   P photo   J journal   N planner   H tidy up   F flashlight   Z sleep (bed)   Esc menu"
+const WALK_HINT := "WASD move   Shift sprint   E use / pocket   hold E carry   1-9 / [ ] select   Tab backpack   LMB use / throw   RMB / U use carried   Q drop   G pocket carried   B build   T place   R rotate   C crouch / crawl   Alt+A/D lean   Space at a ledge climb / vault   Y zoom   M map   K phone   O powers   , pets   V view   P photo   J journal   N planner   H tidy up   F flashlight   Z sleep (bed)   Esc menu"
 const DRIVE_HINT := "W drive   S brake / reverse   A D steer   Space handbrake   C camera   L lights   R radio   E get out   Esc menu"  # tabbed out, room still visible on another screen
 const HIDDEN_FPS := 2  # minimised, or a game is running: nothing is drawn
 
@@ -275,6 +277,7 @@ func _setup_input_map() -> void:
 		"map": [KEY_M],
 		"phone": [KEY_K],
 		"powers": [KEY_O],
+		"pets": [KEY_COMMA],
 		"power_big": [KEY_T],  # a power's big move; with a power in hand nothing can be placed
 		"sleep": [KEY_Z],
 		"tidy_up": [KEY_H],
@@ -1183,7 +1186,7 @@ Your house is on a small moon. The gate in the yard goes to the island: walk in,
 Teleport's World Gate form opens one wherever you are. Starting a game always brings you home first
 
 THE REST
-M map (on the island)    K phone    O powers    J journal    N planner    P photo mode    Z (on the bed) sleep
+M map (on the island)    K phone    O powers    , pets    J journal    N planner    P photo mode    Z (on the bed) sleep
 TV remote (hold it, RMB or U): click its buttons, or A/D or arrows change channel, Space / Enter / T play, X stop, F power, RMB / U / E / Esc put it down
 Esc pause    In the car: W/S drive, A/D steer, Space handbrake, C camera, L lights, R radio, E get out
 
@@ -1642,11 +1645,23 @@ func _build_powers() -> void:
 	power_hud.setup(powers, monsters)
 	hud.move_child(power_hud, 1)
 	player.powers_requested.connect(open_powers)
+	pets = Pets.new(self)
+	add_child(pets)
+	player.pets = pets
+	pet_ui = PetUI.new()
+	pet_ui.setup(player, pets)
+	hud.add_child(pet_ui)
 
 
 func open_powers() -> void:
 	if not _any_window_open():
 		power_ui.open()
+
+
+## holding: its key is down, and letting go picks.
+func open_pets(holding := true) -> void:
+	if not _any_window_open():
+		pet_ui.open(holding)
 
 
 ## R held down with a power in hand: the dial of its forms.
@@ -1686,7 +1701,7 @@ func open_photo_mode() -> void:
 
 func _any_window_open() -> bool:
 	return is_menu_open() or planets.travelling or inventory_ui.is_open() or map_hud.is_full_map_open() or sleeping \
-		or (phone != null and phone.is_open()) or journal_ui.visible or planner_ui.visible or power_ui.visible or letter_ui.visible or (synvy_ui != null and synvy_ui.visible) or photo_mode.active
+		or (phone != null and phone.is_open()) or journal_ui.visible or planner_ui.visible or power_ui.visible or pet_ui.visible or letter_ui.visible or (synvy_ui != null and synvy_ui.visible) or photo_mode.active
 
 
 ## A reminder from the planner: a banner (an alarm keeps ringing until

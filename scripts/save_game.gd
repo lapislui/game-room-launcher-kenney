@@ -109,6 +109,7 @@ func collect(main: Node) -> Dictionary:
 			"flashlight": player.flashlight_on,
 			"power": player.powers.current if player.powers else "",
 			"forms": player.powers.picked.duplicate() if player.powers else {},
+			"pet": main.pets.current if main.pets else "",
 			"best_wave": main.monsters.best_wave if main.monsters else 0,
 		},
 		"doors": {},
@@ -330,6 +331,8 @@ func apply(main: Node, data: Dictionary) -> void:
 			player.powers.set_current(str(p.get("power", "")))
 		if main.monsters:
 			main.monsters.best_wave = int(p.get("best_wave", 0))
+		if main.pets:
+			main.pets.choose(str(p.get("pet", "")))
 	Sfx.muted = false
 
 

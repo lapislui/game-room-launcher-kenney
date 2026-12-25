@@ -2,6 +2,32 @@
 
 Every update to the Game Room Launcher, newest first. Screenshots are renders from the project, kept in [docs/changelog/](docs/changelog/). The player's guide is [README.md](README.md); the project overview is [PROJECT.md](PROJECT.md).
 
+## Your look, Synvy's look, two new heroes and pets — December 2026
+
+![You and Synvy, drawn like the pictures, on the moon](docs/changelog/looks.jpg)
+
+- **You look like your picture now:** messy black hair, round glasses, black and red headphones, a dark cape and cloak with gold edges, a slate tunic and brown bracers. Turn the glasses or headphones off in Settings.
+- **So does Synvy:** long blonde hair, the red outfit with gold lines and the long gloves. She sits on her bench reading her tablet and waves when you come by.
+- Cloaks and hair swing, eyes blink, and everything has a drawn look with ink lines.
+
+![The five hero costumes](docs/changelog/costumes.jpg)
+
+- **Hero powers come with a costume:** Web Slinger, Flight Suit, Super Speed and the two new heroes each have one. It goes on when you pick the power. Turn it off in Settings.
+
+![The Light Ring's hammer and cage, the Sorcerer's bindings and eight circles](docs/changelog/heroes.jpg)
+
+- **Light Ring:** builds things out of green light. A giant fist, a hammer, a cage, cannons, swords that find monsters by themselves, and a whole train on T. You can fly with it.
+- **Sorcerer:** spinning gold circles to throw or hide behind, portals to punch or step through, a whip and bands of light, and eight circles that burn inwards on T. The cloak lifts you.
+- That makes 20 powers and 58 forms.
+
+![The red dragon, fox, wolf, owl and baby golem](docs/changelog/pets.jpg)
+
+- **Pets.** Press , (or E on the powers dial) and pick one: a red dragon as big as a horse, a fox, a wolf, an owl or a baby golem.
+- They follow you, make room when you walk into them, and come along to either planet. The dragon and owl fly with you when you fly or drive.
+- **They fight for you.** The dragon breathes fire, the wolf bites and howls, the fox nips, the owl swoops and the golem slams the ground.
+- Look at your pet and press E to stroke it. Stop for a while and it sits, then falls asleep. It stays asleep and costs nothing while you play a PC game.
+- The dragon shrinks to fit indoors.
+
 ## Two planets — December 2026
 
 ![The house on the moon, the gate, the island in the sky and the way through](docs/changelog/planets.jpg)
