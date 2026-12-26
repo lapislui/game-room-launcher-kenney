@@ -644,6 +644,9 @@ CAST = {
     "Ada": dict(body="f", skin="ecbf9c", hair="d2cede", style="bun", fringe="parted", eyes="blue", wear="dress", top="8a9ac4", low="8a9ac4", scarf="d8a0b0", hem=0.46, bare=0.0, tights="5a5468", glasses="b8862e"),
     "Noor": dict(body="f", skin=BROWN, eyes="amber", wear="coat", top="f2e6c4", low="3a4a5a", over="3f7f86", hat="hijab", hat_tint="e8a04a", hair="2a1c22"),
     "Leo": dict(skin="d9a882", hair="bdb6b0", style="neat", eyes="green", wear="hoodie", top="5a7a5a", low="5a4a3a", beard="stache", glasses="7a4a2c", stout=0.3, accent=CREAM),
+    # The Adventurers' Guild (scripts/dungeon/guild_staff.gd).
+    "Maeve": dict(body="f", skin=PALE, hair="b8442f", style="braid", fringe="swept", eyes="green", wear="shirt", top=CREAM, low="4a3226", vest="2c3654", bare=0.45, belt="6b3d22", boot=0.5, shoes="4a3226"),
+    "Bram": dict(skin=DEEP, hair="2a2226", style="neat", eyes="amber", wear="tee", top="7a2a2c", low="3a3440", beard="full", stout=0.3, apron="5a3f2c", belt="4a3226", boot=0.45, shoes="33241c"),
 }
 
 

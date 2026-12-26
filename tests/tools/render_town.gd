@@ -78,7 +78,7 @@ func _run() -> void:
 			continue
 		var spot: Array = VIEWS[view]
 		if spot.is_empty():  # an interior: from just inside the door, looking at the counter
-			var room := Interiors.info({"cafe": "shop:CAFE", "shop": "shop:PIXEL MART", "clinic": "lot:Hospital", "police": "lot:PoliceStation"}[view])
+			var room := Interiors.info({"cafe": "shop:CAFE", "shop": "shop:PIXEL MART", "clinic": "lot:Hospital", "police": "lot:PoliceStation", "guild": "lot:Guild"}[view])
 			var inside: Vector2 = room["inside"]
 			var staff: Vector2 = room["staff"]
 			spot = [Vector3(inside.x, Interiors.FLOOR_TOP + 1.6, inside.y), Vector3(staff.x, Interiors.FLOOR_TOP + 1.2, staff.y)]

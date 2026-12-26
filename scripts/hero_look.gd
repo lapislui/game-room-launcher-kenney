@@ -59,6 +59,8 @@ var _headphones := true
 var _layers := 1
 var _held_thing: BoneAttachment3D
 var _shadow_only := false
+var _armed := ""
+var _sword: BoneAttachment3D
 
 
 ## Tilts the neck and head to where you look, on top of the animation.
@@ -373,6 +375,32 @@ func hold(kind: String) -> void:
 	tablet.transform = bone.affine_inverse() * Transform3D(Basis(Vector3.RIGHT, 0.75), Vector3(0, 1.17, 0.39))
 	tablet.add_child(Build.box_mesh(Vector3(0.24, 0.012, 0.17), Build.material(Color(0.1, 0.11, 0.14), 0.4)))
 	tablet.add_child(Build.box_mesh(Vector3(0.215, 0.004, 0.145), Build.glow_material(Color(0.45, 0.85, 1.0), 0.7), Vector3(0, 0.007, 0)))
+
+
+## A sword in your right hand ("" puts it away). Seen from behind only.
+func arm(id: String) -> void:
+	if id == _armed:
+		return
+	_armed = id
+	if _sword:
+		_sword.queue_free()
+		_sword = null
+	if id.is_empty():
+		return
+	_sword = BoneAttachment3D.new()
+	_skeleton.add_child(_sword)
+	_sword.bone_name = "hand_r"
+	var at := func(bone: String) -> Vector3: return _skeleton.get_bone_global_rest(_skeleton.find_bone(bone)).origin
+	var wrist: Vector3 = at.call("hand_r")
+	var along: Vector3 = ((at.call("middle_01_r") as Vector3) - wrist)
+	var blade: Vector3 = ((at.call("index_01_r") as Vector3) - (at.call("pinky_01_r") as Vector3)).normalized()
+	var palm := blade.cross(along).normalized()
+	var grip := Transform3D(Basis(palm.cross(blade).cross(blade).normalized() * -1.0, blade, palm.cross(blade).normalized()).orthonormalized(), wrist + along * 0.95 + palm * 0.035)
+	var look := ItemDB.model(id)
+	look.transform = _skeleton.get_bone_global_rest(_skeleton.find_bone("hand_r")).affine_inverse() * grip
+	_sword.add_child(look)
+	for mesh: GeometryInstance3D in look.find_children("*", "GeometryInstance3D", true, false):
+		mesh.layers = _layers
 
 
 func set_layers(layer: int) -> void:

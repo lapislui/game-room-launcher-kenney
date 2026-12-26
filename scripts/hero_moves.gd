@@ -49,6 +49,19 @@ const MOVES := {
 		{"r": Vector3(-0.2, 1.42, 0.3), "rf": Vector3(-1, 0, 0.5), "rp": DOWN, "rg": 0.0, "l": Vector3(0.24, 1.1, 0.02), "lg": 1.0, "lf": AHEAD, "lp": Vector3(0, 1, 0), "yaw": 0.2, "twist": 0.45, "hip": Vector3(0, -0.1, 0)},
 		{"t": 0.06, "r": Vector3(0.12, 1.42, 0.58), "rf": AHEAD},
 		{"t": 0.12, "snap": true, "r": Vector3(0.62, 1.4, 0.2), "rf": Vector3(1, 0, 0.35), "yaw": -0.15, "twist": -0.45, "hip": Vector3(0, -0.14, 0.04), "fl": Vector3(0.05, 0, 0.22), "fr": Vector3(0.12, 0, -0.12)}]},
+	# A sword, always in the right hand: across, back again, and down from overhead.
+	"slash": {"long": 0.55, "hit": 0.1, "keys": [
+		{"r": Vector3(0.42, 1.5, 0.0), "rf": Vector3(0.8, -0.08, 0.59), "rp": Vector3(-0.31, 0.79, 0.53), "rg": 1.0, "l": Vector3(0.2, 1.2, 0.3), "lg": 0.4, "lf": AHEAD, "lp": DOWN, "yaw": -0.2, "twist": -0.4, "hip": Vector3(0, -0.08, -0.03), "fl": Vector3(0.03, 0, 0.24), "fr": Vector3(0.08, 0, -0.18)},
+		{"t": 0.1, "snap": true, "r": Vector3(0.02, 1.32, 0.58), "rf": Vector3(-0.98, 0, -0.2), "rp": Vector3(0, 1, 0), "l": Vector3(0.32, 1.1, 0.0), "yaw": 0.15, "twist": 0.2, "hip": Vector3(0, -0.13, 0.06)},
+		{"t": 0.17, "r": Vector3(-0.2, 1.15, 0.36), "rf": Vector3(-0.27, 0.19, -0.94), "rp": Vector3(-0.13, 0.96, 0.23), "yaw": 0.25, "twist": 0.4}]},
+	"slash_back": {"long": 0.55, "hit": 0.1, "keys": [
+		{"r": Vector3(-0.18, 1.2, 0.36), "rf": Vector3(-0.2, 0, 0.98), "rp": Vector3(-0.19, -0.98, -0.04), "rg": 1.0, "l": Vector3(0.32, 1.1, 0.0), "lg": 0.4, "yaw": 0.25, "twist": 0.4, "hip": Vector3(0, -0.12, 0.05), "fl": Vector3(0.05, 0, 0.24), "fr": Vector3(0.08, 0, -0.18)},
+		{"t": 0.1, "snap": true, "r": Vector3(0.14, 1.34, 0.58), "rf": Vector3(1, 0, 0), "rp": DOWN, "yaw": 0.0, "twist": 0.0},
+		{"t": 0.17, "r": Vector3(0.55, 1.4, 0.2), "rf": Vector3(0.1, 0, -1), "rp": Vector3(0.28, -0.96, 0.03), "yaw": -0.2, "twist": -0.4}]},
+	"slash_down": {"long": 0.65, "hit": 0.1, "keys": [
+		{"r": Vector3(0.12, 1.82, 0.08), "rf": Vector3(0, 0.86, 0.51), "rp": Vector3(-1, 0, 0), "rg": 1.0, "l": Vector3(0.12, 1.68, 0.14), "lf": UP, "lp": Vector3(-1, 0, 0), "lg": 1.0, "bend": -0.18, "hip": Vector3(0, -0.02, -0.05), "fl": Vector3(0.05, 0, 0.1), "fr": Vector3(0.08, 0, -0.18)},
+		{"t": 0.1, "snap": true, "r": Vector3(0.08, 1.3, 0.6), "rf": Vector3(0, -1, 0.1), "l": Vector3(0.05, 1.2, 0.5), "lf": AHEAD, "bend": 0.2, "hip": Vector3(0, -0.18, 0.1), "fl": Vector3(0.05, 0, 0.36)},
+		{"t": 0.17, "r": Vector3(0.06, 0.95, 0.5), "rf": Vector3(0, -0.8, -0.6), "l": Vector3(0.04, 0.9, 0.42), "bend": 0.4, "hip": Vector3(0, -0.24, 0.1)}]},
 	# Curled up, then flung open.
 	"burst": {"long": 0.65, "hit": 0.12, "keys": [
 		{"l": Vector3(-0.08, 1.32, 0.3), "r": Vector3(-0.08, 1.24, 0.36), "lf": Vector3(-0.6, 1, 0), "rf": Vector3(-0.6, 1, 0), "lp": Vector3(0, 0, -1), "rp": Vector3(0, 0, -1), "lg": 1.0, "rg": 1.0, "bend": 0.35, "hip": Vector3(0, -0.16, 0)},

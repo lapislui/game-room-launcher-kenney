@@ -8,12 +8,16 @@ extends Node
 ## Things that belong to you outlive the island: your car, the jerrycan, what
 ## you've put down and what's lying about hang under `things`, one node per
 ## planet, and are parked with it.
+##
+## The Crystal Mine under the Guild works the same way: a third place, built
+## when you go down (the island's freed) and freed when you leave.
 
 signal arrived(planet: String)
 
 const MOON := "moon"
 const ISLAND := "island"
-const TITLES := {MOON: "the moon", ISLAND: "the island"}
+const MINE := "mine"
+const TITLES := {MOON: "the moon", ISLAND: "the island", MINE: "the Crystal Mine"}
 const GATE_AT := Vector3(4.0, 0.0, 13.0)  # the same spot in both yards
 const ARRIVE_AT := Vector3(2.0, 0.05, 13.0)
 const NO_SEA := -1000.0
@@ -37,7 +41,7 @@ func _init(owner_main: Node) -> void:
 
 
 func _ready() -> void:
-	for planet: String in [MOON, ISLAND]:
+	for planet: String in TITLES:
 		var holder := Node3D.new()
 		holder.name = planet.capitalize() + "Things"
 		for part: String in ["Placed", "Dropped"]:
@@ -47,6 +51,7 @@ func _ready() -> void:
 		main.add_child(holder)
 		things[planet] = holder
 	_park(things[ISLAND], true)
+	_park(things[MINE], true)
 	var layer := CanvasLayer.new()
 	layer.name = "Travel"
 	layer.layer = 4
@@ -87,6 +92,8 @@ func dropped(planet: String) -> Node3D:
 
 ## Which planet something is on.
 func of(node: Node) -> String:
+	if (things[MINE] as Node).is_ancestor_of(node) or main.world is Mine and main.world.is_ancestor_of(node):
+		return MINE
 	if (things[ISLAND] as Node).is_ancestor_of(node) or main.world != moon and main.world.is_ancestor_of(node):
 		return ISLAND
 	return MOON
@@ -98,7 +105,8 @@ static func other(planet: String) -> String:
 
 # ---------------------------------------------------------------- travelling
 
-## Off to another planet. indoors: arrive in your room, not at the gate.
+## Off to another planet. indoors: arrive in your room, not at the gate, and on
+## the island in the Guild, at the lift.
 func go(to: String, indoors := false) -> void:
 	if travelling or to == here or not TITLES.has(to):
 		return
@@ -117,20 +125,33 @@ func go(to: String, indoors := false) -> void:
 	_cover_words.visible = true
 	if here == ISLAND:
 		await _leave_island()
+	elif here == MINE:
+		await _leave_mine()
 	_bring_pockets(to)
 	for node: Node3D in _moon_parts():
 		_park(node, to != MOON)
 	_park(things[ISLAND], to != ISLAND)
+	_park(things[MINE], to != MINE)
 	here = to
 	if to == ISLAND:
 		await _build_island()
+	elif to == MINE:
+		await _build_mine()
 	else:
 		main.world = moon
 	_settle_in()
 	var at: Vector3 = main.PLAYER_SPAWN if indoors and to == MOON else ARRIVE_AT
+	var turn := 0.0 if at != ARRIVE_AT else Build.yaw_towards(ARRIVE_AT, Vector3(HouseExterior.FRONT_DOOR_X, 0, HouseExterior.GAME_Z1)) + PI
+	if to == MINE:
+		at = Mine.arrival()
+		turn = 0.0
+	elif indoors and to == ISLAND:
+		var lift: Dictionary = Interiors.info("lot:Guild")
+		at = Vector3(lift["lift_front"].x, Interiors.FLOOR_TOP + 0.05, lift["lift_front"].y)
+		turn = Build.yaw_towards(Vector3.ZERO, Vector3(lift["front"].x, 0, lift["front"].y))
 	player.global_position = at
 	player.velocity = Vector3.ZERO
-	player.rotation.y = 0.0 if at != ARRIVE_AT else Build.yaw_towards(ARRIVE_AT, Vector3(HouseExterior.FRONT_DOOR_X, 0, HouseExterior.GAME_Z1)) + PI
+	player.rotation.y = turn
 	player.head.rotation.x = 0.0
 	player.reset_physics_interpolation()
 	for k in 3:
@@ -227,9 +248,39 @@ func _settle_in() -> void:
 	player.island = main.world.island
 	player.water_level = Island.SEA_LEVEL if on_island else NO_SEA
 	main.map_hud.visible = on_island
-	main.day_night.set_space(not on_island)
+	main.day_night.set_space(here == MOON)
+	main.day_night.set_cave(here == MINE)
 	main.day_night.sea_material = main.world.sea_material if on_island else null
 	main.world.set_night(main.day_night.is_night)
+
+
+# ---------------------------------------------------------------- the mine
+
+func _build_mine() -> void:
+	await get_tree().process_frame
+	var mine := Mine.new()
+	main.world = mine
+	main.add_child(mine)
+	mine.build()
+	await get_tree().process_frame
+	var den := MineMonsters.new()
+	mine.add_child(den)
+	den.open(main, main.monsters, mine)
+	den.changed.connect(main.power_hud.refresh)
+	main.den = den
+
+
+func _leave_mine() -> void:
+	main.den.leave()
+	main.den = null
+	var gone: World = main.world
+	main.world = moon
+	_park(gone, true)
+	await get_tree().process_frame
+	gone.free()
+	main.power_hud.refresh()
+	await get_tree().process_frame
+	Materials.drop_unused()
 
 
 # ---------------------------------------------------------------- the island
@@ -271,6 +322,12 @@ func _build_island() -> void:
 	main.town_people = TownPeople.new(main)
 	world.add_child(main.town_people)
 	main.town_people.build()
+	var guild := Interiors.info("lot:Guild")
+	for spec: Array in [["Maeve", guild["staff"], guild["staff_face"]], ["Bram", guild["smith"], guild["smith_face"]]]:
+		var person := GuildStaff.new(main, spec[0])
+		person.position = Vector3(spec[1].x, Interiors.FLOOR_TOP, spec[1].y)
+		person.rotation.y = atan2(-spec[2].x, -spec[2].y)
+		world.add_child(person)
 	await get_tree().process_frame
 	main.traffic = TownTraffic.new()
 	world.add_child(main.traffic)

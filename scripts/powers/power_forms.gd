@@ -954,10 +954,10 @@ func _devour() -> void:
 	if foe == null:
 		p.cone(5.0, 0.6, 14.0, 2.0, "")
 		return
-	if foe.kind == "slime" or foe.health <= foe.full * WEAK:
-		eaten = foe.kind
+	if foe.moves == "slime" or foe.health <= foe.full * WEAK:
+		eaten = foe.moves
 		p.vitals.heal(30.0)
-		p.player.toast("You ate a %s. {use_held} does what it did." % str(Monster.KINDS[eaten]["name"]).to_lower())
+		p.player.toast("You ate a %s. {use_held} does what it did." % str(Monster.KINDS[foe.kind]["name"]).to_lower())
 		foe.hurt(99999.0, Vector3.ZERO, "")
 		p.changed.emit()
 	else:

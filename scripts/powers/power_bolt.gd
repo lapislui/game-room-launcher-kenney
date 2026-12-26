@@ -137,7 +137,7 @@ func home_on(prey: Node3D, spot: Vector3) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if from_monster and (powers as Powers).main.monsters.is_still():
+	if from_monster and (powers as Powers).main.foes.is_still():
 		return
 	_age += delta
 	if _age > LIFE:

@@ -149,6 +149,11 @@ func wild(at: Vector3) -> bool:
 	return Island.flatness(at.x, at.z) < 0.3 and ground(at) > 0.2
 
 
+## Another way to go where `wild` says no: none, it stops there.
+func way_round(_at: Vector3, _dir: Vector3) -> Vector3:
+	return Vector3.ZERO
+
+
 ## A game's running, or time's stopped.
 func is_still() -> bool:
 	return frozen or powers != null and powers.forms.stop_left > 0.0

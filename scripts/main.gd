@@ -43,6 +43,14 @@ var map_hud: MapHUD
 var phone: PhoneUI
 var powers: Powers
 var monsters: Monsters
+var power_hud: PowerHud
+var den: MineMonsters  # who lives in the mine, while you're down there
+## Whoever's about to fight where you are.
+var foes: Monsters:
+	get:
+		return den if den else monsters
+var quests: Quests
+var guild_ui: GuildUI
 var power_ui: PowerUI
 var pets: Pets
 var pet_ui: PetUI
@@ -1356,6 +1364,8 @@ func apply_world() -> void:
 		events.apply_world(settings.world)
 	if monsters:
 		monsters.apply_world(settings.world)
+	if den:
+		den.apply_world(settings.world)
 
 
 ## Battery saver turns off the screen-space effects, shadows and decorative
@@ -1428,6 +1438,8 @@ func _update_power() -> void:
 		events.frozen = hidden
 	if monsters:
 		monsters.frozen = hidden
+	if den:
+		den.frozen = hidden
 	if hidden:
 		Engine.max_fps = HIDDEN_FPS
 	elif not _focused:
@@ -1597,13 +1609,19 @@ func _build_powers() -> void:
 	monsters.build(self, powers)
 	if settings:
 		monsters.apply_world(settings.world)
+	quests = Quests.new(self)
+	add_child(quests)
 	power_ui = PowerUI.new()
 	power_ui.setup(player, powers)
 	hud.add_child(power_ui)
-	var power_hud := PowerHud.new()
+	power_hud = PowerHud.new()
 	hud.add_child(power_hud)
 	power_hud.setup(powers, monsters)
 	hud.move_child(power_hud, 1)
+	var quest_hud := QuestHud.new()
+	hud.add_child(quest_hud)
+	quest_hud.setup(self)
+	hud.move_child(quest_hud, 1)
 	player.powers_requested.connect(open_powers)
 	pets = Pets.new(self)
 	add_child(pets)
@@ -1624,6 +1642,25 @@ func open_pets(holding := true) -> void:
 		pet_ui.open(holding)
 
 
+## Talking to someone at the Guild.
+func open_guild(who: String) -> void:
+	if _any_window_open():
+		return
+	if guild_ui == null:
+		guild_ui = GuildUI.new()
+		guild_ui.setup(player, quests)
+		hud.add_child(guild_ui)
+	guild_ui.open(who)
+
+
+## The cage between the Guild and the mine.
+func take_lift(down: bool) -> void:
+	if down and not quests.joined:
+		show_toast("Guild members only. Talk to Maeve at the counter first.")
+		return
+	_on_travel_requested(Planets.MINE if down else Planets.ISLAND, true)
+
+
 ## R held down with a power in hand: the dial of its forms.
 func open_form_dial() -> void:
 	if not _any_window_open():
@@ -1635,13 +1672,13 @@ func _on_knocked_out() -> void:
 	powers.stop()
 	player.set_gliding(false)
 	player.velocity = Vector3.ZERO
-	player.global_position = COME_ROUND if planets.here == Planets.ISLAND else PLAYER_SPAWN
+	player.global_position = {Planets.ISLAND: COME_ROUND, Planets.MINE: Mine.arrival()}.get(planets.here, PLAYER_SPAWN)
 	powers.forms.reset()
 	powers.vitals.heal()
-	var how_far := monsters.knocked_out()
+	var how_far := foes.knocked_out()
 	_fade.color.a = 1.0
 	create_tween().tween_property(_fade, "color:a", 0.0, 1.5)
-	show_toast("Knocked out! Someone carried you to your front door." + how_far)
+	show_toast(("Knocked out! Someone carried you back to the lift." if planets.here == Planets.MINE else "Knocked out! Someone carried you to your front door.") + how_far)
 
 
 func open_journal() -> void:
@@ -1661,7 +1698,7 @@ func open_photo_mode() -> void:
 
 func _any_window_open() -> bool:
 	return is_menu_open() or planets.travelling or inventory_ui.is_open() or map_hud.is_full_map_open() or sleeping \
-		or (phone != null and phone.is_open()) or journal_ui.visible or planner_ui.visible or power_ui.visible or pet_ui.visible or letter_ui.visible or (synvy_ui != null and synvy_ui.visible) or photo_mode.active
+		or (phone != null and phone.is_open()) or journal_ui.visible or planner_ui.visible or power_ui.visible or pet_ui.visible or letter_ui.visible or (guild_ui != null and guild_ui.visible) or (synvy_ui != null and synvy_ui.visible) or photo_mode.active
 
 
 ## A reminder from the planner: a banner (an alarm keeps ringing until
@@ -1767,7 +1804,13 @@ func _on_travel_requested(planet: String, indoors: bool) -> void:
 
 func _on_arrived(planet: String) -> void:
 	goals.note("travel")
-	show_toast("The island. The gate in your yard takes you back." if planet == Planets.ISLAND else "Home.")
+	match planet:
+		Planets.MINE:
+			show_toast("The Crystal Mine." if foes.enabled else "The Crystal Mine. Monsters are off, so it's empty. Turn them on in Settings, Monsters.")
+		Planets.ISLAND:
+			show_toast("The island. The gate in your yard takes you back.")
+		_:
+			show_toast("Home.")
 	_sync_running()
 
 
@@ -1785,6 +1828,8 @@ func map_markers() -> Array:
 		["Suburbs", Vector3(50.0, 0.0, 73.0), Color(1.0, 0.85, 0.6)],
 		["Factory", Vector3(80.0, 0.0, -70.0), Color(1.0, 0.7, 0.3)],
 	]
+	var guild := TownPlaces.door("lot:Guild")
+	markers.append(["Guild", Vector3(guild.x, 0.0, guild.y), Color(1.0, 0.8, 0.4)])
 	if monsters and monsters.enabled:
 		markers.append(["Rift", monsters.rift.global_position, Color(0.7, 0.4, 1.0)])
 	if car and player.driving != car:
@@ -1802,6 +1847,9 @@ func toggle_phone() -> void:
 	if planets.here == Planets.MOON:
 		show_toast("No signal up here. Your phone works on the island.")
 		return
+	if planets.here == Planets.MINE:
+		show_toast("No signal down here. Your phone works on the island.")
+		return
 	if _any_window_open():
 		return
 	phone.set_open(true)
@@ -1814,6 +1862,9 @@ func toggle_map() -> void:
 		return
 	if planets.here == Planets.MOON:
 		show_toast("There's only the one house up here. The map's for the island.")
+		return
+	if planets.here == Planets.MINE:
+		show_toast("Nobody's drawn a map of the mine. Follow the lanterns.")
 		return
 	var open := not map_hud.is_full_map_open()
 	map_hud.set_full_map(open)

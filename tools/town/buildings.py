@@ -743,6 +743,8 @@ CITY = {
     "building-l": ((1.37, 2.27, 1.402), look(ROSE, "grey", cloth="6e2c2b", board="2a2028", turret=1, banner=-1, shutters="41404e")),
     "building-n": ((2.32, 2.48, 1.82), look(CREAM, "navy", cloth="2c3654", board="1b2338", turret=1, banner=-1, wood=WOOD_DARK)),
 }
+# Ours alone: no Kenney model behind it (TownPlan's "guild" kit).
+OWN = {"guild/guild": ((1.8, 1.62, 1.38), look(CREAM, "red", cloth="2c3654", board="1b2338", sign=(1, "star"), banner=-1, turret=-1, turret_tile="navy", goods=1, shutters="6e2c2b", warm=True, flowers=0.6))}
 TOWERS = {"building-skyscraper-b": ((1.36, 4.48, 1.36), look(None, "navy", cloth="2c3654", crystal=True)),
           "building-skyscraper-d": ((1.28, 5.47, 1.388), look(None, "red", cloth="7a2a2c", warm=True))}
 HOMES = {
@@ -769,6 +771,8 @@ def main():
         done.append(("type-" + key, house(w, h, d, spec, i + 1).write(f"kenney_city_suburban/building-type-{key}.glb", UNIT)))
     for name, h, kind in (("tree-large", 0.767, "rose"), ("tree-small", 0.567, "green")):
         done.append((name, tree(h * UNIT, kind, 3).write(f"kenney_city_suburban/{name}.glb", UNIT)))
+    for name, (size, spec) in OWN.items():
+        done.append((name, shop(*(np.array(size) * UNIT), spec, 24).write(f"{name}.glb", UNIT)))
     import props
     done += props.build()
     save_pictures()

@@ -99,7 +99,7 @@ func targets() -> Dictionary:
 	for sound: String in AMBIENT:
 		out[sound] = 0.0
 	var player: Node3D = main.player
-	if player == null or main.day_night == null or main.planets.here == Planets.MOON:
+	if player == null or main.day_night == null or main.planets.here != Planets.ISLAND:
 		return out  # nothing sings, blows or washes up on the moon
 	var pos := player.global_position
 	var inside: bool = main.is_indoors(pos)

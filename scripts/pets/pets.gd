@@ -78,6 +78,6 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(pet):
 		return
 	pet.visible = not main.planets.travelling and not pet.riding()
-	if main.planets.travelling or main.monsters.frozen:  # a game's running: it sleeps, and costs nothing
+	if main.planets.travelling or main.foes.frozen:  # a game's running: it sleeps, and costs nothing
 		return
 	pet.live(delta)

@@ -9,7 +9,7 @@ extends SceneTree
 
 ## Structure: walls, floors, ground. Two structures may meet; a prop poking
 ## into one is reported.
-const STRUCTURE_NAMES := ["Terrain", "Sea", "Boundary", "Floor", "Wall", "Ceiling", "Roof", "Road", "Pavement",
+const STRUCTURE_NAMES := ["CaveRock", "Terrain", "Sea", "Boundary", "Floor", "Wall", "Ceiling", "Roof", "Road", "Pavement",
 	"Ground", "Plot", "Lawn", "Path", "Driveway", "Stair", "Step", "Fence", "Trim", "Frame",
 	"GarageBack", "GarageWest", "GarageEast", "GarageFront", "SportsField", "Quay", "Pier", "Dome"]
 ## Single-mesh models whose crown or arm overhangs a slim collider on purpose.
@@ -35,7 +35,7 @@ func _run() -> void:
 	for _i in 30:
 		await process_frame
 	if OS.get_environment("PLANET") != "moon":
-		await main.planets.go(Planets.ISLAND)
+		await main.planets.go(Planets.MINE if OS.get_environment("PLANET") == "mine" else Planets.ISLAND)
 	for gate: WorldGate in main.find_children("*", "WorldGate", true, false):
 		gate.set_physics_process(false)
 		gate._swirl.rotation.z = 0.0  # its square picture is widest half-turned

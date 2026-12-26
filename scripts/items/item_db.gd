@@ -54,13 +54,36 @@ const ITEMS := {
 	"rug": {"name": "Rug", "kind": "place", "stack": 8, "desc": "Soft underfoot. Lies flat on a floor."},
 	"bench": {"name": "Bench", "kind": "place", "stack": 4, "desc": "Somewhere to sit outside. {interact} to sit."},
 	"table": {"name": "Table", "kind": "place", "stack": 4, "desc": "A small wooden table."},
+	# The Guild and the Crystal Mine (scripts/dungeon/)
+	"sword_iron": {"name": "Iron sword", "kind": "tool", "stack": 1, "desc": "The Guild's standard issue. {throw} to swing."},
+	"sword_steel": {"name": "Steel sword", "kind": "tool", "stack": 1, "desc": "Bram's good work. {throw} to swing."},
+	"sword_crystal": {"name": "Crystal sword", "kind": "tool", "stack": 1, "desc": "Lighter than it looks, and it glows. {throw} to swing."},
+	"sword_golemheart": {"name": "Golemheart sword", "kind": "tool", "stack": 1, "desc": "Warm to the touch. Something in it is still beating. {throw} to swing."},
+	"potion_health": {"name": "Health potion", "kind": "stack", "stack": 16, "desc": "{throw} to drink: 50 health back."},
+	"potion_speed": {"name": "Speed potion", "kind": "stack", "stack": 16, "desc": "{throw} to drink: faster on your feet for a minute."},
+	"potion_strength": {"name": "Strength potion", "kind": "stack", "stack": 16, "desc": "{throw} to drink: your sword hits half as hard again for a minute."},
+	"scroll_home": {"name": "Scroll home", "kind": "stack", "stack": 8, "desc": "{throw} to read: takes you straight to your room, from anywhere."},
+	"coin": {"name": "Coins", "kind": "stack", "stack": 999, "desc": "The Guild's own. Maeve and Bram take them."},
+	"crystal": {"name": "Mine crystal", "kind": "stack", "stack": 64, "desc": "Glows by itself. Bram and Maeve both want them."},
+	"iron_ore": {"name": "Iron ore", "kind": "stack", "stack": 64, "desc": "From the Ore Cave. Bram makes steel out of it."},
+	"slime_gel": {"name": "Slime gel", "kind": "stack", "stack": 64, "desc": "Still wobbling. Goes into health potions."},
+	"bat_wing": {"name": "Bat wing", "kind": "stack", "stack": 64, "desc": "Goes into speed potions, somehow."},
+	"golem_heart": {"name": "Golem heart", "kind": "stack", "stack": 8, "desc": "What kept the Crystal Golem going. Bram will know what to do."},
 	# Post
 	"letter": {"name": "Letter", "kind": "tool", "stack": 1, "desc": "{throw} to read it."},
 	"postcard": {"name": "Postcard", "kind": "tool", "stack": 1, "desc": "{throw} to read it."},
 }
 
 const FISH := ["sardine", "bream", "mackerel", "snapper", "glowfin"]
-const INEDIBLE := ["old_boot"]
+const INEDIBLE := ["old_boot", "coin", "crystal", "iron_ore", "slime_gel", "bat_wing", "golem_heart"]
+## damage: of one swing (the third is harder). colour: the arc it draws.
+const SWORDS := {
+	"sword_iron": {"damage": 14.0, "colour": Color(0.85, 0.9, 1.0)},
+	"sword_steel": {"damage": 22.0, "colour": Color(1.0, 0.95, 0.8)},
+	"sword_crystal": {"damage": 32.0, "colour": Color(0.4, 0.9, 1.0)},
+	"sword_golemheart": {"damage": 48.0, "colour": Color(1.0, 0.65, 0.2)},
+}
+const DRINKS := ["potion_health", "potion_speed", "potion_strength", "scroll_home"]
 
 const CROP_SEEDS := {"tomato": "seeds_tomato", "lettuce": "seeds_lettuce", "sunflower": "seeds_sunflower"}
 
@@ -140,6 +163,9 @@ static func _kenney_fish(id: String, colour: Color) -> Node3D:
 ## dropped stacks. Placeables use their real look, scaled down.
 static func model(id: String) -> Node3D:
 	var root := Node3D.new()
+	if MineKit.has(id):
+		root.add_child(MineKit.model(id))
+		return root
 	match id:
 		"seeds_tomato", "seeds_lettuce", "seeds_sunflower":
 			var colour: Color = {"seeds_tomato": Color(0.9, 0.26, 0.18), "seeds_lettuce": Color(0.37, 0.75, 0.29), "seeds_sunflower": Color(1.0, 0.79, 0.16)}[id]

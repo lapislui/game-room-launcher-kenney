@@ -45,7 +45,7 @@ func _check_book() -> void:
 				_check(id.is_empty() or HeroMoves.MOVES.has(id), "%s uses %s, which isn't a move" % [form["id"], id])
 				used[id] = true
 	for id: String in HeroMoves.MOVES:
-		_check(used.has(id) or id in ["grasp", "hang", "read", "wave"], "nothing uses the %s move" % id)
+		_check(used.has(id) or id in ["grasp", "hang", "read", "wave", "slash", "slash_back", "slash_down"], "nothing uses the %s move" % id)
 		var move: Dictionary = HeroMoves.MOVES[id]
 		_check(float(move["long"]) >= float((move["keys"] as Array)[-1]["t"]), "%s ends before its last pose" % id)
 

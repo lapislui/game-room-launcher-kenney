@@ -56,11 +56,11 @@ func use() -> bool:
 # ---------------------------------------------------------------- finding things
 
 func frozen() -> bool:
-	return (p.main.monsters as Monsters).frozen
+	return (p.main.foes as Monsters).frozen
 
 
 func floor_at(at: Vector3) -> float:
-	return maxf((p.main.monsters as Monsters).ground(at), Island.SEA_LEVEL)
+	return maxf((p.main.foes as Monsters).ground(at), Island.SEA_LEVEL)
 
 
 ## Living monsters and training dummies near a point.
@@ -74,7 +74,7 @@ func foes(at: Vector3, radius: float) -> Array[Node3D]:
 
 ## The nearest monster, or a training dummy if there's none.
 func prey(at: Vector3, reach: float) -> Node3D:
-	var monster := (p.main.monsters as Monsters).nearest(at, reach)
+	var monster := (p.main.foes as Monsters).nearest(at, reach)
 	if monster:
 		return monster
 	var best: Node3D = null
@@ -397,7 +397,7 @@ func _blink() -> bool:
 		return _none()
 	for thing in _still_there(ids):
 		var foot := Vector3(thing.global_position.x, floor_at(thing.global_position), thing.global_position.z)
-		var up := 7.0 if thing is Monster and (thing as Monster).kind == "king" else 16.0
+		var up := 7.0 if thing is Monster and (thing as Monster).moves == "king" else 16.0
 		_flat_gate(foot + Vector3(0, 0.15, 0), Color(0.7, 0.4, 1.0), float(thing.call("size")) + 1.0)
 		if thing is Monster:
 			_flat_gate(foot + Vector3(0, up + 1.5, 0), Color(1.0, 0.6, 0.25), float(thing.call("size")) + 1.0)
@@ -557,7 +557,7 @@ func _time() -> bool:
 				foe.call("hurt", 60.0, Vector3.ZERO, "slow")
 				continue
 			var weakest := monster.full * 0.25
-			if monster.kind == "king":
+			if monster.moves == "king":
 				weakest = monster.health - monster.full * 0.25  # too old for all of it
 			monster.hurt(maxf(20.0, monster.health - weakest), Vector3.ZERO, "slow")
 		p.shake(0.3)
@@ -727,11 +727,11 @@ func _bite_down(at: Vector3) -> void:
 	var swallowed := 0
 	for foe in foes(at + Vector3(0, 1, 0), 8.0):
 		var monster := foe as Monster
-		if monster and monster.kind != "king" and monster.health <= monster.full * 0.5 or monster and monster.kind == "slime":
+		if monster and monster.moves != "king" and monster.health <= monster.full * 0.5 or monster and monster.moves == "slime":
 			swallowed += 1
 			if monster.full > best:
 				best = monster.full
-				p.forms.eaten = monster.kind
+				p.forms.eaten = monster.moves
 			monster.hurt(99999.0, Vector3.ZERO, "slow")
 		else:
 			_hurt(foe, 110.0, Vector3.ZERO, "slow")

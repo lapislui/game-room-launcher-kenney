@@ -28,6 +28,10 @@ A game launcher you walk around in. Your installed PC games are real-size game c
 
 The full list of updates, with every screenshot, is in [CHANGELOG.md](CHANGELOG.md).
 
+**The first dungeon.** Join the Adventurers' Guild on Park Avenue, take a quest, ride the lift down to the Crystal Mine, and fight your way to the golem at the bottom. Swords to forge, potions, chests and crystals.
+
+![The Golem's Hall, the Bat Hall, the way in and the Ore Cave](docs/changelog/crystal-mine.jpg)
+
 **Choose your own keys.** Every keyboard and mouse control can be changed in Settings, Keys, and the hints on screen follow.
 
 ![The Keys tab in Settings, and the hints in the room](docs/changelog/keys.jpg)

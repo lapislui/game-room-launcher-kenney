@@ -62,8 +62,10 @@ const KITS := {
 	"suburban": "res://assets/models/kenney_city_suburban/",
 	"industrial": "res://assets/models/kenney_city_industrial/",
 	"commercial": "res://assets/models/kenney_city_commercial/",
+	"guild": "res://assets/models/drawn/guild/",  # ours alone
 }
 const SIZES := {
+	"guild/guild": Vector3(1.8, 1.62, 1.38),
 	"suburban/building-type-a": Vector3(1.3, 0.834, 1.028),
 	"suburban/building-type-c": Vector3(1.286, 1.034, 1.028),
 	"suburban/building-type-d": Vector3(1.756, 1.238, 1.028),
@@ -244,6 +246,8 @@ static func _make_lots() -> Array[Dictionary]:
 		_row(out, taken, rng, 56.0, span, 1.0)  # South Street, south side
 		_row(out, taken, rng, 90.0, span, -1.0)  # Maple Street, north side
 		_row(out, taken, rng, 90.0, span, 1.0)  # Maple Street, south side
+	# The Adventurers' Guild on Park Avenue, facing the park (last, so the houses keep their numbers).
+	_lot_x(out, taken, "Guild", "guild/guild", 96.0, -32.0, Vector2(1, 0), "ADVENTURERS' GUILD", Color(1.0, 0.8, 0.4), "civic")
 	return out
 
 

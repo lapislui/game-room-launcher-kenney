@@ -33,7 +33,7 @@ func beat(every: float) -> bool:
 
 
 func _physics_process(delta: float) -> void:
-	if (powers.main.monsters as Monsters).frozen:
+	if (powers.main.foes as Monsters).frozen:
 		return  # a game's running
 	age += delta
 	_step.call(self, delta)

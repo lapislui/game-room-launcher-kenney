@@ -157,6 +157,7 @@ func collect(main: Node) -> Dictionary:
 		data["goals"] = main.goals.get_state()
 		data["collectibles"] = main.collectibles.get_state()
 		data["post"] = main.post.get_state()
+		data["quests"] = main.quests.get_state()
 	data["inventory"] = player.inventory.to_data()
 	data["selected"] = player.selected
 	var placed := []
@@ -309,6 +310,8 @@ func apply(main: Node, data: Dictionary) -> void:
 			main.collectibles.set_state(data["collectibles"])
 		if data.get("post") is Dictionary:
 			main.post.set_state(data["post"])
+		if data.get("quests") is Dictionary:
+			main.quests.set_state(data["quests"])
 
 	var p: Dictionary = data.get("player", {})
 	var player: Node3D = main.player

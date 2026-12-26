@@ -56,6 +56,7 @@ const STEP_DISTANCE := 0.6  # metres walked per footstep sound
 const HOTBAR := 9
 const BACKPACK := 18
 const PLACE_REACH := 5.5
+const SWORD_TURN := Vector3(-0.55, 0.25, 0.12)
 const HAND_POSITION := Vector3(0.3, -0.28, -0.62)
 const CROUCH_SPEED := 2.0
 const CROUCH_HEIGHT := 1.1  # body height while crouched (fits under 1.2 m)
@@ -169,6 +170,7 @@ var _step_travel := 0.0
 
 
 func _ready() -> void:
+	add_child(swordplay)
 	add_to_group("player")
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = BODY_RADIUS
@@ -341,6 +343,7 @@ func on_action(event: InputEvent) -> void:
 
 ## Until when (seconds since start) the doctor's check-up has you moving faster.
 var boost_until := 0.0
+var swordplay := Swordplay.new(self)
 
 
 ## Holding the remote up close: the mouse points and clicks its buttons;
@@ -1418,7 +1421,7 @@ func surface_under() -> String:
 		return "sand" if spot.y < water_level + 1.3 else "grass"
 	if thing is Placeable or thing is Ladder or thing_name.begins_with("Pier"):
 		return "wood"
-	for word in ["Garage", "Porch", "Pavement", "Station", "Roof", "Kiosk", "Concrete", "Car", "Quay", "Fountain"]:
+	for word in ["Cave", "Garage", "Porch", "Pavement", "Station", "Roof", "Kiosk", "Concrete", "Car", "Quay", "Fountain"]:
 		if thing_name.contains(word):
 			return "stone"
 	if thing is VehicleBody3D:
@@ -1571,6 +1574,12 @@ func use_equipped() -> void:
 	var id := selected_id()
 	if id.is_empty() or id == "object":
 		return
+	if ItemDB.SWORDS.has(id):
+		swordplay.swing(id)
+		return
+	if ItemDB.DRINKS.has(id):
+		_drink(id)
+		return
 	match ItemDB.kind(id):
 		"place":
 			if builder:
@@ -1591,6 +1600,34 @@ func use_equipped() -> void:
 			consume_selected(1)
 			Sfx.play_at(self, "pickup", -10.0, 0.7)
 			toast("Tasty.")
+
+
+func _drink(id: String) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	match id:
+		"potion_health":
+			if powers.vitals.health >= Vitals.FULL:
+				toast("You're not hurt. Keep it for later.")
+				return
+			powers.vitals.heal(50.0)
+			toast("Better.")
+		"potion_speed":
+			boost_until = maxf(boost_until, now) + 60.0
+			toast("Your feet want to run.")
+		"potion_strength":
+			swordplay.strong_until = maxf(swordplay.strong_until, now) + Swordplay.STRONG_FOR
+			toast("Your sword feels like nothing.")
+		"scroll_home":
+			if powers.main.planets.here == Planets.MOON:
+				toast("You're home already.")
+				return
+	consume_selected(1)
+	if id == "scroll_home":
+		travel(Planets.MOON, true)
+	else:
+		did("drink")
+		Sfx.play_at(self, "step_water", -8.0, 1.6)
+		PowerFx.burst(powers.root, global_position + Vector3(0, 1.0, 0), {"potion_health": Color(1.0, 0.4, 0.45), "potion_speed": Color(0.4, 0.75, 1.0), "potion_strength": Color(1.0, 0.75, 0.3)}[id], 30, 3.0, 0.1, 0.8)
 
 
 ## Q drops one of the selected goods (Shift+Q the whole stack), or what you carry.
@@ -1670,6 +1707,10 @@ func _refresh_hand() -> void:
 	if held or seated_on or driving or gliding or swimming or third_person or id == "object" or (builder and builder.active) \
 			or (powers and not powers.current.is_empty()):
 		id = ""
+	var worn := selected_id()
+	var drawn := third_person and ItemDB.SWORDS.has(worn) and held == null and not (seated_on or driving or gliding or swimming) and (powers == null or powers.current.is_empty())
+	if body_look is HeroLook:
+		(body_look as HeroLook).arm(worn if drawn else "")
 	if id == _hand_id:
 		return
 	_hand_id = id
@@ -1684,7 +1725,10 @@ func _refresh_hand() -> void:
 	_hand_model = ItemDB.model(id)
 	_hand_model.position = HAND_POSITION
 	_hand_model.rotation = Vector3(0.15, -0.5, 0)
-	_hand_model.scale = Vector3.ONE * (0.9 if ItemDB.kind(id) == "place" else 0.5)
+	_hand_model.scale = Vector3.ONE * (0.9 if ItemDB.kind(id) == "place" or MineKit.has(id) else 0.5)
+	if ItemDB.SWORDS.has(id):
+		_hand_model.rotation = SWORD_TURN
+		_hand_model.scale = Vector3.ONE * 0.62
 	Placeable.apply_layer(_hand_model, 1 | 2 | DayNight.OUTSIDE)
 	for mesh: GeometryInstance3D in _hand_model.find_children("*", "GeometryInstance3D", true, false):
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1697,6 +1741,10 @@ func _refresh_hand() -> void:
 		_lantern.light_energy = 1.6
 		_lantern.omni_range = 9.0
 		camera.add_child(_lantern)
+
+
+func hand_model() -> Node3D:
+	return _hand_model
 
 
 func is_lantern_lit() -> bool:

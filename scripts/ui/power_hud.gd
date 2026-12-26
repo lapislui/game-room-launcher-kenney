@@ -75,7 +75,7 @@ func _label(font_size: int) -> Label:
 func refresh() -> void:
 	_health.text = "Health  %d" % ceili(powers.vitals.health)
 	_bar.value = powers.vitals.health
-	_wave.text = _monsters.status()
+	_wave.text = powers.main.foes.status()
 	var on := not powers.current.is_empty()
 	_name.visible = on
 	_keys.visible = on

@@ -23,7 +23,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var monsters: Monsters = powers.main.monsters
+	var monsters: Monsters = powers.main.foes
 	if monsters.frozen:
 		return
 	_age += delta

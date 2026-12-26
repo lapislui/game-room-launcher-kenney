@@ -2,6 +2,24 @@
 
 Every update to the Game Room Launcher, newest first. Screenshots are renders from the project, kept in [docs/changelog/](docs/changelog/). The player's guide is [README.md](README.md); the project overview is [PROJECT.md](PROJECT.md).
 
+## The first dungeon — December 2026
+
+![The Golem's Hall, the Bat Hall, the way in and the Ore Cave](docs/changelog/crystal-mine.jpg)
+
+- **The Crystal Mine:** five rooms under the town, with crystals in the walls, rails and lanterns. Crystal slimes, cave bats, and a golem asleep at the bottom. It wakes when you come near, slams the floor, throws crystals and calls its slimes at half health. Beat it and its chest opens.
+- **The Adventurers' Guild** on Park Avenue, opposite the park (marked on the map). Maeve gives you quests and sells potions; Bram makes swords; the lift at the back goes down to the mine. Joining gets you an iron sword and a potion.
+
+![The Guild: outside, the counter, the forge, and talking to Maeve](docs/changelog/guild.jpg)
+
+- **Swords:** iron, steel, crystal and golemheart, each made from the last one plus coins and what you find. Left click swings, three blows in a row, the third harder. They work on the forest's monsters too.
+- **Three quests, then bounties** that keep coming. Your quest shows at the top left, with what you pick up.
+- **Chests, ore and crystal veins** (E, or hit them), coins, and things monsters drop. They fly to you.
+- **Potions** for health, speed and strength, and a scroll that takes you home from anywhere.
+- Your powers and pets work down there. Knocked out, you're carried back to the lift, and the golem's whole again. With monsters off in Settings the mine is empty and its chests are open.
+- The mine is built when you go down and freed when you leave, so your moon is as light as before.
+
+![The Crystal Golem](docs/changelog/crystal-golem.jpg)
+
 ## Choose your own keys — December 2026
 
 ![The Keys tab in Settings, and the hints in the room with changed keys](docs/changelog/keys.jpg)

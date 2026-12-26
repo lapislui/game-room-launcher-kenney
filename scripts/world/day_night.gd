@@ -8,6 +8,7 @@ extends Node3D
 signal night_changed(is_night: bool)
 
 const OUTSIDE := 4  # render layer 3: terrain, house exterior, town, trees
+const CAVE_DARK := Color(0.09, 0.08, 0.17)
 const DAY_MINUTES := 24.0  # the default: one game hour per real minute
 ## Real minutes per game day (the World settings' "Day length").
 static var day_minutes := DAY_MINUTES
@@ -32,6 +33,7 @@ var fog_begin := 100.0
 var fog_end := 280.0
 var _refresh := 0.0
 var _sky := Sky.new()
+var _cave := false  # down the mine: no sky, no sun
 var _space := false  # up on the moon: stars, a steady sun, no weather
 
 
@@ -84,6 +86,14 @@ func set_space(on: bool) -> void:
 	_update()
 
 
+## Down in the mine: rock all round, and a dark blue haze.
+func set_cave(on: bool) -> void:
+	_cave = on
+	env.background_mode = Environment.BG_COLOR if on else Environment.BG_SKY
+	env.background_color = CAVE_DARK
+	_update()
+
+
 func _process(delta: float) -> void:
 	if not paused:
 		hour = fposmod(hour + delta * 24.0 / (day_minutes * 60.0), 24.0)
@@ -117,6 +127,15 @@ func _update() -> void:
 	moon.light_energy = (1.0 - smoothstep(-0.2, 0.05, height)) * 0.22
 	moon.visible = height < 0.08
 
+	if _cave:
+		sun.visible = false
+		moon.visible = false
+		env.fog_light_color = CAVE_DARK
+		env.fog_light_energy = 1.0
+		env.fog_depth_begin = 14.0
+		env.fog_depth_end = 75.0
+		_tell_night(height)
+		return
 	if _space:
 		sun.rotation = Vector3(-0.75, 0.7, 0.0)
 		sun.light_energy = 0.6
@@ -164,6 +183,8 @@ func _tell_night(height: float) -> void:
 
 ## The light outside, for the outdoor half of the ambient blend.
 func outdoor_ambient() -> Array:
+	if _cave:
+		return [Color(0.74, 0.70, 1.0), 0.95]
 	if _space:
 		return [Color(0.66, 0.68, 1.0), 0.5]
 	# Shadows are a cool violet blue, as in the characters.

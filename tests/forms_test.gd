@@ -387,7 +387,7 @@ func _check_eating() -> void:
 		await _stand(YARD, foe.centre(), "devour")
 		_aim(foe.centre())
 		await _tap("throw")
-		if _powers.forms.eaten != kind:
+		if _powers.forms.eaten != Monster.like(kind):
 			_fail("Should have eaten a weak %s" % kind)
 		var next := _target()
 		_aim(next.centre())

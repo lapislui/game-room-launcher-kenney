@@ -1,7 +1,7 @@
 class_name Interiors
 extends Node3D
-## Walk-in rooms in four buildings: the café, Pixel Mart, the clinic
-## (hospital) and the police front desk. Each building's solid collision box
+## Walk-in rooms in five buildings: the café, Pixel Mart, the clinic
+## (hospital), the police front desk and the Adventurers' Guild. Each building's solid collision box
 ## is swapped for walls with a doorway in the middle of its front; inside are
 ## a floor, a ceiling, a counter with its staff member behind it, and seats or
 ## shelves. Stepping in hides the building's outside model (its walls face
@@ -15,8 +15,8 @@ extends Node3D
 ## Built in world space under Town/Interiors; spots for people come from
 ## info(key) without building anything.
 
-const KEYS := ["shop:CAFE", "shop:PIXEL MART", "lot:Hospital", "lot:PoliceStation"]
-const KIND := {"shop:CAFE": "cafe", "shop:PIXEL MART": "shop", "lot:Hospital": "clinic", "lot:PoliceStation": "police"}
+const KEYS := ["shop:CAFE", "shop:PIXEL MART", "lot:Hospital", "lot:PoliceStation", "lot:Guild"]
+const KIND := {"shop:CAFE": "cafe", "shop:PIXEL MART": "shop", "lot:Hospital": "clinic", "lot:PoliceStation": "police", "lot:Guild": "guild"}
 const WALL := 0.3
 const DOOR_WIDTH := 2.0
 const DOOR_HEIGHT := 2.6
@@ -76,6 +76,17 @@ static func info(key: String) -> Dictionary:
 		"clinic", "police":
 			for k in 3:
 				seats.append([at.call(w2 - 0.7, d2 * 0.5 - k * 0.9), -right])
+		"guild":  # tables on the left, the forge on the right, the lift at the back
+			for side in [-1.0, 1.0]:
+				seats.append([at.call(-w2 * 0.5 + side * 0.75, d2 * 0.35), -right * side])
+			out["smith"] = at.call(w2 - 1.7, 1.0)
+			out["smith_face"] = -right
+			out["anvil"] = at.call(w2 - 2.6, 1.0)
+			out["forge"] = at.call(w2 - 0.65, 1.0)
+			out["rack"] = at.call(w2 - 0.25, 3.3)
+			out["board"] = at.call(-w2 + 0.25, -0.4)
+			out["lift"] = at.call(w2 - 1.5, -d2 + 1.2)
+			out["lift_front"] = at.call(w2 - 1.5, -d2 + 3.3)
 	out["seats"] = seats
 	out["browse"] = browse
 	return out
@@ -116,6 +127,7 @@ func _build_room(key: String, room: Dictionary, building: Node3D) -> void:
 		"cafe": [Color(0.55, 0.36, 0.24), Color(0.93, 0.86, 0.74), Color(0.35, 0.22, 0.14)],
 		"shop": [Color(0.75, 0.76, 0.78), Color(0.95, 0.96, 0.98), Color(0.2, 0.55, 0.3)],
 		"clinic": [Color(0.82, 0.88, 0.9), Color(0.97, 0.98, 1.0), Color(0.3, 0.6, 0.75)],
+		"guild": [Color(0.50, 0.33, 0.23), Color(0.90, 0.82, 0.68), Color(0.36, 0.22, 0.15)],
 		"police": [Color(0.4, 0.42, 0.46), Color(0.85, 0.87, 0.92), Color(0.15, 0.25, 0.5)],
 	}
 	var floor_mat := Build.material(palette[kind][0], 0.7)
@@ -206,6 +218,25 @@ func _build_room(key: String, room: Dictionary, building: Node3D) -> void:
 						var colour := Color.from_hsv(fmod(k * 0.17 + level * 0.31 + side * 0.5 + 1.0, 1.0), 0.6, 0.9)
 						shelf.add_child(Build.box_mesh(Vector3(0.25, 0.28, 0.3), Build.material(colour, 0.6),
 							Vector3(x - side * 0.18, 0.57 + level * 0.55, -depth * 0.22 + k * depth * 0.09)))
+		"guild":
+			for seat: Array in room["seats"]:
+				inner.add_child(_chair(node, seat[0], seat[1], trim_mat))
+			inner.add_child(_table(_local(node, ((room["seats"][0][0] as Vector2) + (room["seats"][1][0] as Vector2)) / 2.0), floor_mat))
+			var right: Vector2 = room["right"]
+			for spec: Array in [["anvil", -front, Vector3(0.7, 0.9, 0.6)], ["forge", -right, Vector3(1.7, 1.0, 1.1)], ["rack", -right, Vector3(1.8, 1.8, 0.3)], ["board", right, Vector3(2.0, 2.0, 0.2)]]:
+				inner.add_child(_furniture(node, spec[0], room[spec[0]], spec[1], spec[2]))
+			# Timbers up the walls and across the ceiling, and a rug to the counter.
+			for k in 4:
+				var x := lerpf(-hw + WALL + 0.1, hw - WALL - 0.1, k / 3.0)
+				inner.add_child(Build.box_mesh(Vector3(0.2, r_h - 0.12, 0.2), trim_mat, Vector3(x, r_h / 2.0 + 0.06, -hd + WALL + 0.1)))
+				inner.add_child(Build.box_mesh(Vector3(0.2, 0.2, depth - 2 * WALL), trim_mat, Vector3(x, r_h - 0.1, 0)))
+			for k in 2:
+				var rug := Color(0.62, 0.16, 0.2) if k == 0 else Color(0.93, 0.72, 0.36)
+				inner.add_child(Build.box_mesh(Vector3(1.7 + k * 0.3, 0.02 - k * 0.01, depth * 0.55 + k * 0.3), Build.material(rug, 0.95), Vector3(counter_at.x, 0.13, depth * 0.12)))
+			var lift := MineLift.make("down")
+			lift.position = _local(node, room["lift"])
+			lift.rotation.y = atan2(-front.x, -front.y) - node.rotation.y
+			inner.add_child(lift)
 		"clinic", "police":
 			for seat: Array in room["seats"]:
 				inner.add_child(_chair(node, seat[0], seat[1], trim_mat))
@@ -220,7 +251,7 @@ func _build_room(key: String, room: Dictionary, building: Node3D) -> void:
 			else:
 				inner.add_child(Build.box_mesh(Vector3(1.6, 1.0, 0.04), Build.material(Color(0.85, 0.75, 0.55), 0.9), Vector3(counter_at.x, 1.7, -hd + WALL + 0.03)))
 	var lamp := OmniLight3D.new()
-	lamp.light_color = Color(1.0, 0.88, 0.7) if kind == "cafe" else Color(0.95, 0.97, 1.0)
+	lamp.light_color = Color(1.0, 0.88, 0.7) if kind in ["cafe", "guild"] else Color(0.95, 0.97, 1.0)
 	lamp.light_energy = 0.8 if kind == "clinic" else 1.1  # the clinic's white walls bounce plenty
 	lamp.omni_range = maxf(width, depth) * 0.8
 	lamp.position = Vector3(0, ROOM_HEIGHT - 0.3, 0)
@@ -264,6 +295,17 @@ func _chair(node: Node3D, at: Vector2, face: Vector2, mat: Material) -> Node3D:
 	chair.add_child(Build.box_shape(Vector3(0.45, SEAT_HEIGHT, 0.45), Vector3(0, SEAT_HEIGHT / 2.0, 0)))
 	chair.rotation.y = atan2(-face.x, -face.y) - node.rotation.y  # sitter faces the chair's -z
 	return chair
+
+
+## One of the Guild's models (MineKit), its front to `face` (world x/z).
+func _furniture(node: Node3D, id: String, at: Vector2, face: Vector2, solid: Vector3) -> Node3D:
+	var out := StaticBody3D.new()
+	out.name = id.capitalize()
+	out.position = _local(node, at)
+	out.rotation.y = atan2(-face.x, -face.y) - node.rotation.y
+	out.add_child(MineKit.model(id))
+	out.add_child(Build.box_shape(solid, Vector3(0, solid.y / 2.0, 0)))
+	return out
 
 
 func _table(pos: Vector3, mat: Material) -> Node3D:

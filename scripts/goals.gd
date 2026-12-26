@@ -44,6 +44,10 @@ const LIST := [
 	["monster25", "Beat 25 monsters", "monster", 25],
 	["wave", "Clear a wave at the rift", "wave", 1],
 	["king", "Beat the Rift King", "king", 1],
+	["guild", "Join the Adventurers' Guild on Park Avenue", "guild", 1],
+	["golem", "Beat the Crystal Golem", "beat:crystal_golem", 1],
+	["forge", "Have Bram forge you a better sword", "forge", 1],
+	["golemheart", "Hold the golemheart sword", "golemheart", 1],
 	["planner", "Plan something in your planner ({planner})", "plan", 1],
 ]
 

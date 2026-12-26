@@ -37,6 +37,7 @@ Kenney packs are unzipped by hand into `assets_incoming/` (gitignored). Unpacked
 Design: `docs/superpowers/specs/2026-12-26-anime-world-design.md`. Kenney models stay as the fallback.
 
 **Style changed by Keval to a fantasy anime town.** First street done (all shops, towers and houses, streets, lamps, benches, garlands, seven carriages, six people). `Person` in `people.py` has the layered clothes (`robe`, `mantle`, `cape`, `bell`, `plates`, `boot_tops`, `full` hair); `carriage()` in `vehicles.py`; `tools/town/props.py` for street furniture.
+**First dungeon done** (Guild, Crystal Mine, swords, potions, quests; design `docs/superpowers/specs/2026-12-26-crystal-mine-design.md`). Later: Sunken Crypt, Rift Castle, floating shrine; bow, staff, shield, armour, rings, cloaks, keys, torch, map.
 Next in this style: 34 people, truck, delivery, police, ambulance, fire engine, bin lorry, bus, boats, fuel station, traffic lights, industrial zone, harbour, wild trees, then rooms and menus.
 Asked for by Keval after that: dungeons and other anime places, and the items that go with them. Agree the list with Keval first.
 

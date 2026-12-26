@@ -176,8 +176,8 @@ func live(delta: float) -> void:
 
 
 func _find_foe() -> Monster:
-	var monsters: Monsters = pets.main.monsters
-	if not monsters.enabled or pets.main.planets.here != Planets.ISLAND or you().driving:
+	var monsters: Monsters = pets.main.foes
+	if not monsters.enabled or pets.main.planets.here == Planets.MOON or you().driving:
 		return null
 	if is_instance_valid(_foe) and not _foe.is_queued_for_deletion() and _foe.health > 0.0 and _foe.global_position.distance_to(you().global_position) < SEES + 6.0:
 		return _foe  # it finishes what it started

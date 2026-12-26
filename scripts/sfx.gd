@@ -64,7 +64,7 @@ static func names() -> Array[String]:
 	return ["click", "door_open", "door_close", "drawer", "pickup", "throw", "thud", "chime", "step", "sit", "engine",
 		"step_wood", "step_grass", "step_sand", "step_road", "step_stone", "step_water", "step_metal", "knock", "hey",
 		"gull", "bell", "horn", "air_brake", "chatter", "busker",
-		"zap", "flame"]
+		"zap", "flame", "swing", "clang", "coin", "roar"]
 
 
 ## Sounds made to loop seamlessly (the town's background beds).
@@ -197,6 +197,20 @@ static func _make(sound: String) -> AudioStreamWAV:
 			for i in samples.size():
 				smooth += 0.08 * (samples[i] - smooth)
 				samples[i] -= smooth
+		"swing":  # a blade through the air
+			samples = _lowpass(_render(0.22, func(t: float) -> float:
+				return rng.randf_range(-1, 1) * pow(sin(PI * t / 0.22), 2.0) * 1.3), 0.45)
+		"clang":  # metal on something hard
+			samples = _render(0.35, func(t: float) -> float:
+				return (sin(TAU * 1370.0 * t) * 0.35 + sin(TAU * 2210.0 * t) * 0.25 + sin(TAU * 3490.0 * t) * 0.15 + rng.randf_range(-1, 1) * 0.3 * exp(-t * 90.0)) * exp(-t * 16.0))
+		"coin":  # two bright taps
+			samples = _render(0.22, func(t: float) -> float:
+				var late := maxf(0.0, t - 0.06)
+				return sin(TAU * 1980.0 * t) * 0.25 * exp(-t * 40.0) + (sin(TAU * 2640.0 * late) * 0.3 * exp(-late * 22.0) if t > 0.06 else 0.0))
+		"roar":  # stone grinding on stone, from a very big chest
+			samples = _lowpass(_render(1.3, func(t: float) -> float:
+				var f := 62.0 - 18.0 * t + 5.0 * sin(TAU * 9.0 * t)
+				return ((fmod(t * f, 1.0) * 2.0 - 1.0) * 0.8 + rng.randf_range(-1, 1) * 0.5) * sin(PI * pow(t / 1.3, 0.6))), 0.16)
 		"zap":  # energy: a falling buzz
 			samples = _render(0.28, func(t: float) -> float:
 				var f := 1400.0 * exp(-t * 9.0) + 120.0

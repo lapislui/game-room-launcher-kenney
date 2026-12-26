@@ -16,7 +16,11 @@ static func make(id: String, n := 1, item_data := {}) -> ItemPickup:
 	pickup.name = "%sPickup" % id.to_pascal_case()
 	pickup.display_name = ItemDB.display_name(id).to_lower()
 	pickup.mass = 1.0
-	pickup.add_child(ItemDB.model(id))
+	var look := ItemDB.model(id)
+	if ItemDB.SWORDS.has(id):
+		look.rotation.z = PI / 2.0  # lying down
+		look.position = Vector3(0.45, 0.05, 0)
+	pickup.add_child(look)
 	pickup.add_child(Build.box_shape(Vector3(0.24, 0.2, 0.24), Vector3(0, 0.1, 0)))
 	return pickup
 

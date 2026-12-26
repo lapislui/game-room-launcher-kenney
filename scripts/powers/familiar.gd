@@ -57,7 +57,7 @@ func _physics_process(delta: float) -> void:
 
 
 func nearest() -> Monster:
-	return (powers.main.monsters as Monsters).nearest(powers.player.global_position, SEES)
+	return (powers.main.foes as Monsters).nearest(powers.player.global_position, SEES)
 
 
 func attack_at(at: Vector3) -> void:
