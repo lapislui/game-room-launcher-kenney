@@ -1,4 +1,4 @@
-"""Builds the drawn cars, small and rounded, to stand in for Kenney's Car Kit:
+"""Builds the town's motor carriages (and the working vehicles) to stand in for Kenney's Car Kit:
 same file names, same size, same wheel names, front at +z.
 
     python3 tools/town/vehicles.py      needs numpy and pillow
@@ -10,7 +10,7 @@ import numpy as np
 
 from kit import Model, save_pictures, write_parts
 
-GLASS, SHINE, BLACK, DARK = "3d6a94", "9fcdea", "1d1c26", "34343f"
+GLASS, SHINE, BLACK, DARK = "46566a", "8fa3b4", "1d1c26", "34343f"
 CHROME, LAMP, TAIL, AMBER, PLATE = "c9cdd8", "fff3cf", "d8342f", "f2a33a", "f4f0e6"
 HUB = 0.30  # height of the wheel hubs, and their radius
 
@@ -205,31 +205,188 @@ def car(name, paint, half, back, front, axles, tops, room, belt, roof, rim=CHROM
     print("%s: %d triangles, %s to %s" % (name, n, low, high))
 
 
-YOURS = [(-1.3, 0.64), (-0.75, 0.72), (0.45, 0.72), (0.85, 0.69), (1.25, 0.50)]
 GOLD, RED, INK = "f0b83c", "c4262e", "23222e"
 
 
-def yours(m, half):
-    """Keval's: black and red with gold lines."""
+WOOD, WOOD_LIGHT, WOOD_DARK, BRASS, IRON = "5a3826", "7f5638", "38241c", "c79a3e", "24232b"
+CRYSTAL, CRYSTAL_LIGHT, RUBY, RUBY_LIGHT = "5cc4e6", "c4f2fa", "b5262e", "e8665c"
+
+
+def spoked(r, wide=0.11, rim=WOOD, spokes=10, hub=BRASS):
+    """A carriage wheel you can see through: iron tyre, wooden rim and spokes, brass hub."""
+    m = Model()
+    h = wide / 2
+    a = np.linspace(0, 2 * np.pi, 25)
+    at = lambda x, q, u: (x, q * np.cos(u), q * np.sin(u))
+    bands = [(-h, r, h, r, IRON), (h, r, h, r - 0.028, IRON), (h, r - 0.028, h + 0.012, r - 0.034, rim), (h + 0.012, r - 0.034, h + 0.012, r - 0.082, rim),
+             (h + 0.012, r - 0.082, -h, r - 0.082, WOOD_DARK), (-h, r - 0.082, -h, r, IRON)]
+    for x0, q0, x1, q1, tint in bands:
+        for s, t in zip(a, a[1:]):
+            m.poly([at(x0, q0, s), at(x0, q0, t), at(x1, q1, t), at(x1, q1, s)], tint)
+    for k in range(spokes):
+        u = 2 * np.pi * k / spokes
+        d = np.array([0, np.cos(u), np.sin(u)])
+        m.tube(d * 0.04, d * (r - 0.075), 0.026, 0.018, rim, 5, False)
+    m.tube((-h, 0, 0), (h + 0.02, 0, 0), 0.068, 0.068, WOOD_DARK, 10)
+    m.tube((h + 0.02, 0, 0), (h + 0.045, 0, 0), 0.075, 0.05, hub, 10)
+    m.tube((h + 0.045, 0, 0), (h + 0.06, 0, 0), 0.03, 0.02, hub, 8)
+    return m
+
+
+def mudguard(m, x0, x1, z, r, y, paint, start=-0.15, end=np.pi + 0.15):
+    """A strip bent over a wheel, edged in brass."""
+    a = np.linspace(start, end, 13)
+    at = lambda x, q, u: (x, y + q * np.sin(u), z + q * np.cos(u))
+    for s, t in zip(a, a[1:]):
+        m.poly([at(x0, r + 0.02, t), at(x0, r + 0.02, s), at(x1, r + 0.02, s), at(x1, r + 0.02, t)], paint)
+        m.poly([at(x0, r, t), at(x0, r, s), at(x1, r, s), at(x1, r, t)][::-1], WOOD_DARK)
+        for x, way in ((x0, -1), (x1, 1)):
+            q = [at(x + way * 0.004, r - 0.008, s), at(x + way * 0.004, r + 0.034, s), at(x + way * 0.004, r + 0.034, t), at(x + way * 0.004, r - 0.008, t)]
+            m.poly(q if way < 0 else q[::-1], BRASS)
+        q = [at(x1 + 0.004, r + 0.034, s), at(x1 + 0.004, r + 0.034, t), at(x1 - 0.02, r + 0.021, t), at(x1 - 0.02, r + 0.021, s)]
+        m.poly(q if x1 > 0 else q[::-1], BRASS)
+
+
+def crystal_lamp(m, x, y, z, size=1.0, tints=(CRYSTAL, CRYSTAL_LIGHT)):
+    """A brass coach lamp with a glowing crystal in it."""
+    r = 0.062 * size
+    m.lathe([(0.0, y - 0.145 * size), (0.016, y - 0.11 * size), (r * 0.9, y - 0.085 * size), (r, y - 0.07 * size)], BRASS, 8, x, z)
+    for i in range(8):
+        a, b = 2 * np.pi * i / 8, 2 * np.pi * (i + 1) / 8
+        p = [(x + np.sin(u) * r * k, y + h * size, z + np.cos(u) * r * k) for u, k, h in ((a, 0.9, -0.07), (b, 0.9, -0.07), (b, 1.0, 0.055), (a, 1.0, 0.055))]
+        m.poly(p, tints[i % 2])
+        if i % 2 == 0:
+            m.tube((x + np.sin(a) * r * 0.95, y - 0.07 * size, z + np.cos(a) * r * 0.95), (x + np.sin(a) * r * 1.05, y + 0.055 * size, z + np.cos(a) * r * 1.05), 0.007, 0.007, BRASS, 4, False)
+    m.lathe([(r * 1.3, y + 0.05 * size), (r * 1.25, y + 0.068 * size), (r * 0.5, y + 0.115 * size), (0.014, y + 0.125 * size), (0.018, y + 0.15 * size), (0.0, y + 0.165 * size)], BRASS, 8, x, z)
+
+
+def star(m, x, y, z, r, tint, way):
+    """A four-pointed star on a side panel."""
+    p = [(x, y + np.cos(i / 8 * 2 * np.pi) * r * (1 if i % 2 == 0 else 0.36), z - way * np.sin(i / 8 * 2 * np.pi) * r * (1 if i % 2 == 0 else 0.36)) for i in range(8)]
+    for i in range(8):
+        tri = [(x, y, z), p[i], p[(i + 1) % 8]]
+        m.poly(tri[::-1], tint)
+
+
+def framed(m, way, x, z0, z1, y0, y1, tint, edge=BRASS, wide=0.016, cut=0.03):
+    """A panel on a side with its corners cut, inside a thin frame."""
+    for g, t, c in ((0.0, edge, cut), (wide, tint, cut * 0.8)):
+        a, b, lo, hi = z0 + g, z1 - g, y0 + g, y1 - g
+        f = x + way * (0.004 + g * 0.3)
+        p = [(f, lo, a + c), (f, lo, b - c), (f, lo + c, b), (f, hi - c, b), (f, hi, b - c), (f, hi, a + c), (f, hi - c, a), (f, lo + c, a)]
+        m.poly(p[::-1] if way > 0 else p, t)
+
+
+def carriage(name, paint, panel, half, back, front, axles, room, roof, belt=0.74, trimmed=BRASS, rim=WOOD, cloth="7a2026", small=0.30, big=0.36, lid=None, extra=None, doors=1, trunk=True):
+    """A motor carriage: a coach body on spoked wheels behind a short bonnet, lit
+    by crystals. room: (back, front) of the coach. Same outline as the car it replaces."""
+    m = Model()
+    lid = lid or paint
+    w = half - 0.20  # the coach sits between its wheels
+    zf, zb = max(axles), min(axles)
+    m.box(0, 0.25, (back + front) / 2, w * 1.35, 0.07, front - back - 0.34, WOOD_DARK)
+    for z, r in ((zf, small), (zb, big)):  # axles and their springs
+        m.tube((-half + 0.1, r, z), (half - 0.1, r, z), 0.03, 0.03, IRON, 6, False)
+        for s in (-1, 1):
+            path = [(s * (w - 0.10), 0.31 + 0.055 * np.cos(t), z + 0.24 * np.sin(t)) for t in np.linspace(-np.pi / 2, np.pi / 2, 6)]
+            for p, q in zip(path, path[1:]):
+                m.tube(p, q, 0.018, 0.018, IRON, 4, False)
+    sides = np.linspace(0, 1, 7)
+    # The coach: tucked in underneath, widest at the belt.
+    b0, b1 = room
+    tub = [ring(w - 0.13, b0 + 0.20, b1 - 0.10, 0.10, sides, 0.29), ring(w - 0.035, b0 + 0.06, b1 - 0.03, 0.12, sides, 0.37), ring(w, b0, b1, 0.12, sides, 0.47), ring(w, b0, b1, 0.12, sides, belt - 0.03),
+           ring(w + 0.022, b0 - 0.022, b1 + 0.022, 0.12, sides, belt - 0.025), ring(w + 0.022, b0 - 0.022, b1 + 0.022, 0.12, sides, belt + 0.01), ring(w - 0.01, b0 + 0.01, b1 - 0.01, 0.12, sides, belt + 0.015)]
+    m.shell(tub, lambda i, j: WOOD_DARK if i == 0 else trimmed if i >= 4 else paint)
+    top = roof - 0.10
+    post = [(i + 1) / (doors + 1) for i in range(doors)] if doors else []
+    cabin(m, w + 0.045, b0 - 0.02, b1 + 0.02, belt, top + 0.02, paint, lean=(0.07, 0.03), posts=tuple(post), windows=(0.04, 0.96), radius=0.12, bulge=0.0)
+    # Curtains tied back at the corners of the windows.
     for s in (-1, 1):
-        x = s * (half + 0.003)
-        # A gold line that kicks up over the back wheel, and a red flash under it.
-        path = [(1.13, 0.455), (0.30, 0.47), (-0.30, 0.50), (-1.12, 0.60)]
-        for (z0, y0), (z1, y1) in zip(path, path[1:]):
-            q = [(x + s * 0.004, y0, z0), (x + s * 0.004, y0 + 0.022, z0), (x + s * 0.004, y1 + 0.022, z1), (x + s * 0.004, y1, z1)]
-            m.poly(q[::-1] if s > 0 else q, GOLD)
-        for z0, z1, y0, y1 in ((0.27, -0.27, 0.20, 0.40),):
-            q = [(x + s * 0.003, y0, z0 + 0.03), (x + s * 0.003, y1, z0 - 0.02), (x + s * 0.003, y1 + 0.02, z1 - 0.06), (x + s * 0.003, y0, z1)]
-            m.poly(q[::-1] if s > 0 else q, RED)
-        m.box(s * 0.42, 0.62, -1.10, 0.035, 0.17, 0.10, INK)  # the wing's legs
-    m.sweep([(-1.22, 0.785), (-0.98, 0.765), (-0.98, 0.785), (-1.22, 0.82)], -0.58, 0.58, RED, GOLD)
-    for x in (-0.10, 0.10):  # stripes over the bonnet
-        for z0, z1 in zip((0.60, 0.70, 0.80, 0.90, 1.0), (0.70, 0.80, 0.90, 1.0, 1.10)):
-            y0, y1 = (float(ease(YOURS, z)) + 0.030 for z in (z0, z1))
-            m.poly([(x - 0.045, y0, z0), (x - 0.045, y1, z1), (x + 0.045, y1, z1), (x + 0.045, y0, z0)], RED)
-    m.box(0, 0.175, 1.20, 1.0, 0.03, 0.12, GOLD)  # chin
+        x = s * (w - 0.002)
+        for z0, z1 in ((b0 + 0.12, b0 + 0.27), (b1 - 0.14, b1 - 0.29)):
+            y0, y1 = belt + 0.05, top - 0.03
+            p = [(x + s * 0.045, y0, z0), (x - s * 0.055 + s * 0.02, y1, z0), (x - s * 0.055 + s * 0.02, y1, z1), (x + s * 0.012, (y0 + y1) / 2, z0 + (z1 - z0) * 0.35)]
+            flip = (z1 > z0) == (s > 0)
+            m.poly(p if flip else p[::-1], cloth)
+    # The roof: a brass gutter, a low dome, a rail for bags.
+    o = w + 0.055
+    ro = [ring(o - 0.05, b0 - 0.03, b1 + 0.03, 0.12, sides, top), ring(o, b0 - 0.075, b1 + 0.085, 0.13, sides, top + 0.005), ring(o, b0 - 0.075, b1 + 0.085, 0.13, sides, top + 0.035),
+          ring(o - 0.02, b0 - 0.05, b1 + 0.06, 0.13, sides, top + 0.04), ring(o - 0.13, b0 + 0.07, b1 - 0.06, 0.11, sides, roof - 0.005)]
+    spine = ro[-1].copy()
+    spine[:, 0] *= 0
+    spine[:, 1] += 0.015
+    m.shell([*ro, spine], lambda i, j: trimmed if i < 3 else lid)
+    # Panels, a crest on the door, a handle.
+    cuts = [b0 + 0.10] + [b0 + (b1 - b0) * p for p in post] + [b1 - 0.10]
     for s in (-1, 1):
-        m.tube((s * 0.33, 0.21, -1.22), (s * 0.33, 0.21, -1.30), 0.045, 0.045, CHROME, 10)
+        for i, (z0, z1) in enumerate(zip(cuts, cuts[1:])):
+            framed(m, s, s * w, z0 + 0.02, z1 - 0.02, 0.44, belt - 0.05, panel, trimmed)
+            if i == len(cuts) - 2:
+                star(m, s * (w + 0.014), (0.44 + belt - 0.05) / 2, (z0 + z1) / 2, 0.075, trimmed, s)
+                m.box(s * (w + 0.02), belt - 0.10, z0 + 0.07, 0.025, 0.022, 0.08, BRASS)
+        m.box(s * (half - 0.115), 0.215, (zf + zb) / 2, 0.19, 0.03, zf - zb - small - big - 0.02, WOOD_LIGHT)  # the step
+        m.box(s * (half - 0.02), 0.21, (zf + zb) / 2, 0.012, 0.045, zf - zb - small - big, BRASS)
+        for z, r in ((zf, small), (zb, big)):
+            mudguard(m, *sorted((s * (w - 0.02), s * (half - 0.012))), z, r + 0.045, r, paint)
+    # The bonnet, a brass grille with a crystal behind it, straps.
+    n0, n1, nw, nt = b1 - 0.05, front - 0.10, w * 0.70, belt - 0.03
+    a = np.linspace(-0.35, np.pi + 0.35, 13)
+    hull = lambda k: [(np.cos(u) * nw * k, 0.44 + (np.sin(u) * (nt - 0.44) if np.sin(u) > 0 else np.sin(u) * 0.30) * k) for u in a]
+    rows = [(n0, 1.0), ((n0 + n1) / 2, 0.98), (n1, 0.90)]
+    for (za, ka), (zz, kz) in zip(rows, rows[1:]):
+        p, q = hull(ka), hull(kz)
+        for i in range(len(a) - 1):
+            m.poly([(*p[i], za), (*p[i + 1], za), (*q[i + 1], zz), (*q[i], zz)][::-1], paint)
+    for z, k in (((n0 + n1) / 2 + 0.03, 0.975), (n1 - 0.03, 0.915)):
+        p = hull(k)
+        for u, v in zip(p, p[1:]):
+            m.tube((*u, z), (*v, z), 0.014, 0.014, BRASS, 4, False)
+    p = hull(0.93)
+    m.poly([(x, y, n1 + 0.012) for x, y in p], BRASS)
+    p = hull(0.76)
+    m.poly([(x, y, n1 + 0.016) for x, y in p], IRON)
+    for x in np.linspace(-nw * 0.52, nw * 0.52, 6):
+        m.tube((x, 0.36, n1 + 0.022), (x, 0.42 + (nt - 0.44) * 0.72 * np.sqrt(max(0.05, 1 - (x / nw / 0.78) ** 2)), n1 + 0.022), 0.009, 0.009, BRASS, 4, False)
+    for i in range(6):
+        u, v = 2 * np.pi * i / 6, 2 * np.pi * (i + 1) / 6
+        m.poly([(0, 0.49, n1 + 0.055), (np.sin(v) * 0.055, 0.49 + np.cos(v) * 0.075, n1 + 0.028), (np.sin(u) * 0.055, 0.49 + np.cos(u) * 0.075, n1 + 0.028)], CRYSTAL_LIGHT if i % 2 else CRYSTAL)
+    m.lathe([(0.0, nt - 0.005), (0.028, nt), (0.02, nt + 0.03), (0.006, nt + 0.075), (0.0, nt + 0.08)], BRASS, 8, 0, n1 - 0.03)
+    # Bumper, lamps, tail lamps, the trunk on the back.
+    m.tube((-w - 0.05, 0.29, front - 0.03), (w + 0.05, 0.29, front - 0.03), 0.024, 0.024, BRASS, 8)
+    for s in (-1, 1):
+        m.tube((s * 0.22, 0.28, front - 0.18), (s * 0.22, 0.29, front - 0.03), 0.018, 0.018, IRON, 5)
+        m.tube((s * nw * 0.8, 0.50, front - 0.12), (s * (w - 0.03), 0.42, front - 0.075), 0.014, 0.014, BRASS, 5)
+        crystal_lamp(m, s * (w - 0.03), 0.53, front - 0.075, 1.12)
+        crystal_lamp(m, s * (half - 0.075), belt + 0.10, b1 + 0.02, 0.80)
+        m.tube((s * (w - 0.06), belt - 0.02, b1 - 0.02), (s * (half - 0.075), belt - 0.018, b1 + 0.02), 0.018, 0.016, BRASS, 5)
+        crystal_lamp(m, s * (w - 0.02), 0.53, back + 0.08, 0.85, (RUBY, RUBY_LIGHT))
+        m.tube((s * (w - 0.02), 0.41, back + 0.08), (s * (w - 0.08), 0.33, back + 0.28), 0.012, 0.012, BRASS, 5)
+    if trunk:
+        t0, t1 = back + 0.05, min(b0 + 0.03, back + 0.30)
+        m.box(0, 0.33, (t0 + t1) / 2, w * 1.25, 0.24, t1 - t0, WOOD_LIGHT)
+        m.sweep([(t0 - 0.008, 0.57), (t1, 0.57), (t1, 0.62), ((t0 + t1) / 2, 0.645), (t0 - 0.008, 0.61)], -w * 0.635, w * 0.635, WOOD, WOOD)
+        for x in (-w * 0.36, w * 0.36):
+            m.box(x, 0.325, t0 - 0.003, 0.04, 0.29, 0.016, BRASS)
+        m.box(0, 0.54, t0 - 0.008, 0.06, 0.07, 0.02, BRASS)
+    if extra:
+        extra(m, w)
+    parts = [("body", m, (0, 0, 0))]
+    for label, z, r in (("front", zf, small), ("back", zb, big)):
+        wheel_ = spoked(r, rim=rim)
+        x = half - 0.115
+        parts += [("wheel-%s-left" % label, wheel_, (x, r, z)), ("wheel-%s-right" % label, other_side(wheel_), (-x, r, z))]
+    n, low, high = write_parts("kenney_car_kit/%s.glb" % name, parts, 1.0, False, "cars.png")
+    print("%s: %d triangles, %s to %s" % (name, n, low, high))
+
+
+def roof_bags(y, z):
+    """Cases and a rolled blanket for the roof."""
+    def put(m, w):
+        m.box(-0.12, y, z, 0.34, 0.12, 0.30, WOOD_LIGHT)
+        m.box(-0.12, y + 0.045, z, 0.35, 0.02, 0.31, BRASS)
+        m.tube((0.16, y + 0.055, z - 0.16), (0.16, y + 0.055, z + 0.16), 0.06, 0.06, "35583f", 9)
+        rack(m, w + 0.12, z - 0.24, z + 0.24, y - 0.02, BRASS)
+    return put
 
 
 def rack(m, half, z0, z1, y, tint=DARK):
@@ -272,22 +429,14 @@ def police(m, half):
 
 
 def main():
-    car("sedan-sports", INK, 0.65, -1.27, 1.24, (0.66, -0.66), YOURS, (-0.98, 0.58),
-        0.70, 1.08, RED, yours, lean=(0.52, 0.46), posts=(0.42,), radius=0.12, middle=GOLD, spokes=6, lamp=0.42, bar=GOLD, mirror=RED, bulge=0.04)
-    car("sedan", "e8e2d2", 0.75, -1.27, 1.24, (0.66, -0.66), [(-1.3, 0.66), (-0.8, 0.72), (0.5, 0.70), (0.85, 0.66), (1.25, 0.56)], (-0.92, 0.62),
-        0.70, 1.24, CHROME, None, lean=(0.36, 0.30), round_=True, line="b8573f", lamp=0.46, top="b8573f")
-    car("hatchback-sports", "3f8fae", 0.65, -1.40, 1.36, (0.81, -0.81), [(-1.4, 0.72), (0.5, 0.72), (0.98, 0.70), (1.4, 0.52)], (-1.30, 0.70),
-        0.70, 1.10, CHROME, None, lean=(0.50, 0.30), posts=(0.55,), radius=0.13, top=INK, mirror=INK, lamp=0.44)
-    car("suv", "5d8a5a", 0.75, -1.16, 1.32, (0.76, -0.56), [(-1.2, 0.78), (0.6, 0.78), (0.9, 0.76), (1.35, 0.70)], (-1.10, 0.66),
-        0.77, 1.26, "f0ead8", lambda m, h: (rack(m, h, -0.85, 0.15, 1.27), m.tube((0, 0.60, -1.16), (0, 0.60, -1.30), 0.26, 0.25, BLACK, 16), m.tube((0, 0.60, -1.29), (0, 0.60, -1.315), 0.17, 0.17, "f0ead8", 14)),
-        lean=(0.20, 0.08), round_=True, top="f0ead8", lamp=0.56, lip=DARK)
-    car("suv-luxury", "2f3f6e", 0.75, -1.38, 1.42, (0.81, -0.71), [(-1.4, 0.76), (0.6, 0.76), (0.95, 0.73), (1.45, 0.62)], (-1.30, 0.70),
-        0.75, 1.24, CHROME, None, lean=(0.38, 0.22), posts=(0.33, 0.66), lamp=0.52, door=(0.58, -0.02))
-    car("taxi", "f2bf3c", 0.75, -1.38, 1.32, (0.76, -0.76), [(-1.4, 0.68), (-0.85, 0.73), (0.55, 0.72), (0.9, 0.67), (1.35, 0.57)], (-1.02, 0.68),
-        0.72, 1.28, CHROME, lambda m, h: (m.box(0, 1.30, -0.15, 0.40, 0.13, 0.15, "f4f0e6"), m.box(0, 1.33, -0.15, 0.30, 0.05, 0.158, "c4262e"), stripe(m, h, -0.36, 0.36, 0.36, 0.07, INK)),
-        lean=(0.34, 0.30), round_=True, lamp=0.47, line=INK)
-    car("van", "f0ece2", 0.75, -1.38, 1.32, (0.76, -0.76), [(-1.4, 0.74), (0.9, 0.74), (1.1, 0.72), (1.35, 0.66)], (-1.36, 1.14),
-        0.74, 1.30, CHROME, lambda m, h: rack(m, h, -1.0, 0.2, 1.32), lean=(0.34, 0.05), posts=(0.33, 0.66), line="4aa3a0", round_=True, lamp=0.52, door=(0.98, 0.38), radius=0.15)
+    carriage("sedan-sports", "232129", "7a1f27", 0.65, -1.27, 1.24, (0.70, -0.62), (-0.96, 0.36), 1.075, 0.72, rim="7a1f27", cloth="8a232b", lid="7a1f27")
+    carriage("sedan", "6b4530", "caa877", 0.70, -1.27, 1.24, (0.70, -0.60), (-0.98, 0.36), 1.26, 0.77, cloth="35583f", lid="4a2f22")
+    carriage("hatchback-sports", "2c3f66", "4a6288", 0.65, -1.36, 1.32, (0.80, -0.70), (-1.02, 0.44), 1.12, lid="1f2c4a", cloth="c9b68e")
+    carriage("suv", "35513c", "55714f", 0.70, -1.24, 1.32, (0.78, -0.52), (-0.96, 0.44), 1.24, 0.77, lid="263a2c", cloth="b8924e", extra=roof_bags(1.25, -0.30))
+    carriage("suv-luxury", "3a2c50", "5d4a78", 0.72, -1.38, 1.40, (0.85, -0.70), (-1.08, 0.48), 1.27, 0.78, lid="2a2040", cloth="c9b68e", doors=2, rim="38241c")
+    carriage("taxi", "b8862e", "26242c", 0.70, -1.36, 1.32, (0.78, -0.70), (-1.04, 0.42), 1.26, 0.77, lid="26242c", cloth="7a1f27",
+        extra=lambda m, w: (m.box(0, 1.255, -0.2, 0.36, 0.13, 0.05, "26242c"), m.box(0, 1.27, -0.2, 0.31, 0.10, 0.06, "e9c56a")))
+    carriage("van", "8d3b34", "d6c39a", 0.75, -1.38, 1.32, (0.80, -0.72), (-1.10, 0.46), 1.36, 0.80, lid="4a2422", cloth="c9b68e", doors=2, extra=roof_bags(1.37, -0.50))
     box_tops = [(-1.6, 0.42), (0.30, 0.42), (0.42, 0.74), (1.2, 0.72), (1.6, 0.66)]
     car("delivery", "2f6f9e", 0.75, -1.62, 1.55, (1.01, -0.61), box_tops, (0.46, 1.44),
         0.74, 1.30, CHROME, lambda m, h: cargo(m, h, -1.60, 0.40, 0.42, 1.60, "f4f0e6", "e0803a", "e0803a"), lean=(0.26, 0.02), posts=(), door=(1.25, 0.56), lamp=0.50, radius=0.13)

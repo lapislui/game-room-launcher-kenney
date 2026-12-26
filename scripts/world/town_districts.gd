@@ -108,7 +108,6 @@ func _build_streets() -> void:
 	road.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var walk := SurfaceTool.new()
 	walk.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var dashes: Array[Transform3D] = []
 	for piece: Array in cut["pieces"]:
 		var a: Vector2 = piece[0]
 		var b: Vector2 = piece[1]
@@ -119,12 +118,6 @@ func _build_streets() -> void:
 			var near: float = s * hw
 			var far: float = s * (hw + TownPlan.PAVEMENT)
 			_quad(walk, a + side * far, b + side * far, b + side * near, a + side * near, PAVEMENT_LIFT)
-		var length := a.distance_to(b)
-		var t := 2.0
-		while t < length - 2.0:
-			var p := a + dir * t
-			dashes.append(Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.y)), Vector3(p.x, Island.FLAT + ROAD_LIFT + 0.01, p.y)))
-			t += 4.0
 	for c: Vector2 in cut["squares"]:
 		_quad(road, c + Vector2(-hw, -hw), c + Vector2(hw, -hw), c + Vector2(hw, hw), c + Vector2(-hw, hw), ROAD_LIFT)
 	var road_node := MeshInstance3D.new()
@@ -139,20 +132,6 @@ func _build_streets() -> void:
 	walk_node.material_override = Materials.surface("concrete")
 	walk_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(walk_node)
-	var dash := BoxMesh.new()
-	dash.size = Vector3(0.14, 0.01, 1.6)
-	dash.material = Build.material(Color(0.92, 0.9, 0.8), 0.6)
-	var multi := MultiMesh.new()
-	multi.transform_format = MultiMesh.TRANSFORM_3D
-	multi.mesh = dash
-	multi.instance_count = dashes.size()
-	for k in dashes.size():
-		multi.set_instance_transform(k, dashes[k])
-	var dash_node := MultiMeshInstance3D.new()
-	dash_node.name = "StreetLines"
-	dash_node.multimesh = multi
-	dash_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(dash_node)
 
 
 ## A flat quad (corners in order, either winding), facing up.
@@ -261,7 +240,7 @@ func _build_park() -> void:
 	root.add_child(park)
 	var centre := r.get_center()
 	var y := Island.FLAT
-	var grass := Build.box_mesh(Vector3(r.size.x, 0.04, r.size.y), Build.material(Color(0.33, 0.55, 0.24), 0.95), Vector3(centre.x, y + 0.02, centre.y))
+	var grass := Build.box_mesh(Vector3(r.size.x, 0.04, r.size.y), Build.material(Town.LAWN, 0.95), Vector3(centre.x, y + 0.02, centre.y))
 	grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	park.add_child(grass)
 	var path_mat := Materials.surface("concrete", Color(0.8, 0.76, 0.7))
@@ -406,7 +385,7 @@ func _build_sports_field() -> void:
 	root.add_child(field)
 	var c := r.get_center()
 	var y := Island.FLAT
-	var turf := Build.box_mesh(Vector3(r.size.x, 0.04, r.size.y), Build.material(Color(0.2, 0.55, 0.22), 0.9), Vector3(c.x, y + 0.02, c.y))
+	var turf := Build.box_mesh(Vector3(r.size.x, 0.04, r.size.y), Build.material(Town.LAWN, 0.9), Vector3(c.x, y + 0.02, c.y))
 	turf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	field.add_child(turf)
 	var white := Build.material(Color(0.95, 0.95, 0.95), 0.7)

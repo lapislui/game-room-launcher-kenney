@@ -444,7 +444,7 @@ func _build_environment() -> void:
 	for level in 7:
 		_env.set_glow_level(level, level >= 2 and level <= 5)
 	_env.adjustment_enabled = true
-	_env.adjustment_saturation = 1.08
+	_env.adjustment_saturation = 0.96
 	var world_env := WorldEnvironment.new()
 	world_env.name = "WorldEnvironment"
 	world_env.environment = _env

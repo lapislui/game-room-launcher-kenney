@@ -39,6 +39,8 @@ const DUMPSTER_MODEL := "res://assets/models/kenney_city_roads/dumpster.glb"
 const DUMPSTER_SCALE := 6.0
 const BARREL_MODEL := "res://assets/models/kenney_survival/barrel.glb"
 const BARREL_SCALE := 1.6
+const LAWN := Color(0.29, 0.38, 0.15)  # cut grass, a shade off the wild grass round it
+const GARLANDS := [96.5, 109.5, 118.0, 133.0]  # where strings of lights cross Main Street
 const ROAD_Z := 26.0  # the road through town runs along here
 const LAMP_SPACING := 22.0
 ## The fuel station's forecourt, south of the road at the west end of town.
@@ -62,6 +64,7 @@ func build(world: World) -> void:
 	_build_pavements()
 	_build_fuel_station()
 	_build_lamps()
+	_build_garlands()
 	var districts := TownDistricts.new()
 	districts.build(self, _island)
 	night_lights.append_array(districts.night_lights)
@@ -111,28 +114,6 @@ func _build_road() -> void:
 	road.mesh = mesh
 	road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(road)
-	# Dashed centre line (skipping the driveway stretch by the garage).
-	var paint := Build.material(Color(0.92, 0.9, 0.8), 0.6)
-	var dash := BoxMesh.new()
-	dash.size = Vector3(0.14, 0.01, 1.6)
-	dash.material = paint
-	var dashes := MultiMesh.new()
-	dashes.transform_format = MultiMesh.TRANSFORM_3D
-	dashes.mesh = dash
-	var spots: Array[Transform3D] = []
-	for k in range(0, points.size() - 2, 2):
-		var p: Vector2 = points[k]
-		var dir: Vector2 = (points[k + 1] - p).normalized()
-		var basis := Basis(Vector3.UP, atan2(dir.x, dir.y))
-		spots.append(Transform3D(basis, Vector3(p.x, _island.height_at(p.x, p.y) + 0.045, p.y)))
-	dashes.instance_count = spots.size()
-	for k in spots.size():
-		dashes.set_instance_transform(k, spots[k])
-	var dash_node := MultiMeshInstance3D.new()
-	dash_node.name = "RoadLines"
-	dash_node.multimesh = dashes
-	dash_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(dash_node)
 
 
 # ---------------------------------------------------------------- town
@@ -218,8 +199,9 @@ func _neon_sign(building: Node3D, title: String, color: Color, at: Vector3) -> v
 	shop_sign.font_size = 160
 	shop_sign.pixel_size = 0.006
 	shop_sign.outline_size = 18
-	shop_sign.modulate = Color(color.r * 1.3, color.g * 1.3, color.b * 1.3)
-	shop_sign.outline_modulate = Color(color.r, color.g, color.b, 0.45)
+	# Gilded letters with a little of the shop's own colour round them.
+	shop_sign.modulate = Color(0.93, 0.76, 0.42).lerp(color, 0.12)
+	shop_sign.outline_modulate = Color(0.12, 0.08, 0.07)
 	shop_sign.shaded = false
 	shop_sign.position = at
 	building.add_child(shop_sign)
@@ -380,6 +362,21 @@ func _build_lamps() -> void:
 		street_lamp(Vector3(spot.x, y, spot.z), spot_roads[k])
 
 
+## Strings of lanterns and pennants over Main Street, each between two posts.
+func _build_garlands() -> void:
+	for k in GARLANDS.size():
+		var path := Drawn.MODELS + "props/garland%d.glb" % (k % 2)
+		if not ResourceLoader.exists(path):
+			return
+		var garland := StaticBody3D.new()
+		garland.name = "Garland"
+		garland.position = Vector3(GARLANDS[k], Island.FLAT + 0.13, ROAD_Z)
+		root.add_child(garland, true)
+		garland.add_child((load(path) as PackedScene).instantiate())
+		for side: float in [-1.0, 1.0]:
+			garland.add_child(Build.cylinder_shape(0.12, 7.0, Vector3(0, 3.5, side * 6.35)))
+
+
 ## A Kenney model, scaled; null if the file is missing (callers fall back).
 static func kenney_model(kenney_path: String, scale: Vector3) -> Node3D:
 	var path := Drawn.model_path(kenney_path)
@@ -408,7 +405,13 @@ func street_lamp(pos: Vector3, road: Vector2, with_light := true, parent: Node3D
 		lamp.add_child(look)
 		lamp.add_child(Build.cylinder_shape(0.18, 4.6, Vector3(0, 2.3, 0)))
 		var head := Vector3(0, 4.35, -1.3)  # under the end of the arm
-		var glow := Build.box_mesh(Vector3(0.3, 0.03, 0.3), Build.glow_material(Color(1.0, 0.85, 0.6), 3.0), head + Vector3(0, -0.04, 0))
+		var bulb := Vector3(0.3, 0.03, 0.3)
+		var bulb_at := head + Vector3(0, -0.04, 0)
+		if Drawn.model_path(LAMP_MODEL) != LAMP_MODEL:  # inside the drawn lantern's cage
+			bulb = Vector3(0.20, 0.36, 0.20)
+			bulb_at = Vector3(0, 3.84, -1.3)
+			head.y = 3.8
+		var glow := Build.box_mesh(bulb, Build.glow_material(Color(1.0, 0.72, 0.36), 1.6), bulb_at)
 		_night_glow(lamp, glow)
 		if with_light:
 			_lamp_light(lamp, head + Vector3(0, -0.25, 0))

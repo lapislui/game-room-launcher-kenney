@@ -36,6 +36,10 @@ Kenney packs are unzipped by hand into `assets_incoming/` (gitignored). Unpacked
 
 Design: `docs/superpowers/specs/2026-12-26-anime-world-design.md`. Kenney models stay as the fallback.
 
+**Style changed by Keval to a fantasy anime town.** First street done (all shops, towers and houses, streets, lamps, benches, garlands, seven carriages, six people). `Person` in `people.py` has the layered clothes (`robe`, `mantle`, `cape`, `bell`, `plates`, `boot_tops`, `full` hair); `carriage()` in `vehicles.py`; `tools/town/props.py` for street furniture.
+Next in this style: 34 people, truck, delivery, police, ambulance, fire engine, bin lorry, bus, boats, fuel station, traffic lights, industrial zone, harbour, wild trees, then rooms and menus.
+Asked for by Keval after that: dungeons and other anime places, and the items that go with them. Agree the list with Keval first.
+
 1. Look of everything: **done** (`Drawn`, `InkPass`, `shaders/drawn_sky.gdshader`, painted textures). Checked in the Compatibility renderer only; Keval to check on his laptop (Forward+).
 2. People: **done** (`PersonLook`, `tools/hero/people.py`; `CAST` has everyone's looks).
 3. Buildings: shops, flats and houses **done** (`tools/town/buildings.py`). Next: industrial buildings, lamps, traffic lights, benches, power lines, forest trees.

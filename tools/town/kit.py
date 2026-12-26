@@ -16,8 +16,9 @@ SLOTS = 128
 
 # The first six are glass, side by side: shops/world/interiors.gd makes the
 # ground floor's see-through, and night.png lights the ones named here.
-GLASS = {"shop": "4f86b8", "shop_shine": "a6d4ee", "pane": "4a78ac", "pane_shine": "9fcdea", "dim": "466c9c", "dim_shine": "93bfe0"}
-NIGHT = {"shop": "e8a850", "shop_shine": "f6c070", "pane": "f09a3c", "pane_shine": "ffb458"}
+GLASS = {"shop": "4b5a68", "shop_shine": "8fa3ad", "pane": "465463", "pane_shine": "879aa5", "dim": "3b4653", "dim_shine": "74868f"}
+NAMED = {**GLASS, "lamp": "f0b45a", "crystal": "5fb6cf", "crystal_light": "a9e2ea"}  # these glow too, but aren't see-through
+NIGHT = {"lamp": "f0a040", "crystal": "50b8d8", "crystal_light": "90dcec", "shop": "e8a850", "shop_shine": "f6c070", "pane": "f09a3c", "pane_shine": "ffb458"}
 _slots = list(GLASS)
 
 
@@ -36,7 +37,7 @@ def save_pictures(name="town"):
     day = np.zeros((4, SLOTS, 3), np.uint8)
     night = np.zeros((4, SLOTS, 3), np.uint8)
     for i, tint in enumerate(_slots):
-        day[:, i] = rgb(GLASS.get(tint, tint))
+        day[:, i] = rgb(NAMED.get(tint, tint))
         if tint in NIGHT:
             night[:, i] = rgb(NIGHT[tint])
     Image.fromarray(day).save(FOLDER / (name + ".png"))
@@ -98,6 +99,16 @@ class Model:
             self.poly([(x1, y0, z0), (x0, y0, z0), (x0, y1, z1), (x1, y1, z1)][::-1], tint)
         self.poly([(x1, y, z) for z, y in o][::-1], ends or tint)
         self.poly([(x0, y, z) for z, y in o], ends or tint)
+
+    def beam(self, a, b, z, wide, tint, deep=0.09):
+        """A straight timber on a wall facing +z, from (x, y) to (x, y)."""
+        a, b = np.asarray(a, float), np.asarray(b, float)
+        along = (b - a) / np.linalg.norm(b - a)
+        side = np.array([-along[1], along[0]]) * wide / 2
+        c = [a - side, b - side, b + side, a + side]
+        self.poly([(x, y, z + deep) for x, y in c], tint)
+        for p, q in ((c[0], c[1]), (c[2], c[3])):
+            self.poly([(*p, z), (*q, z), (*q, z + deep), (*p, z + deep)], tint)
 
     def tube(self, a, b, r0, r1, tint, sides=8, caps=True):
         a, b = np.asarray(a, float), np.asarray(b, float)

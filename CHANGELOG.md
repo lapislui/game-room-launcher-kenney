@@ -2,6 +2,20 @@
 
 Every update to the Game Room Launcher, newest first. Screenshots are renders from the project, kept in [docs/changelog/](docs/changelog/). The player's guide is [README.md](README.md); the project overview is [PROJECT.md](PROJECT.md).
 
+## A fantasy town, first street — December 2026
+
+![You, Synvy and people from town outside the Game Shop, with your motor carriage](docs/changelog/fantasy-street.jpg)
+
+- **The town is a fantasy town now, to go with your capes:** timber and stone houses, steep tiled roofs, corner turrets, hanging signs, banners, ivy, cobbled streets and stone pavements. The two skyscrapers are a clock tower and a wizard's tower with a crystal.
+
+![Main Street, the tower, the houses and the night](docs/changelog/fantasy-town.jpg)
+
+- **Deeper colours and warmer light:** navy, brick red, cream and gold; the grass, sky and stalls are no longer neon.
+- **Lanterns** on iron posts, and strings of lights and pennants over Main Street.
+- **Cars are motor carriages:** spoked wheels, brass, crystal lamps. Yours is black and red with gold. They drive as before.
+- **Six people in layered clothes like yours:** Tom, Lina, Officer Kim, Meera, Zara and Yuki have capes, coats with gold edges, folded boots and fuller hair. Everyone stands more loosely.
+- Still to do: the other 34 people, the truck, delivery van, police and other working vehicles, the fuel station, traffic lights, the industrial zone and harbour, wild trees.
+
 ## A drawn town, part 1 — December 2026
 
 ![You, Synvy and people from town outside the Game Shop, with your car](docs/changelog/anime-street.jpg)

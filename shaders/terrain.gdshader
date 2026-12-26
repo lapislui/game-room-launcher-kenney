@@ -11,7 +11,7 @@ uniform float grass_tile = 5.0;
 uniform float sand_tile = 5.0;
 uniform float rock_tile = 7.0;
 uniform float sea_level = -1.6;
-uniform vec3 grass_tint : source_color = vec3(0.40, 0.70, 0.40);
+uniform vec3 grass_tint : source_color = vec3(0.37, 0.53, 0.40);
 
 varying vec3 world_pos;
 varying vec3 world_normal;

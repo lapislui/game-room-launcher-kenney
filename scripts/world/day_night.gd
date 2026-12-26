@@ -112,7 +112,7 @@ func _update() -> void:
 	daylight = smoothstep(-0.12, 0.35, height)
 	var golden := 1.0 - smoothstep(0.0, 0.35, absf(height))  # near the horizon
 	sun.light_energy = smoothstep(-0.05, 0.15, height) * 0.62 * (1.0 - overcast * 0.65)
-	sun.light_color = Color(1.0, 0.96, 0.9).lerp(Color(1.0, 0.55, 0.28), golden)
+	sun.light_color = Color(1.0, 0.90, 0.74).lerp(Color(1.0, 0.55, 0.28), golden)
 	sun.visible = height > -0.08
 	moon.light_energy = (1.0 - smoothstep(-0.2, 0.05, height)) * 0.22
 	moon.visible = height < 0.08
@@ -126,10 +126,10 @@ func _update() -> void:
 		_tell_night(height)
 		return
 
-	var top := Color(0.03, 0.04, 0.16).lerp(Color(0.10, 0.40, 0.88), daylight).lerp(Color(0.36, 0.22, 0.56), golden * 0.75)
-	var horizon := Color(0.16, 0.13, 0.36).lerp(Color(0.62, 0.86, 0.98), daylight).lerp(Color(1.0, 0.56, 0.32), golden * 0.85)
-	var light := Color(0.26, 0.26, 0.50).lerp(Color.WHITE, daylight).lerp(Color(1.0, 0.80, 0.62), golden * 0.9)
-	var shade := Color(0.15, 0.14, 0.36).lerp(Color(0.66, 0.79, 0.95), daylight).lerp(Color(0.80, 0.42, 0.52), golden * 0.85)
+	var top := Color(0.03, 0.04, 0.16).lerp(Color(0.17, 0.36, 0.62), daylight).lerp(Color(0.36, 0.22, 0.56), golden * 0.75)
+	var horizon := Color(0.16, 0.13, 0.36).lerp(Color(0.80, 0.84, 0.80), daylight).lerp(Color(1.0, 0.56, 0.32), golden * 0.85)
+	var light := Color(0.26, 0.26, 0.50).lerp(Color(0.98, 0.94, 0.86), daylight).lerp(Color(1.0, 0.78, 0.56), golden * 0.9)
+	var shade := Color(0.15, 0.14, 0.36).lerp(Color(0.60, 0.67, 0.78), daylight).lerp(Color(0.80, 0.42, 0.52), golden * 0.85)
 	var grey := Color(0.56, 0.60, 0.68) * lerpf(0.2, 1.0, daylight)
 	top = top.lerp(grey * 0.85, overcast * 0.8)
 	horizon = horizon.lerp(grey, overcast * 0.7)
@@ -137,7 +137,7 @@ func _update() -> void:
 	shade = shade.lerp(grey * 0.8, overcast * 0.8)
 	# Below the horizon you're looking at far-off sea (high up on a hill or a
 	# paraglider), so the sky's lower half is sea-coloured, not a grey band.
-	var sea := Color(0.14, 0.50, 0.72).lerp(Color(0.05, 0.08, 0.22), 1.0 - daylight).lerp(horizon, 0.25)
+	var sea := Color(0.15, 0.36, 0.48).lerp(Color(0.05, 0.08, 0.22), 1.0 - daylight).lerp(horizon, 0.25)
 	for pair: Array in [["top", top], ["horizon", horizon], ["sea", sea], ["cloud_light", light], ["cloud_shade", shade],
 			["sun_colour", Color(1.0, 0.97, 0.80).lerp(Color(1.0, 0.70, 0.42), golden) if height > -0.08 else Color(0.92, 0.95, 1.0)],
 			["night", 1.0 - daylight], ["turn", hour / 24.0]]:
@@ -167,5 +167,5 @@ func outdoor_ambient() -> Array:
 	if _space:
 		return [Color(0.66, 0.68, 1.0), 0.5]
 	# Shadows are a cool violet blue, as in the characters.
-	var color := Color(0.40, 0.42, 0.85).lerp(Color(0.80, 0.84, 1.0), daylight)
+	var color := Color(0.40, 0.42, 0.85).lerp(Color(0.70, 0.71, 0.92), daylight)
 	return [color.lerp(Color(0.55, 0.58, 0.64), overcast * 0.5), lerpf(0.36, 0.52, daylight) * (1.0 - overcast * 0.2)]  # moonlit nights, not pitch black

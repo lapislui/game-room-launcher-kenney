@@ -151,6 +151,41 @@ def bark():
     return s.tones()
 
 
+def cobbles(seed, down, across, tones, line=0.50):
+    """Rounded stones in rows, each a little different."""
+    s = Sheet(seed, line)
+    for r in range(down):
+        for c in range(across):
+            x = (c + 0.5 + (r % 2) * 0.5) / across + s.rng.normal(0, 0.05) / across
+            y = (r + 0.5) / down + s.rng.normal(0, 0.04) / down
+            w, h = s.rng.uniform(0.41, 0.47) / across, s.rng.uniform(0.40, 0.46) / down
+            t = np.linspace(0, 2 * np.pi, 12, endpoint=False)
+            ring = np.stack([np.sign(np.cos(t)) * np.abs(np.cos(t)) ** 0.6 * w, np.sign(np.sin(t)) * np.abs(np.sin(t)) ** 0.6 * h], 1) * s.rng.uniform(0.92, 1.05, (12, 1))
+            tone = float(s.rng.choice(tones))
+            s.poly(ring + [x, y], tone * 0.86)
+            s.poly(ring * [0.92, 0.84] + [x, y - h * 0.10], tone)
+            if s.rng.random() < 0.35:
+                s.dab(x - w * 0.2, y - h * 0.5, w * 0.8, h * 0.16, 0, tone * 1.10)
+    return s.tones()
+
+
+def flags(seed, tones, line=0.6):
+    """Big paving stones of different widths."""
+    s = Sheet(seed, line)
+    for r in range(5):
+        cuts = np.cumsum(s.rng.uniform(0.7, 1.4, 4))
+        cuts = cuts / cuts[-1] + s.rng.random()
+        for a, b in zip(np.concatenate([[cuts[-1] - 1], cuts[:-1]]), cuts):
+            y0, y1, g = r / 5 + 0.005, (r + 1) / 5 - 0.005, 0.005
+            tone, c = float(s.rng.choice(tones)), 0.012
+            s.poly([(a + g + c, y0), (b - g - c, y0), (b - g, y0 + c), (b - g, y1 - c), (b - g - c, y1), (a + g + c, y1), (a + g, y1 - c), (a + g, y0 + c)], tone)
+            s.dab((a + b) / 2, y0 + 0.02, (b - a) * 0.7, 0.008, 0, tone * 1.08)
+            if s.rng.random() < 0.5:
+                x = s.rng.uniform(a + 0.05, b - 0.05)
+                s.dab(x, s.rng.uniform(y0 + 0.05, y1 - 0.04), 0.09, 0.004, s.rng.uniform(0.3, 1.2), tone * 0.8)
+    return s.tones()
+
+
 def speckled(seed, steps, count, tones, size=0.012):
     s = Sheet(seed)
     s.im = Image.fromarray(np.repeat(np.repeat(blotches(seed, 4, steps), 2, 0), 2, 1).astype(np.float32))
@@ -165,14 +200,14 @@ def cloth(seed, tones=(0.96, 1.0, 1.04)):
 
 PICTURES = {
     "aerial_rocks_02": rock,
-    "asphalt_02": lambda: speckled(21, [(0.35, 0.96), (0.7, 1.0), (1, 1.04)], 160, [0.86, 1.14], 0.010),
+    "asphalt_02": lambda: cobbles(21, 12, 9, [0.90, 0.97, 1.0, 1.05, 1.14]),
     "bark_brown_02": bark,
     "beige_wall_001": lambda: cloth(31, (0.98, 1.0, 1.02)),
     "brick_wall_10": lambda: rows(41, 12, 4, 0.010, [0.9, 1.0, 1.0, 1.1], line=0.66),
     "brown_leather": lambda: cloth(33),
     "brown_planks_05": lambda: rows(42, 8, 1, 0.008, [0.92, 1.0, 1.08], shift=0.37, line=0.5, grain=5),
     "coast_sand_01": lambda: speckled(22, [(0.4, 0.96), (0.7, 1.0), (1, 1.04)], 120, [0.88, 1.08], 0.009),
-    "concrete_pavement": lambda: rows(43, 4, 4, 0.008, [0.97, 1.0, 1.03], shift=0, line=0.72),
+    "concrete_pavement": lambda: flags(43, [0.93, 1.0, 1.0, 1.07]),
     "concrete_tile_facade": lambda: rows(44, 4, 2, 0.006, [0.97, 1.0, 1.03], line=0.75),
     "dark_brick_wall": lambda: rows(45, 12, 4, 0.010, [0.86, 1.0, 1.0, 1.16], line=0.6),
     "dark_wood": lambda: rows(46, 4, 1, 0.003, [0.96, 1.0, 1.05], shift=0.3, line=0.7, grain=8),

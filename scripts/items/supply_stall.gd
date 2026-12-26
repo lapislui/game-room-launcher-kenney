@@ -5,11 +5,11 @@ extends RefCounted
 
 const STALLS := [
 	# sign, x, awning colour, items [id, how many you take]
-	["SEED & SOIL", 107.5, Color(0.35, 0.75, 0.35), [["seeds_tomato", 4], ["seeds_lettuce", 4], ["seeds_sunflower", 4], ["watering_can", 1], ["planter", 1]]],
-	["SUNWORKS", 120.5, Color(1.0, 0.72, 0.2), [["solar_panel", 1], ["battery", 1], ["wind_turbine", 1], ["solar_lamp", 2], ["rain_barrel", 1]]],
-	["BUILDERS' YARD", 94.5, Color(0.9, 0.45, 0.2), [["planks", 16], ["stone", 16], ["glass", 8], ["wall_shelf", 1], ["wall_lamp", 1], ["poster", 1]]],
-	["HOME & GARDEN", 146.5, Color(0.55, 0.4, 0.85), [["potted_plant", 1], ["rug", 1], ["bench", 1], ["table", 1]]],
-	["ROAD READY", 133.5, Color(0.25, 0.6, 1.0), [["repair_kit", 1], ["lantern", 1], ["paraglider", 1], ["fishing_rod", 1], ["binoculars", 1], ["storage_crate", 1]]],
+	["SEED & SOIL", 107.5, Color(0.42, 0.10, 0.11), [["seeds_tomato", 4], ["seeds_lettuce", 4], ["seeds_sunflower", 4], ["watering_can", 1], ["planter", 1]]],
+	["SUNWORKS", 120.5, Color(0.11, 0.17, 0.30), [["solar_panel", 1], ["battery", 1], ["wind_turbine", 1], ["solar_lamp", 2], ["rain_barrel", 1]]],
+	["BUILDERS' YARD", 94.5, Color(0.13, 0.27, 0.17), [["planks", 16], ["stone", 16], ["glass", 8], ["wall_shelf", 1], ["wall_lamp", 1], ["poster", 1]]],
+	["HOME & GARDEN", 146.5, Color(0.62, 0.42, 0.15), [["potted_plant", 1], ["rug", 1], ["bench", 1], ["table", 1]]],
+	["ROAD READY", 133.5, Color(0.25, 0.15, 0.36), [["repair_kit", 1], ["lantern", 1], ["paraglider", 1], ["fishing_rod", 1], ["binoculars", 1], ["storage_crate", 1]]],
 ]
 const WIDTH := 2.8
 const DEPTH := 0.7

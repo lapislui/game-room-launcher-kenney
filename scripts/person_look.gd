@@ -11,7 +11,7 @@ const SCALE := 0.97
 const BLEND := 0.2
 ## Pose: [the clip for the whole body, a HeroMoves move for the arms].
 const CLIPS := {
-	"stand": ["idle", ""], "walk": ["walk", ""], "jog": ["jog", ""], "sit": ["sit", ""], "sit_read": ["sit", "read"], "sit_sip": ["sit", "read"],
+	"stand": ["idle", ""], "stand_other": ["idle", ""], "walk": ["walk", ""], "jog": ["jog", ""], "sit": ["sit", ""], "sit_read": ["sit", "read"], "sit_sip": ["sit", "read"],
 	"sit_wave": ["sit", "wave"], "wave": ["idle", "wave"], "knock": ["idle", "grasp"], "strum": ["idle", "read"], "tinker": ["idle", "read"],
 }
 const STRIDE := {"walk": 1.25, "jog": 4.4}
@@ -91,6 +91,8 @@ static func _make_library(player: AnimationPlayer, skeleton: Skeleton3D) -> Anim
 						clip.rotation_track_insert_key(to, turn * move.length + move.track_get_key_time(track, key), move.track_get_key_value(track, key))
 		else:
 			_relax(clip, skeleton)
+			if CLIPS[pose][0] == "idle":
+				_sway(clip, skeleton, 1.0 if pose == "stand" else -1.0)
 		out.add_animation(pose, clip)
 	return out
 
@@ -105,6 +107,28 @@ static func _relax(clip: Animation, skeleton: Skeleton3D) -> void:
 			if clip.track_get_type(track) == Animation.TYPE_ROTATION_3D and clip.track_get_path(track).get_concatenated_subnames() == "upperarm_" + side:
 				for key in clip.track_get_key_count(track):
 					clip.track_set_key_value(track, key, fix * (clip.track_get_key_value(track, key) as Quaternion))
+
+
+## Weight on one leg, one elbow bent more than the other, head a little on one side.
+static func _sway(clip: Animation, skeleton: Skeleton3D, way: float) -> void:
+	for lean: Array in [["spine_01", 0.05], ["spine_03", -0.08], ["head", 0.06]]:
+		_turn(clip, skeleton, lean[0], Basis(Vector3.BACK, float(lean[1]) * way))
+	_turn(clip, skeleton, "spine_02", Basis(Vector3.UP, 0.10 * way))
+	for side: String in ["l", "r"]:
+		var arm := skeleton.get_bone_global_rest(skeleton.find_bone("hand_" + side)).origin - skeleton.get_bone_global_rest(skeleton.find_bone("lowerarm_" + side)).origin
+		var bend := 0.55 if (side == "l") == (way > 0.0) else 0.25
+		_turn(clip, skeleton, "lowerarm_" + side, Basis(arm.cross(Vector3.BACK).normalized(), bend))
+
+
+## Turns a bone, in the model's own directions, all through a clip.
+static func _turn(clip: Animation, skeleton: Skeleton3D, bone: String, turn: Basis) -> void:
+	var index := skeleton.find_bone(bone)
+	var parent := skeleton.get_bone_global_rest(skeleton.get_bone_parent(index)).basis.orthonormalized()
+	var fix := (parent.inverse() * turn * parent).get_rotation_quaternion()
+	for track in clip.get_track_count():
+		if clip.track_get_type(track) == Animation.TYPE_ROTATION_3D and clip.track_get_path(track).get_concatenated_subnames() == bone:
+			for key in clip.track_get_key_count(track):
+				clip.track_set_key_value(track, key, fix * (clip.track_get_key_value(track, key) as Quaternion))
 
 
 static func _above(skeleton: Skeleton3D, path: NodePath, from: int) -> bool:
@@ -162,6 +186,8 @@ func animate(delta: float, pose: String, speed: float, _look_pitch := 0.0, _lean
 	if _outfit:
 		_outfit.animate(delta)
 	var clip := pose if CLIPS.has(pose) else "stand"
+	if clip == "stand" and _file.hash() % 2:
+		clip = "stand_other"
 	if pose == "walk" and speed > JOG_FROM:
 		clip = "jog"
 	_play(clip)

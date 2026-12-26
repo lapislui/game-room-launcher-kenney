@@ -48,7 +48,125 @@ class Person(Character):
     def head_ring(self, t, sides=30, grow=0.0):
         return super().head_ring(t, sides, grow)
 
-    def arms(self, sleeve, skin, bare=0.0, puff=1.0):
+    # The clothes you and Synvy wear, with half the points.
+
+    def cloth(self, sheet, outside, lining, weights, thick=0.006, shape=None):
+        sheet = np.asarray(sheet, float)
+        for axis, most in ((0, 8), (1, 29)):
+            n = sheet.shape[axis]
+            if n > most:
+                sheet = np.take(sheet, np.round(np.linspace(0, n - 1, most)).astype(int), axis)
+        super().cloth(sheet, outside, lining, weights, thick, shape)
+
+    def trim(self, path, tint=GOLD, wide=0.007, weights=None, shine=0.6, shape=None):
+        path = np.asarray(path, float)
+        if len(path) > 29:
+            path = path[np.round(np.linspace(0, len(path) - 1, 29)).astype(int)]
+        points, faces = tube(path, wide, wide * 0.7, sides=4)
+        self.body.add(points, faces, tint, weights(points) if weights else self.like_body(points), shine)
+
+    def ring_round(self, bone, at, along, radius, tint=GOLD, thick=0.008, shine=0.6, deep=None):
+        along = np.asarray(along, float) / np.linalg.norm(along)
+        side = np.cross(along, (0, 0, 1))
+        side /= np.linalg.norm(side)
+        up = np.cross(side, along)
+        a = np.linspace(0, 2 * np.pi, 13)
+        points, faces = tube(np.asarray(at) + np.outer(np.cos(a), side) * radius + np.outer(np.sin(a), up) * (deep or radius), thick, sides=4, up=along)
+        self.body.add(points, faces, tint, self.on(bone, len(points)), shine)
+
+    def scalp(self, tint, low=0.42, grow=0.010):
+        self.cap_of_hair(tint, low, grow)
+
+    def combed(self, turn, high, low, flick, wide, tint, swirl=0.0, grow=0.016, lift=0.0, flat=0.34, away=1.0, shape=None, weights=None):
+        self.comb(turn, high, low, flick, wide, tint, swirl, grow, lift, away)
+
+    def cape(self, tint, lining, trim, low=0.45, spread=1.0, side=1.75):
+        """Hangs down the back from the shoulders and sways with the legs."""
+        us, vs = np.linspace(-1, 1, 25), np.linspace(0, 1, 8)
+        rows = []
+        for v in vs:
+            a = np.pi + us * side
+            wide = curve([(0, 0.12), (0.12, 0.195), (0.4, 0.235), (1, 0.31)], v) * (1 - 0.1 * self.slim) * spread
+            deep = curve([(0, 0.09), (0.12, 0.125), (0.4, 0.17), (1, 0.255)], v) * spread
+            fold = np.sin(us * 13) * 0.018 * smooth(0.1, 0.8, v)
+            rows.append(np.stack([np.sin(a) * (wide + fold), 1.46 + (low - 1.46) * v - 0.05 * np.abs(us) ** 3 * -v, np.cos(a) * (deep + fold) - 0.01], 1))
+        rows = np.array(rows)
+        def hold(points):
+            p = np.asarray(points, float).reshape(-1, 3)
+            up = smooth(0.95, 1.25, p[:, 1])[:, None]
+            return self.on("spine_03", len(p)) * up + self.skirt(p, 0.45, 1.05) * (1 - up)
+        self.cloth(rows, tint, lining, hold, 0.008)
+        for edge in (rows[:, 0], rows[-1], rows[:, -1]):
+            self.trim(edge, trim, 0.0075, hold)
+
+    def bell(self, tint, lining, trim, start=0.45, wide=0.085, end=0.98):
+        """A sleeve that opens out towards the wrist."""
+        for side in "lr":
+            elbow, wrist = self.base.at["lowerarm_" + side], self.base.at["hand_" + side]
+            along = wrist - elbow
+            n = along / np.linalg.norm(along)
+            u = np.cross(n, (0, 0, 1))
+            u /= np.linalg.norm(u)
+            v = np.cross(u, n)
+            a = np.linspace(0, 2 * np.pi, 13)
+            thin = 1 - 0.18 * self.slim
+            rows = [elbow + along * (start + (end - start) * k) + (np.outer(np.cos(a), u) + np.outer(np.sin(a), v)) * (0.050 + (wide - 0.050) * k ** 1.4) * thin for k in np.linspace(0, 1, 4)]
+            points = np.array(rows)
+            for tone, sheet, flip in ((tint, points, False), (lining, points * 0.98 + (elbow + along * 0.7) * 0.02, True)):
+                p = sheet.reshape(-1, 3)
+                f = outfits.grid(4, 13, False)
+                x, y, z = p[f[:, 0]], p[f[:, 1]], p[f[:, 2]]
+                mid = elbow + np.outer(((x - elbow) @ n), n)
+                if (np.einsum("ij,ij->i", np.cross(y - x, z - x), x - mid).sum() < 0) != flip:
+                    f = f[:, ::-1]
+                self.body.add(p, f, tone, self.on("lowerarm_" + side, len(p)))
+            self.trim(rows[-1], trim, 0.007, lambda p: self.on("lowerarm_" + side, len(p)))
+
+    def boot_tops(self, tint, trim, high=0.62):
+        """A folded cuff and a line of trim at the top of the boots."""
+        for side in "lr":
+            knee, ankle = self.base.at["calf_" + side], self.base.at["foot_" + side]
+            at = lambda k: ankle + (knee - ankle) * k
+            points, faces = tube(np.array([at(high - 0.10), at(high - 0.09), at(high), at(high + 0.01)]), [0.070, 0.084, 0.088, 0.072], sides=10)
+            self.body.add(points, faces, tint, self.on("calf_" + side, len(points)), 0.1)
+            self.ring_round("calf_" + side, at(high - 0.10), knee - ankle, 0.080, trim, 0.007)
+
+    def shoulder_plates(self, tint, trim):
+        """Two layers of armour on each shoulder."""
+        for s, side in ((1, "l"), (-1, "r")):
+            joint = self.base.at["upperarm_" + side]
+            for k, (out, drop, r) in enumerate(((0.018, -0.026, 0.078), (0.052, -0.062, 0.070))):
+                up = np.array([s * (0.45 + 0.35 * k), 1.0, 0.0])
+                up /= np.linalg.norm(up)
+                over, fore = np.cross(up, (0, 0, 1)), np.array([0, 0, 1.0])
+                a, b = np.meshgrid(np.linspace(0, 2 * np.pi, 15), np.linspace(0.02, 1.35, 5))
+                rows = joint + [s * out, drop, 0] + (np.cos(b)[..., None] * up * 0.80 + (np.sin(b) * np.cos(a))[..., None] * over + (np.sin(b) * np.sin(a))[..., None] * fore) * r
+                hold = lambda p: self.mix(len(np.reshape(p, (-1, 3))), **{"upperarm_" + side: 0.3, "spine_03": 0.7})
+                points, f = rows.reshape(-1, 3), outfits.grid(5, 15, False)
+                x, y, z = points[f[:, 0]], points[f[:, 1]], points[f[:, 2]]
+                if np.einsum("ij,ij->i", np.cross(y - x, z - x), x - joint).sum() < 0:
+                    f = f[:, ::-1]
+                self.body.add(points, f, tint, hold(points), 0.3)
+                self.trim(rows[-1], trim, 0.0065, hold)
+
+    def lacing(self, tint, low=1.10, high=1.34, wide=0.030, grow=0.018):
+        """Crossed cords up the front."""
+        ys = np.linspace(low, high, 6)
+        for way in (-1, 1):
+            self.trim([self.on_torso(way * wide * (-1) ** i, y, grow) for i, y in enumerate(ys)], tint, 0.004)
+
+    def fuller(self, tint, shade, seed):
+        """More locks over the crown and sides, with points that lift off."""
+        rng = np.random.default_rng(seed + 40)
+        self.cap_of_hair(tint, 0.44, 0.030, 0.84)
+        points, faces = ball((0, self.CROWN - 0.035, self.MIDDLE - 0.006), (0.088, 0.078, 0.094), 7, 14)  # height at the crown
+        self.body.add(points, faces, tint, self.on("head", len(points)), 0.05)
+        for high, low, count, flick, wide, grow, start in ((0.90, 0.40, 11, 0.045, 0.036, 0.030, 1.15), (0.97, 0.55, 10, 0.040, 0.038, 0.040, 0.95)):
+            for k in range(count):
+                turn = start + (2 * np.pi - 2 * start) * (k + 0.5 + rng.uniform(-0.2, 0.2)) / count
+                self.comb(turn, high, low + rng.uniform(-0.04, 0.04), flick * rng.uniform(0.7, 1.3), wide, shade if k % 4 == 1 else tint, rng.uniform(-0.25, 0.25), grow, -0.18, 0.5)
+
+    def arms(self, sleeve, skin, bare=0.0, puff=1.0, covered=False):
         """bare: how much of the arm shows below the sleeve (0 to 1)."""
         thin = (1 - 0.24 * self.slim) * puff
         b = self.base.at
@@ -65,6 +183,10 @@ class Person(Character):
             w = self.limb(along, "upperarm_" + side, "lowerarm_" + side, 0.52)
             top = smooth(0.2, 0.0, along)[:, None]
             self.body.add(points, faces, (along > 1 - bare, sleeve, skin) if bare else sleeve, w * (1 - top) + self.like_body(points) * top)
+            if covered:  # by a short cape, or nothing to round off
+                continue
+            points, faces = ball(shoulder + [-0.012 * sign, -0.018, 0], (0.056 * thin, 0.060, 0.060), 6, 10)  # rounds off the joint
+            self.body.add(points, faces, sleeve, self.mix(len(points), **{"upperarm_" + side: 0.5, "spine_03": 0.5}))
 
     def legs(self, tint, skin, bare=0.0, loose=1.0):
         b = self.base.at
@@ -362,7 +484,7 @@ def make(base, look):
     wear = g("wear", "tee")
     bare = g("bare", {"tee": 0.62, "dress": 0.70, "bib": 0.55}.get(wear, 0.0))
     long_skirt = wear == "dress" or g("skirt")
-    c.arms(top if wear not in ("coat", "jacket") else g("over"), skin, bare, 1.08 if wear in ("hoodie", "coat", "jacket") else 1.0)
+    c.arms(top if wear not in ("coat", "jacket") else g("over"), skin, bare, 1.08 if wear in ("hoodie", "coat", "jacket") else 1.0, bool(g("mantle")) or not g("robe"))
     c.legs(low if not long_skirt else g("tights", skin), skin, g("shorts", 0.0), g("loose", 1.06))
     c.small_parts(skin, g("shoes", "3a2b2b"), g("boot", 0.0))
     c.trunk(top, 0.96, 1.54, 0.008)
@@ -390,7 +512,7 @@ def make(base, look):
     elif wear == "uniform":
         c.neckband(top, 0.035, 0.026)
         c.buttons(accent, 5)
-        for x in (-1, 1):
+        for x in () if g("plates") else (-1, 1):
             points, faces = block((x * 0.155, 1.475, 0.0), (0.075, 0.014, 0.05))
             c.body.add(points, faces, accent, c.like_body(points), 0.4)
         points, faces = ball(c.on_torso(0.075, 1.36, 0.016), (0.017, 0.02, 0.007), 5, 6)
@@ -424,6 +546,34 @@ def make(base, look):
         c.strand([(0.03, 1.50, 0.10), (0.045, 1.40, 0.145), (0.05, 1.26, 0.15), (0.05, 1.16, 0.145)], 0.034, g("scarf"), 0.35, up=(0, 0, 1), weights=c.like_body, tip=0.9)
     if g("stethoscope"):
         c.line([(-0.02, 1.33, 0.170), (-0.07, 1.42, 0.135), (-0.085, 1.50, 0.03), (0, 1.515, -0.065), (0.085, 1.50, 0.03), (0.07, 1.42, 0.135), (0.03, 1.33, 0.170)], "2b2d42", 0.006)
+    # Layers: a coat's skirts, a cape, a mantle, armour, cuffs, boots.
+    lining = g("lining", "4a2226")
+    if g("robe"):
+        c.trunk(g("robe"), 0.94, 1.50, 0.016)
+        c.plate(top, 0.95, 1.47, [(0, 0.50), (0.45, 0.24), (1, 0.16)], 0.030)
+        for x in (-1, 1):
+            c.trim([c.on_torso(x * (0.070 - 0.045 * k), 1.46 - 0.46 * k, 0.030) for k in np.linspace(0, 1, 7)], accent, 0.0065)
+        c.coat(g("robe"), accent, g("robe_low", 0.52), 0.10, 0.16)
+        c.belt(1.03, g("strap", "4a2f22"), accent)
+    if g("lacing"):
+        c.lacing(g("lacing"), grow=0.034 if g("robe") else 0.018)
+    if g("bell"):
+        c.bell(g("bell"), lining, accent)
+    elif g("cuffs"):
+        c.cuffs(accent, 0.55, 0.054)
+        c.cuffs(accent, 0.86, 0.046)
+    if g("cape"):
+        c.cape(g("cape"), lining, accent, g("cape_low", 0.42))
+    if g("mantle"):
+        c.capelet(g("mantle"), lining, accent, g("mantle_low", 1.19), g("opening", ((0, 0.45), (0.3, 0.32), (0.6, 0.55), (1, 0.85))), 0.93)
+        points, faces = ball((0, 1.452, 0.118), (0.017, 0.017, 0.010), 5, 8)
+        c.body.add(points, faces, g("gem", accent), c.on("spine_03", len(points)), 0.6)
+    if g("high_collar"):
+        c.collar(g("high_collar"), lining, accent, 0.085, 0.5, 0.04)
+    if g("plates"):
+        c.shoulder_plates(g("plates"), accent)
+    if g("boot_tops"):
+        c.boot_tops(g("boot_tops"), accent, g("boot", 0.6) + 0.02)
     dark, light = EYES[g("eyes", "brown")]
     lash = "2a1c18" if slim < 0.5 else "1f1416"
     eyes = {"wide": 0.0195, "high": 0.029 if slim else 0.0245, "slant": g("slant", 0.05 if slim else 0.09), "dark": dark, "light": light, "flick": 0.004 if slim else 0.002}
@@ -436,6 +586,8 @@ def make(base, look):
         if hat and style in ("spiky", "curls"):
             style = "neat"
         c.hair(style, hair, shade, g("fringe", "swept"), g("seed", 1))
+        if g("full") and not hat:
+            c.fuller(hair, shade, g("seed", 1))
     if hat:
         c.hat(hat, g("hat_tint", top), g("band", "2b2d42"))
     if g("beard"):
@@ -454,22 +606,22 @@ TAN, OLIVE, BROWN, DEEP, PALE = "d9a274", "c98d5e", "9a633f", "74472f", "f3cfae"
 CAST = {
     "Asha": dict(body="f", skin=BROWN, hair="2a1c22", style="braid", fringe="parted", eyes="amber", wear="bib", top="f2b84b", low="3f7a4c", hat="straw", hat_tint="e9cf8e", band="3f7a4c", boot=0.35, shoes="6b3d22"),
     "Ravi": dict(skin=BROWN, hair="221a22", style="spiky", eyes="brown", wear="jacket", top=WHITE, low="3a3f55", over="c8492f", hat="cap", hat_tint="c8492f"),
-    "Meera": dict(body="f", skin=TAN, hair="33203a", style="long", fringe="parted", eyes="violet", wear="dress", top="7a58b8", low="7a58b8", collar=WHITE, tights="3a2f4a", shoes="4a2c4c", boot=0.45),
-    "Tom": dict(hair="b8793a", style="spiky", fringe="spiky", eyes="green", wear="hoodie", top="3d4a7a", low="2f3140", accent="f2c14e", shoes="d8432f"),
-    "Lina": dict(body="f", skin=PALE, hair="e0b255", style="twin", fringe="straight", eyes="blue", wear="shirt", top=WHITE, low=NAVY, skirt=NAVY, hem=0.70, tie="c8342f", tights="26273a", collar=NAVY, shoes="3a2430"),
+    "Meera": dict(body="f", skin=TAN, hair="3a2440", style="long", fringe="parted", full=True, eyes="violet", wear="dress", top="4a3468", low="4a3468", bare=0.0, hem=0.34, flare=0.15, collar="d8c7a0", robe="6a4c8c", robe_low=0.44, mantle="4a3468", lining="8a6a3a", bell="6a4c8c", gem="5cc4e6", tights="2a2030", shoes="3a2430", boot=0.45),
+    "Tom": dict(hair="a86a34", style="spiky", fringe="spiky", full=True, eyes="green", wear="shirt", top="d8c7a0", low="38323a", collar="d8c7a0", robe="35513c", robe_low=0.62, high_collar="35513c", mantle="4a3a2c", mantle_low=1.24, lining="263a2c", strap="4a2f22", cuffs=True, shoes="4a2f22", boot=0.62, boot_tops="6b4530"),
+    "Lina": dict(body="f", skin=PALE, hair="d6a852", style="twin", fringe="straight", full=True, eyes="blue", wear="shirt", top="e4dac2", low="2c3654", skirt="2c3654", hem=0.62, flare=0.13, collar="e4dac2", robe="2c3654", robe_low=0.70, lacing="c79a3e", mantle="7a2a2c", lining="caa877", tights="2a2630", cuffs=True, shoes="4a2f22", boot=0.55, boot_tops="6b4530"),
     "Old Joe": dict(skin="e3b48e", hair="d9d6d2", style="neat", eyes="grey", wear="jacket", top="b9a27c", low="5a4a3a", over="6b4a34", beard="full", hat="cap", hat_tint="7a6248", tilt=0.002),
     "Dev": dict(skin=OLIVE, hair="1f1b24", style="spiky", eyes="brown", wear="bib", top="d9dce4", low="34508a", shoes="4a3226", boot=0.3, scarf="c8342f"),
     "Priya": dict(body="f", skin=BROWN, hair="241a22", style="pony", eyes="amber", wear="shirt", top="d8432f", low="2f3850", bare=0.55, hat="cap", hat_tint="d8432f"),
     "Dr. Okafor": dict(skin=DEEP, hair="1c1719", style="neat", eyes="brown", wear="coat", top="7fb2cc", low="3a4158", over=WHITE, accent="9fc4d6", glasses="1a1a20", stethoscope=True, tie=NAVY),
-    "Officer Kim": dict(body="f", skin=PALE, hair="1f1c2a", style="bun", fringe="swept", eyes="grey", wear="uniform", top="2f4a86", low="232c4c", belt="1c1c26", hat="peak", hat_tint="2f4a86", boot=0.4, shoes="1c1c26", slant=0.12),
+    "Officer Kim": dict(body="f", skin=PALE, hair="1f1c2a", style="bun", fringe="swept", eyes="grey", wear="uniform", top="26304e", low="24232b", robe="2c3a62", robe_low=0.55, high_collar="26304e", plates="8a8f9c", cape="26304e", lining="7a1f27", cuffs=True, hat="peak", hat_tint="26304e", boot=0.66, boot_tops="35303a", shoes="24232b", strap="24232b", slant=0.12),
     "Marco": dict(skin=TAN, hair="4a2a1c", style="neat", eyes="green", wear="jacket", top="2b2d42", low="b8862e", over="d9a13b", accent="f2f0c8", beard="stache", hat="hard", hat_tint="c8342f", boot=0.6, shoes="26262e", loose=1.18),
     "Ms. Haddad": dict(body="f", skin=TAN, eyes="green", wear="coat", top=CREAM, low="5a4660", over="8a6a9a", hat="hijab", hat_tint="b48ac0", glasses="7a4a2c", hair="3a2a24"),
     "Ines": dict(body="f", skin=PALE, hair="a94b39", style="bun", fringe="straight", eyes="green", wear="dress", top="3f6f63", low="3f6f63", glasses="7a4a2c", bare=0.0, tights="33403c", shoes="5a3526", boot=0.3),
     "Captain Nils": dict(skin="e8b48c", hair="e6e2dc", style="neat", eyes="blue", wear="uniform", top=NAVY, low=WHITE, beard="full", hat="peak", hat_tint=WHITE, band=NAVY),
-    "Yuki": dict(body="f", skin=PALE, hair="7fb6d8", style="bob", fringe="straight", eyes="blue", wear="shirt", top=WHITE, low="3a2f3a", apron="4a3a34", shoes="4a2c2c"),
+    "Yuki": dict(body="f", skin=PALE, hair="7ba4bf", style="bob", fringe="straight", full=True, eyes="blue", wear="dress", top="e4dac2", low="3c3038", bare=0.0, skirt="5a3a34", hem=0.50, flare=0.13, collar="e4dac2", lacing="3a2a24", bell="e4dac2", apron="7a5a40", mantle="7a2a2c", mantle_low=1.27, lining="caa877", tights="2a2630", shoes="4a2f22", boot=0.5, boot_tops="6b4530"),
     "Sam": dict(skin=OLIVE, hair="3a2a30", style="spiky", eyes="amber", wear="shirt", top="3f9a62", low="3a4158", apron="f2e6c4", bare=0.5),
     "Big Lou": dict(skin="e8b08c", hair="7a4426", style="ring", eyes="brown", wear="shirt", top=WHITE, low="4a4d63", stout=1.0, apron="d8e2ea", hat="chef", beard="stache", scarf="c8342f", loose=1.12),
-    "Zara": dict(body="f", skin=BROWN, hair="d8588a", style="twin", fringe="swept", eyes="violet", wear="hoodie", top="3a2f5a", low="22222e", accent="3fd0e0", shoes="d8588a", shorts=0.55),
+    "Zara": dict(body="f", skin=BROWN, hair="b84c78", style="twin", fringe="swept", full=True, eyes="violet", wear="tee", top="24232b", low="2a2630", accent="c79a3e", robe="3a2c50", robe_low=0.66, high_collar="3a2c50", mantle="24232b", mantle_low=1.26, lining="8a2a58", cuffs=True, gem="b84c78", bare=0.0, shoes="2a2028", boot=0.66, boot_tops="5a2a48", strap="7a1f4a"),
     "Hugo": dict(skin="ecc09a", hair="5a4030", style="neat", fringe="parted", eyes="blue", wear="uniform", top="b8432f", low="2f3850", hat="peak", hat_tint="b8432f", beard="stache"),
     "Nadia": dict(body="f", skin=TAN, hair="4a2c2c", style="bob", fringe="swept", eyes="brown", wear="jacket", top=WHITE, low="34406a", over="34406a", skirt="34406a", hem=0.66, flare=0.03, tights="2c2430", trimmed=False),
     "Elena": dict(body="f", skin=PALE, hair="6a4a8a", style="long", fringe="parted", eyes="violet", wear="dress", top="2b2d42", low="2b2d42", bare=0.0, hem=0.42, tights="2b2430", accent=GOLD, scarf="b8862e"),
