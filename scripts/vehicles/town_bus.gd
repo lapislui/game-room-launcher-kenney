@@ -1,6 +1,6 @@
 class_name TownBus
 extends AnimatableBody3D
-## The town bus: a box-built single-decker (no Kenney kit has a bus) that
+## The town's omnibus (tools/town/vehicles.py; box-built if its file is missing) that
 ## ServiceFleet drives round its loop of stops. Waiting at a stop, E gets you
 ## on: you sit by a window and ride along (the bus carries you), and standing
 ## up gets you off on the pavement side, best done at a stop.
@@ -10,6 +10,8 @@ const WIDTH := 2.4
 const HEIGHT := 3.0
 const FLOOR := 0.55  # the floor inside, over the road
 const ROUTE_NAME := "TOWN LOOP"
+
+const MODEL := Drawn.MODELS + "vehicles/bus.glb"
 
 var traffic: TownTraffic
 var vehicle: TownTraffic.Vehicle
@@ -22,6 +24,28 @@ var _last_yaw := 0.0
 ## The bus body, built along +z (the Car Kit's way round), origin at the
 ## middle of the floor plan on the road.
 static func build_model() -> Node3D:
+	var drawn := TownTraffic.car_model(MODEL)
+	if drawn == null:
+		return _box_model()
+	var board := _route_label()
+	board.scale = Vector3.ONE / TownTraffic.SCALE
+	board.modulate = Color(0.93, 0.76, 0.42)
+	board.position = Vector3(0, 2.64, 3.52) / TownTraffic.SCALE
+	drawn.add_child(board)
+	return drawn
+
+
+static func _route_label() -> Label3D:
+	var label := Label3D.new()
+	label.text = ROUTE_NAME
+	label.font_size = 40
+	label.pixel_size = 0.004
+	label.modulate = Color(0.1, 0.05, 0.0)
+	label.outline_size = 0
+	return label
+
+
+static func _box_model() -> Node3D:
 	var model := Node3D.new()
 	model.name = "Model"
 	var paint := Build.material(Color(0.12, 0.55, 0.62), 0.5, 0.1)
@@ -52,12 +76,7 @@ static func build_model() -> Node3D:
 	# The route board over the windscreen.
 	var board := Build.box_mesh(Vector3(1.6, 0.26, 0.04), Build.glow_material(Color(1.0, 0.7, 0.15), 1.6), Vector3(0, window_high + 0.22, half_l + 0.04))
 	model.add_child(board)
-	var label := Label3D.new()
-	label.text = ROUTE_NAME
-	label.font_size = 40
-	label.pixel_size = 0.004
-	label.modulate = Color(0.1, 0.05, 0.0)
-	label.outline_size = 0
+	var label := _route_label()
 	label.position = Vector3(0, window_high + 0.22, half_l + 0.07)
 	model.add_child(label)
 	# Seats in pairs either side of the aisle.

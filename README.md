@@ -28,6 +28,10 @@ A game launcher you walk around in. Your installed PC games are real-size game c
 
 The full list of updates, with every screenshot, is in [CHANGELOG.md](CHANGELOG.md).
 
+**The rest of the town.** The harbour, the working streets, the other 34 people, the bus and every working vehicle, and the wild trees all match the fantasy town now.
+
+![The quay with its crane and lighthouse, and the ferry](docs/changelog/rest-of-town.jpg)
+
 **The first dungeon.** Join the Adventurers' Guild on Park Avenue, take a quest, ride the lift down to the Crystal Mine, and fight your way to the golem at the bottom. Swords to forge, potions, chests and crystals.
 
 ![The Golem's Hall, the Bat Hall, the way in and the Ore Cave](docs/changelog/crystal-mine.jpg)
@@ -36,7 +40,7 @@ The full list of updates, with every screenshot, is in [CHANGELOG.md](CHANGELOG.
 
 ![The Keys tab in Settings, and the hints in the room](docs/changelog/keys.jpg)
 
-**The town is a fantasy anime town now, like you and Synvy.** Timber houses, cobbled streets, lanterns, a clock tower and a wizard's tower, motor carriages with crystal lamps, and people in capes. More of it to come.
+**The town is a fantasy anime town now, like you and Synvy.** Timber houses, cobbled streets, lanterns, a clock tower and a wizard's tower, motor carriages with crystal lamps, and people in capes.
 
 ![You, Synvy and people from town outside the Game Shop](docs/changelog/fantasy-street.jpg)
 

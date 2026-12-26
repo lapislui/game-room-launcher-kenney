@@ -124,21 +124,31 @@ func _shelter(stop: Dictionary) -> StaticBody3D:
 	body.position = Vector3(centre.x, Island.FLAT, centre.y)
 	body.rotation.y = atan2(out.x, out.y)  # local +z faces the street
 	add_child(body)
-	var frame := Build.material(Color(0.2, 0.45, 0.5), 0.5, 0.3)
-	var glass := Build.material(Color(0.6, 0.8, 0.9, 0.35), 0.1)
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	var width := 3.4
 	var back := -0.7
-	Build.add_box(body, Vector3(width, 2.3, 0.08), Vector3(0, 1.15, back), glass)
-	Build.add_box(body, Vector3(width + 0.2, 0.1, 1.6), Vector3(0, 2.35, back + 0.7), frame, false)
+	var pole_at := Vector3(width / 2.0 + 0.5, 0, back + 1.3)  # the sign's pole at the kerb end
+	var timber := Build.material(Color(0.55, 0.38, 0.25), 0.7)
+	var plate_mat := Build.material(Color(0.14, 0.11, 0.13), 0.7)
+	var solid: Array[Array] = [[Vector3(width, 2.3, 0.08), Vector3(0, 1.15, back)], [Vector3(width - 0.4, 0.08, 0.45), Vector3(0, 0.48, back + 0.3)],
+		[Vector3(0.08, 2.6, 0.08), pole_at + Vector3(0, 1.3, 0)]]
 	for x: float in [-width / 2.0, width / 2.0]:
-		Build.add_box(body, Vector3(0.1, 2.35, 0.1), Vector3(x, 1.17, back), frame)
-		Build.add_box(body, Vector3(0.1, 2.35, 0.1), Vector3(x, 1.17, back + 1.3), frame)
-	Build.add_box(body, Vector3(width - 0.4, 0.08, 0.45), Vector3(0, 0.48, back + 0.3), Build.material(Color(0.55, 0.38, 0.25), 0.7))
-	# The sign on its pole at the kerb end.
-	var pole_at := Vector3(width / 2.0 + 0.5, 0, back + 1.3)
-	Build.add_box(body, Vector3(0.08, 2.6, 0.08), pole_at + Vector3(0, 1.3, 0), Build.material(Color(0.3, 0.3, 0.32), 0.5, 0.5))
-	var plate := Build.box_mesh(Vector3(0.6, 0.6, 0.04), Build.glow_material(Color(1.0, 0.75, 0.15), 0.8), pole_at + Vector3(0, 2.45, 0))
+		for z: float in [back, back + 1.3]:
+			solid.append([Vector3(0.1, 2.35, 0.1), Vector3(x, 1.17, z)])
+	var look := Town.prop("shelter")
+	if look:
+		body.add_child(look)
+		for part in solid:
+			body.add_child(Build.box_shape(part[0], part[1]))
+	else:
+		var frame := Build.material(Color(0.2, 0.45, 0.5), 0.5, 0.3)
+		var glass := Build.material(Color(0.6, 0.8, 0.9, 0.35), 0.1)
+		glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var mats: Array[Material] = [glass, timber, Build.material(Color(0.3, 0.3, 0.32), 0.5, 0.5)]
+		for k in solid.size():
+			Build.add_box(body, solid[k][0], solid[k][1], mats[k] if k < 3 else frame)
+		Build.add_box(body, Vector3(width + 0.2, 0.1, 1.6), Vector3(0, 2.35, back + 0.7), frame, false)
+		plate_mat = Build.glow_material(Color(1.0, 0.75, 0.15), 0.8)
+	var plate := Build.box_mesh(Vector3(0.6, 0.6, 0.04), plate_mat, pole_at + Vector3(0, 2.45, 0))
 	body.add_child(plate)
 	var label := Label3D.new()
 	label.text = "BUS\n%s" % stop["name"]

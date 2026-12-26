@@ -1,7 +1,8 @@
 class_name Nature
 extends Node3D
 ## Trees, rocks, bushes and ferns scattered over the island: Kenney Nature
-## Kit models (CC0), three of each kind. If those files are missing, trees
+## Kit models (CC0) or the drawn ones that stand in for them (tools/town/wild.py),
+## three of each kind. If those files are missing, trees
 ## are built here instead and rocks, shrubs and ferns are Poly Haven models. Everything is drawn with MultiMeshes in 60 m
 ## chunks, so the island costs a few draw calls per chunk, and far chunks are
 ## skipped entirely. Graphics modes thin the instances out and pull the draw
@@ -243,7 +244,7 @@ static func _matte(source: Material) -> Material:
 static func _kenney_meshes(kind: String, fallback: Callable) -> Array:
 	var meshes := []
 	for spec: Array in MODELS[kind]:
-		var path := TREE_DIR + "%s.glb" % spec[0]
+		var path := Drawn.model_path(TREE_DIR + "%s.glb" % spec[0])
 		if not ResourceLoader.exists(path):
 			push_warning("Nature: %s is missing." % path)
 			continue

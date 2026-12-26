@@ -12,13 +12,19 @@ var _car: Car
 
 func _init() -> void:
 	name = "FuelPump"
+	add_child(Build.box_shape(Vector3(0.75, 1.85, 0.5), Vector3(0, 0.92, 0)))
+	var look := Town.prop("fuel_pump")
+	if look:
+		add_child(look)
+		for side: float in [-1.0, 1.0]:  # the gauge, on both faces
+			add_child(Build.box_mesh(Vector3(0.30, 0.3, 0.02), Build.glow_material(Color(0.36, 0.76, 0.9), 0.8), Vector3(0, 0.98, side * 0.195)))
+		return
 	var body := Materials.surface("metal", Color(0.85, 0.85, 0.88))
 	var dark := Build.material(Color(0.05, 0.05, 0.06), 0.4)
 	add_child(Build.box_mesh(Vector3(0.7, 1.6, 0.45), body, Vector3(0, 0.8, 0)))
 	add_child(Build.box_mesh(Vector3(0.75, 0.25, 0.5), Build.material(Color(0.85, 0.15, 0.2), 0.5), Vector3(0, 1.72, 0)))
 	add_child(Build.box_mesh(Vector3(0.42, 0.3, 0.02), Build.glow_material(Color(0.2, 1.0, 0.5), 1.2), Vector3(0, 1.2, 0.235)))
 	add_child(Build.box_mesh(Vector3(0.08, 0.3, 0.12), dark, Vector3(0.39, 0.9, 0.05)))  # nozzle
-	add_child(Build.box_shape(Vector3(0.75, 1.85, 0.5), Vector3(0, 0.92, 0)))
 
 
 func _ready() -> void:

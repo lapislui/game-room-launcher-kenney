@@ -10,20 +10,7 @@ import numpy as np
 
 from kit import Model, save_pictures, write_parts
 
-GLASS, SHINE, BLACK, DARK = "46566a", "8fa3b4", "1d1c26", "34343f"
-CHROME, LAMP, TAIL, AMBER, PLATE = "c9cdd8", "fff3cf", "d8342f", "f2a33a", "f4f0e6"
-HUB = 0.30  # height of the wheel hubs, and their radius
-
-
-def curve(stops, t):
-    x, y = zip(*stops)
-    return np.interp(t, x, y)
-
-
-def ease(stops, t):
-    """Like curve, but rounded at the stops."""
-    t = np.asarray(t, float)
-    return np.mean([curve(stops, t + d) for d in np.linspace(-0.09, 0.09, 7)], axis=0)
+GLASS, SHINE = "46566a", "8fa3b4"
 
 
 def outline(half, back, front, radius, sides):
@@ -47,23 +34,6 @@ def ring(half, back, front, radius, sides, height):
     p = outline(half, back, front, radius, sides)
     y = height(p[:, 1]) if callable(height) else np.full(len(p), height)
     return np.stack([p[:, 0], y, p[:, 1]], 1)
-
-
-def lower_body(m, half, back, front, tops, paint, skirt=DARK, low=0.17, radius=0.22, line=None):
-    """From the sills to the bonnet and boot. tops: (z, height) along the car."""
-    sides = np.linspace(0, 1, 15)
-    top = lambda z: ease(tops, z)
-    level = lambda k: (lambda z: low + (top(z) - low) * k)
-    stack = [ring(half - 0.06, back + 0.05, front - 0.05, radius, sides, low), ring(half - 0.015, back + 0.01, front - 0.01, radius, sides, level(0.16)),
-             ring(half, back, front, radius, sides, level(0.42)), ring(half - 0.004, back + 0.004, front - 0.004, radius, sides, level(0.60)),
-             ring(half - 0.012, back + 0.015, front - 0.02, radius, sides, level(0.66)),
-             ring(half - 0.045, back + 0.05, front - 0.07, radius, sides, level(0.90)), ring(half - 0.10, back + 0.11, front - 0.14, radius, sides, level(1.0))]
-    spine = stack[-1].copy()
-    spine[:, 0] *= 0.0
-    spine[:, 1] += 0.025
-    stack.append(spine)
-    m.shell(stack, lambda i, j: skirt if i == 0 else line if line and i == 3 else paint)
-    return top
 
 
 def cabin(m, half, back, front, belt, roof, paint, lean=(0.30, 0.22), top=None, posts=(0.5,), windows=(0.0, 1.0), radius=0.16, bulge=0.05):
@@ -109,103 +79,12 @@ def cabin(m, half, back, front, belt, roof, paint, lean=(0.30, 0.22), top=None, 
         m.poly([(x, y0, z0), (x + w, y0, z0), (min(x + w + 0.12, wide), y1, z1), (min(x + 0.12, wide - w * 0.6), y1, z1)], SHINE)
 
 
-def arch(m, x, z, tint=BLACK, lip=None, r=0.335, low=0.18):
-    """The dark opening round a wheel, on the side at x."""
-    way = 1 if x > 0 else -1
-    a = np.linspace(-0.33, np.pi + 0.33, 13)
-    spots = [(x, max(HUB + r * np.sin(t), low), z + way * -r * np.cos(t)) for t in a]
-    m.poly(spots, tint)
-    if lip:
-        for p, q, s, t in zip(spots, spots[1:], a, a[1:]):
-            out = lambda v, u: (x + way * 0.012, max(HUB + (r + 0.035) * np.sin(u), low), z + way * -(r + 0.035) * np.cos(u))
-            inn = lambda v: (x + way * 0.012, v[1], v[2])
-            m.poly([inn(p), out(p, s), out(q, t), inn(q)][::-1], lip)
-
-
-def wheel(rim=CHROME, wide=0.2, middle=None, spokes=5):
-    """One wheel, its hub at the origin, its outside at +x."""
-    m = Model()
-    h = wide / 2
-    m.tube((-h, 0, 0), (h - 0.025, 0, 0), HUB, HUB, BLACK, 18)
-    m.tube((h - 0.025, 0, 0), (h, 0, 0), HUB, HUB - 0.035, BLACK, 18)
-    m.tube((h - 0.02, 0, 0), (h + 0.004, 0, 0), 0.20, 0.195, DARK, 16)
-    for k in range(spokes):
-        a = 2 * np.pi * k / spokes
-        c, s = np.cos(a), np.sin(a)
-        p = [(-0.045, 0.0), (0.045, 0.0), (0.035, 0.188), (-0.035, 0.188)]
-        m.poly([(h + 0.010, u * s + v * c, u * c - v * s) for u, v in p][::-1], rim)
-    a = np.linspace(0, 2 * np.pi, 17)
-    for s, t in zip(a, a[1:]):
-        m.poly([(h + 0.010, r * np.cos(u), r * np.sin(u)) for r, u in ((0.175, s), (0.20, s), (0.20, t), (0.175, t))][::-1], rim)
-    m.tube((h, 0, 0), (h + 0.022, 0, 0), 0.05, 0.04, middle or rim, 8)
-    return m
-
-
 def other_side(m):
     """The same wheel for the car's right: turned half round."""
     out = Model()
     out.points, out.normals = [p * (-1, 1, -1) for p in m.points], [n * (-1, 1, -1) for n in m.normals]
     out.us, out.faces, out.count = m.us, m.faces, m.count
     return out
-
-
-def lamps(m, half, back, front, y, round_=False, grille=BLACK, bar=CHROME, plate=PLATE, high=0.10):
-    """Headlights, grille, tail lights, bumpers' plates."""
-    for s in (-1, 1):
-        x = s * (half - 0.215)
-        if round_:
-            m.tube((x, y, front - 0.05), (x, y, front + 0.012), 0.082, 0.078, BLACK, 14)
-            m.tube((x, y, front), (x, y, front + 0.022), 0.062, 0.058, LAMP, 14)
-        else:
-            m.box(x, y - high / 2, front - 0.02, 0.25, high, 0.06, BLACK, "k")
-            m.box(x, y - high / 2 + 0.016, front - 0.012, 0.215, high - 0.032, 0.06, LAMP, "k")
-        m.box(x + s * 0.0, y - high / 2 - 0.055, front - 0.02, 0.15, 0.03, 0.05, AMBER, "k")
-        m.box(x, y - 0.055, back + 0.02, 0.22, 0.11, 0.06, TAIL, "f")
-        m.box(x - s * 0.075, y - 0.055, back + 0.018, 0.05, 0.11, 0.062, AMBER, "f")
-    if grille:
-        m.box(0, y - 0.05, front - 0.02, (half - 0.36) * 2, 0.09, 0.05, grille, "k")
-        m.box(0, y - 0.013, front - 0.015, (half - 0.36) * 2 - 0.02, 0.016, 0.05, bar, "k")
-    m.box(0, 0.215, front - 0.02, 0.26, 0.08, 0.05, plate, "k")
-    m.box(0, 0.30, back + 0.02, 0.26, 0.08, 0.05, plate, "f")
-
-
-def fittings(m, half, belt, door, mirror, paint):
-    """Door lines, handles, mirrors. door: z of each line."""
-    for s in (-1, 1):
-        x = s * (half + 0.001)
-        for z in door:
-            m.box(x, 0.27, z, 0.008, belt - 0.33, 0.012, BLACK)
-        for z in door[1:]:
-            m.box(x, belt - 0.13, z + 0.09, 0.02, 0.022, 0.09, CHROME)
-        m.box(s * (half - 0.025), belt + 0.01, mirror, 0.13, 0.075, 0.05, paint)
-        m.box(s * (half - 0.005), belt + 0.02, mirror - 0.03, 0.07, 0.055, 0.01, SHINE)
-
-
-def car(name, paint, half, back, front, axles, tops, room, belt, roof, rim=CHROME, extra=None, lip=None, line=None, door=None,
-        track=None, lamp=0.44, **more):
-    """room: (back, front) of the cabin where it meets the body."""
-    m = Model()
-    body = half - 0.03
-    lower_body(m, body, back, front, tops, paint, line=line)
-    keep = {k: more[k] for k in ("lean", "top", "posts", "windows", "radius", "bulge") if k in more}
-    cabin(m, body - 0.07, room[0], room[1], belt - 0.03, roof, paint, **keep)
-    for z in axles:
-        for s in (-1, 1):
-            arch(m, s * (body + 0.002), z, lip=lip)
-    lamps(m, body, back, front, lamp, more.get("round_", False), more.get("grille", BLACK), more.get("bar", CHROME))
-    fittings(m, body, belt, door or (room[1] - 0.12, (room[0] + room[1]) / 2 + 0.02), room[1] - 0.18, more.get("mirror", paint))
-    if extra:
-        extra(m, body)
-    w = wheel(rim, 0.2, more.get("middle"), more.get("spokes", 5))
-    x = half - 0.112
-    parts = [("body", m, (0, 0, 0))]
-    for label, z in (("front", max(axles)), ("back", min(axles))):
-        parts += [("wheel-%s-left" % label, w, (x, HUB, z)), ("wheel-%s-right" % label, other_side(w), (-x, HUB, z))]
-    n, low, high = write_parts("kenney_car_kit/%s.glb" % name, parts, 1.0, False, "cars.png")
-    print("%s: %d triangles, %s to %s" % (name, n, low, high))
-
-
-GOLD, RED, INK = "f0b83c", "c4262e", "23222e"
 
 
 WOOD, WOOD_LIGHT, WOOD_DARK, BRASS, IRON = "5a3826", "7f5638", "38241c", "c79a3e", "24232b"
@@ -336,7 +215,7 @@ def carriage(name, paint, panel, half, back, front, axles, room, roof, belt=0.74
     for (za, ka), (zz, kz) in zip(rows, rows[1:]):
         p, q = hull(ka), hull(kz)
         for i in range(len(a) - 1):
-            m.poly([(*p[i], za), (*p[i + 1], za), (*q[i + 1], zz), (*q[i], zz)][::-1], paint)
+            m.poly([(*p[i], za), (*p[i + 1], za), (*q[i + 1], zz), (*q[i], zz)], paint)
     for z, k in (((n0 + n1) / 2 + 0.03, 0.975), (n1 - 0.03, 0.915)):
         p = hull(k)
         for u, v in zip(p, p[1:]):
@@ -389,43 +268,288 @@ def roof_bags(y, z):
     return put
 
 
-def rack(m, half, z0, z1, y, tint=DARK):
+def rack(m, half, z0, z1, y, tint=WOOD_DARK):
     for s in (-1, 1):
         m.box(s * (half - 0.22), y, (z0 + z1) / 2, 0.03, 0.05, z1 - z0, tint)
     for z in np.linspace(z0 + 0.08, z1 - 0.08, 3):
         m.box(0, y + 0.03, z, (half - 0.22) * 2, 0.025, 0.035, tint)
 
 
-def stripe(m, half, z0, z1, y, high, tint):
+def prism(m, shape, z0, z1, tint, ends=None):
+    """An outline (x, y), anticlockwise seen from the front, pulled along z.
+    tint: a colour, or one for each edge."""
+    for i, p in enumerate(shape):
+        q = shape[(i + 1) % len(shape)]
+        m.poly([(*p, z1), (*p, z0), (*q, z0), (*q, z1)], tint if isinstance(tint, str) else tint[i])
+    first = ends or (tint if isinstance(tint, str) else tint[0])
+    m.poly([(*p, z1) for p in shape], first)
+    m.poly([(*p, z0) for p in shape][::-1], first)
+
+
+def planks(m, x, z0, z1, y0, y1, tint, seams=WOOD_DARK, rows=3):
+    """Lines between boards on a side at x."""
+    for i in range(1, rows):
+        m.box(x, y0 + (y1 - y0) * i / rows - 0.005, (z0 + z1) / 2, 0.012, 0.01, z1 - z0, seams)
+
+
+def bed(m, w, back, front, tint=WOOD_LIGHT, top=0.80, wide=0.62, sides=0.0):
+    """A flat wagon bed over the back wheels, with low plank sides."""
+    m.box(0, 0.40, (back + front) / 2, w * 1.2, top - 0.46, front - back - 0.10, WOOD_DARK)
+    m.box(0, top - 0.06, (back + front) / 2, wide * 2, 0.06, front - back, tint)
     for s in (-1, 1):
-        m.box(s * (half + 0.001), y, (z0 + z1) / 2, 0.01, high, z1 - z0, tint)
+        m.box(s * wide, top - 0.075, (back + front) / 2, 0.025, 0.085, front - back + 0.02, BRASS)
+        if sides:
+            m.box(s * (wide - 0.02), top, (back + front) / 2, 0.035, sides, front - back, tint)
+            planks(m, s * wide, back, front, top, top + sides, tint)
+            for z in np.linspace(back + 0.05, front - 0.05, 4):
+                m.box(s * (wide + 0.005), top - 0.05, z, 0.035, sides + 0.09, 0.045, WOOD)
+    if sides:
+        for z in (back + 0.018, front - 0.018):
+            m.box(0, top, z, wide * 2, sides, 0.036, tint)
+        for x in (-wide * 0.55, wide * 0.55):
+            m.box(x, top - 0.02, back - 0.004, 0.045, sides + 0.03, 0.02, IRON)
 
 
-def cargo(m, half, back, front, low, high, tint, band=None, sign=None):
-    """The box on the back of a truck."""
-    m.box(0, low, (back + front) / 2, half * 2, high - low, front - back, tint)
-    for z in (back, front):
-        for s in (-1, 1):
-            m.box(s * (half - 0.02), low, z, 0.06, high - low + 0.01, 0.05, CHROME)
-    if band:
-        for s in (-1, 1):
-            m.box(s * (half + 0.004), low + (high - low) * 0.30, (back + front) / 2, 0.012, 0.13, front - back - 0.08, band)
-    if sign:  # a big round mark
-        for s in (-1, 1):
-            m.tube((s * half, low + (high - low) * 0.60, (back + front) / 2), (s * (half + 0.012), low + (high - low) * 0.60, (back + front) / 2), 0.22, 0.22, sign, 18)
-            m.tube((s * half, low + (high - low) * 0.60, (back + front) / 2), (s * (half + 0.016), low + (high - low) * 0.60, (back + front) / 2), 0.14, 0.14, tint, 18)
-    m.box(0, low + 0.08, back - 0.006, 0.02, high - low - 0.16, 0.012, DARK)
+def cask(m, x, y, z, r=0.13, h=0.30):
+    m.lathe([(r * 0.82, y), (r, y + h * 0.35), (r, y + h * 0.65), (r * 0.82, y + h), (0, y + h - 0.01)], WOOD_LIGHT, 9, x, z)
+    for k in (0.14, 0.76):
+        m.lathe([(r * 0.94, y + h * k), (r * 1.03, y + h * (k + 0.05)), (r * 0.98, y + h * (k + 0.10))], IRON, 9, x, z)
+
+
+def crate(m, x, y, z, s, tint=WOOD_LIGHT, h=None):
+    h = h or s
+    m.box(x, y, z, s, h, s, tint)
+    for a in (-1, 1):
+        m.box(x, y + h / 2 - 0.018 + a * (h / 2 - 0.018), z, s + 0.016, 0.036, s + 0.016, WOOD)
+        for c in (-1, 1):
+            m.box(x + a * (s / 2 - 0.012), y, z + c * (s / 2 - 0.012), 0.036, h, 0.036, WOOD)
+
+
+def sack(m, x, y, z, r, tint="a89268"):
+    m.blob(x, y + r * 0.72, z, r, tint, 0.8, rows=5, cols=8)
+    m.lathe([(r * 0.32, y + r * 1.42), (r * 0.16, y + r * 1.56), (r * 0.36, y + r * 1.82)], tint, 7, x, z)
+
+
+def parcel_van(m, w):
+    """The round-topped wooden body of the parcel wagon."""
+    z0, z1 = -1.58, -0.01
+    low, wide, belt, eave, top = w - 0.02, 0.665, 0.83, 1.33, 1.60
+    m.box(0, 0.36, (z0 + z1) / 2, low * 2, belt - 0.36, z1 - z0 - 0.06, "3f2a4c")
+    prism(m, [(low, belt), (wide, belt + 0.07), (wide, eave), (-wide, eave), (-wide, belt + 0.07), (-low, belt)], z0, z1, "553a66")
+    a = np.linspace(0, np.pi, 11)
+    arc = [(np.cos(u) * (wide + 0.055), eave + np.sin(u) * (top - eave)) for u in a]
+    prism(m, arc, z0 - 0.05, z1 + 0.03, "2c2038", "8d6b46")
+    for z in (z0 - 0.055, z1 + 0.035):
+        for p, q in zip(arc, arc[1:]):
+            m.tube((*p, z), (*q, z), 0.016, 0.016, BRASS, 4, False)
     for s in (-1, 1):
-        m.box(s * 0.09, low + 0.35, back - 0.012, 0.03, 0.16, 0.02, CHROME)
+        m.box(s * (wide + 0.03), eave - 0.03, (z0 + z1) / 2, 0.05, 0.035, z1 - z0 + 0.06, BRASS)
+        for k in range(3):
+            a0, a1 = z0 + 0.05 + k * 0.50, z0 + 0.51 + k * 0.50
+            framed(m, s, s * wide, a0, a1, belt + 0.11, eave - 0.05, "755389" if k != 1 else "d6c39a", BRASS)
+        star(m, s * (wide + 0.014), 1.12, z0 + 0.78, 0.125, "553a66", s)
+        for z in (z0 + 0.03, z1 - 0.03):
+            crystal_lamp(m, s * (wide - 0.02), 1.06, z + (-0.10 if z < -1 else 0.06), 0.7, (RUBY, RUBY_LIGHT) if z < -1 else (CRYSTAL, CRYSTAL_LIGHT))
+    for s in (-1, 1):  # the doors at the back
+        m.box(s * 0.255, 0.50, z0 - 0.012, 0.49, 0.80, 0.03, "3f2a4c")
+        m.box(s * 0.255, 0.96, z0 - 0.02, 0.30, 0.26, 0.03, GLASS)
+        for y in (0.58, 1.27):
+            m.box(s * 0.27, y, z0 - 0.022, 0.46, 0.028, 0.03, BRASS)
+    m.box(0.05, 0.84, z0 - 0.03, 0.025, 0.12, 0.03, BRASS)
+    m.box(0, 0.30, z0 - 0.02, 0.7, 0.03, 0.10, WOOD_LIGHT)
 
 
-def police(m, half):
-    m.box(0, 1.13, -0.10, 0.66, 0.035, 0.16, DARK)
-    m.box(0.19, 1.16, -0.10, 0.27, 0.085, 0.14, "e0362f")
-    m.box(-0.19, 1.16, -0.10, 0.27, 0.085, 0.14, "3a6fd8")
-    m.box(0, 1.16, -0.10, 0.10, 0.07, 0.13, "f4f0e6")
+def farm_load(m, w):
+    bed(m, w, -1.40, -0.02, sides=0.20)
+    for x, z, r in ((-0.36, -1.08, 0.20), (0.02, -1.14, 0.21), (0.38, -1.08, 0.19), (-0.22, -0.70, 0.20)):
+        sack(m, x, 0.80, z, r)
+    crate(m, 0.30, 0.80, -0.62, 0.36)
+    for i in range(6):
+        m.blob(0.19 + (i % 3) * 0.11, 1.17, -0.68 + (i // 3) * 0.12, 0.062, ("9a3a30", "b98a45", "6f8a45")[i % 3], rows=4, cols=6)
+    cask(m, -0.34, 0.80, -0.28, 0.14, 0.32)
+    cask(m, 0.02, 0.80, -0.26, 0.14, 0.32)
+
+
+def goods_load(m, w):
+    bed(m, w, -1.58, -0.02, "6e4a30", sides=0.13)
+    crate(m, -0.32, 0.80, -1.22, 0.46)
+    crate(m, 0.24, 0.80, -1.26, 0.40, "8d6b46")
+    crate(m, 0.24, 1.20, -1.26, 0.24, h=0.15)
+    cask(m, -0.40, 0.80, -0.68, 0.16, 0.38)
+    cask(m, -0.06, 0.80, -0.68, 0.16, 0.38)
+    crate(m, 0.36, 0.80, -0.62, 0.38)
+    m.tube((-0.44, 0.92, -0.26), (0.44, 0.92, -0.26), 0.12, 0.12, "7a1f27", 10)
+    m.tube((-0.40, 1.04, -0.38), (0.38, 1.04, -0.38), 0.10, 0.10, "35583f", 10)
+
+
+def water_wagon(m, w):
+    """The fire brigade's: a copper tank, a ladder, hoses, a bell."""
+    copper, light = "a8623a", "c98452"
+    bed(m, w, -1.64, -0.02, "6a201f", top=0.84)
+    y, r = 1.16, 0.33
+    for a, c, r0, r1 in ((-1.42, -1.34, 0.20, r), (-1.34, -0.24, r, r), (-0.24, -0.16, r, 0.20)):
+        m.tube((0, y, a), (0, y, c), r0, r1, copper, 14, a in (-1.42,) or c in (-0.16,))
+    for z in (-1.30, -0.95, -0.62, -0.28):
+        m.tube((0, y, z - 0.02), (0, y, z + 0.02), r + 0.014, r + 0.014, BRASS, 14)
+    m.lathe([(0.09, y + r - 0.02), (0.09, y + r + 0.05), (0.05, y + r + 0.09), (0, y + r + 0.10)], BRASS, 10, 0, -0.79)
+    for z in (-1.12, -0.46):
+        for s in (-1, 1):
+            m.poly([(s * 0.40, 0.84, z - 0.05), (s * 0.40, 0.84, z + 0.05), (s * 0.30, 1.05, z + 0.05), (s * 0.30, 1.05, z - 0.05)][::s], WOOD)
+            m.box(s * 0.33, 0.84, z, 0.12, 0.18, 0.08, WOOD)
+    m.blob(0, y, -1.43, 0.06, light, rows=5, cols=8)
+    m.tube((0, y, -1.42), (0, y - 0.10, -1.56), 0.04, 0.03, BRASS, 8)
+    for s in (-1, 1):  # hose reels, buckets
+        for q, tint in ((0.17, WOOD), (0.155, "b8a07a"), (0.06, BRASS)):
+            x = 0.60 + (0.17 - q) * 0.25
+            m.tube((s * 0.50, 1.04, -0.42), (s * x, 1.04, -0.42), q, q, tint, 14)
+        for z in (-1.02, -1.28):
+            m.lathe([(0.0, 0.86), (0.062, 0.86), (0.085, 1.00), (0.075, 1.00), (0, 0.98)], "7a2624", 9, s * 0.53, z)
+        m.tube((s * 0.17, 1.58, -1.60), (s * 0.17, 1.58, 0.44), 0.022, 0.022, WOOD_LIGHT, 5)
+    for z in np.linspace(-1.5, 0.35, 11):
+        m.tube((-0.17, 1.58, z), (0.17, 1.58, z), 0.014, 0.014, WOOD_LIGHT, 5, False)
+    for z in (-1.30, -0.28):
+        for s in (-1, 1):
+            m.tube((s * 0.17, 1.42, z), (s * 0.17, 1.58, z), 0.014, 0.014, IRON, 5)
+    m.lathe([(0.075, 0.86), (0.06, 0.90), (0.045, 0.97), (0, 0.985)], BRASS, 9, 0.0, 1.16)
+
+
+def bin_wagon(m, w):
+    """A deep tub, wider at the top, heaped with sacks."""
+    z0, z1, y0, y1 = -1.62, 0.22, 0.80, 1.36
+    m.box(0, 0.38, (z0 + z1) / 2, w * 1.3, 0.44, z1 - z0 - 0.12, WOOD_DARK)
+    a, c = 0.58, 0.70
+    prism(m, [(a, y0), (c, y1), (-c, y1), (-a, y0)], z0, z1, ["5f4a34", "2a241f", "5f4a34", WOOD_DARK], "5f4a34")
+    for k in (0.0, 0.33, 0.66, 0.94):
+        x = a + (c - a) * k + 0.008
+        y = y0 + (y1 - y0) * k
+        for s in (-1, 1):
+            m.box(s * x, y, (z0 + z1) / 2, 0.02, 0.035 if k in (0.0, 0.94) else 0.012, z1 - z0 + 0.02, "3f5a3e" if k in (0.0, 0.94) else WOOD_DARK)
+        for z in (z0, z1):
+            m.box(0, y, z, x * 2, 0.035 if k in (0.0, 0.94) else 0.012, 0.02, "3f5a3e" if k in (0.0, 0.94) else WOOD_DARK)
+    for z in np.linspace(z0 + 0.10, z1 - 0.10, 4):
+        for s in (-1, 1):
+            m.poly([(s * (a + 0.012), y0, z - 0.03), (s * (c + 0.016), y1 + 0.02, z - 0.03), (s * (c + 0.016), y1 + 0.02, z + 0.03), (s * (a + 0.012), y0, z + 0.03)][::s], IRON)
+    rng = np.random.default_rng(4)
+    for i in range(9):
+        sack(m, (i % 3 - 1) * 0.36 + rng.uniform(-0.05, 0.05), y1 - 0.12, z0 + 0.32 + (i // 3) * 0.55 + rng.uniform(-0.05, 0.05), rng.uniform(0.15, 0.19), ("8a7a58", "6d6a4c", "7a5a40")[i % 3])
+    m.tube((0.60, y0 + 0.02, z0 - 0.05), (0.46, y1 + 0.18, z0 - 0.03), 0.014, 0.014, WOOD_LIGHT, 5)  # a broom
+    m.lathe([(0.05, y1 + 0.17), (0.075, y1 + 0.30), (0, y1 + 0.30)], "b98a45", 7, 0.46, z0 - 0.03)
+
+
+def heart(m, x, y, z, r, tint, way):
+    t = np.linspace(0, 2 * np.pi, 17)[:-1]
+    p = [(x, y + r * (13 * np.cos(a) - 5 * np.cos(2 * a) - 2 * np.cos(3 * a) - np.cos(4 * a)) / 16, z - way * r * np.sin(a) ** 3) for a in t]
+    for i in range(16):
+        tri = [(x, y, z), p[i], p[(i + 1) % 16]]
+        m.poly(tri[::-1], tint)
+
+
+def omnibus():
+    """The town's omnibus: open sides with curtains, seats either side of the
+    aisle, a railed roof. Written so that 1.3 times the file is the size in metres
+    TownBus works with: 9 long, 2.4 wide, the floor at 0.55, a rider at (0.62, 1.8)."""
+    m = Model()
+    paint, panel, cream = "7a2a2c", "9a4238", "d6c39a"
+    k = 1.3
+    half, b0, b1, floor, belt, eave, top = 1.0 / k, -4.22 / k, 3.28 / k, 0.55 / k, 1.32 / k, 2.50 / k, 3.02 / k
+    axles, big = (2.72 / k, -2.85 / k), 0.40
+    sides = np.linspace(0, 1, 9)
+    m.box(0, 0.27, (b0 + b1) / 2 + 0.2, half * 1.2, 0.10, b1 - b0 + 0.3, WOOD_DARK)
+    out = [ring(half - 0.10, b0 + 0.12, b1 - 0.08, 0.12, sides, 0.34), ring(half, b0, b1, 0.16, sides, floor + 0.03), ring(half, b0, b1, 0.16, sides, belt - 0.05),
+           ring(half + 0.025, b0 - 0.025, b1 + 0.025, 0.16, sides, belt - 0.04), ring(half + 0.025, b0 - 0.025, b1 + 0.025, 0.16, sides, belt)]
+    m.shell(out, lambda i, j: WOOD_DARK if i == 0 else BRASS if i == 3 else paint)
+    inner = lambda y: ring(half - 0.045, b0 + 0.045, b1 - 0.045, 0.13, sides, y)
+    m.shell([out[-1], inner(belt), inner(floor)], WOOD_LIGHT, smooth=False)
+    p = inner(floor)
+    m.poly(p[::-1] if np.cross(p[1] - p[0], p[2] - p[1])[1] < 0 else p, "6e4a30")
+    # Posts, and curtains tied back beside them.
+    posts = np.linspace(b0 + 0.16, b1 - 0.16, 7)
     for s in (-1, 1):
-        m.tube((s * half, 0.46, 0.06), (s * (half + 0.012), 0.46, 0.06), 0.075, 0.075, GOLD, 6)
+        for i, z in enumerate(posts):
+            m.box(s * (half - 0.02), belt, z, 0.05, eave - belt, 0.09 if i in (0, 6) else 0.06, paint)
+            for way in (-1, 1):
+                if (i == 0 and way < 0) or (i == 6 and way > 0):
+                    continue
+                x = s * (half - 0.035)
+                quad = [(x, eave, z + way * 0.03), (x, eave, z + way * 0.30), (x, eave - 0.28, z + way * 0.11), (x, belt + 0.06, z + way * 0.07), (x, belt + 0.06, z + way * 0.03)]
+                m.poly(quad, cream)
+                m.poly(quad[::-1], cream)
+        for i, (z0, z1) in enumerate(zip(posts, posts[1:])):
+            framed(m, s, s * half, z0 + 0.05, z1 - 0.05, floor + 0.09, belt - 0.09, panel, BRASS)
+            if i == 3:
+                star(m, s * (half + 0.012), (floor + belt) / 2, (z0 + z1) / 2, 0.13, BRASS, s)
+            m.box(s * (half - 0.01), eave - 0.07, (z0 + z1) / 2, 0.035, 0.07, z1 - z0, BRASS)
+    for z in (b0 + 0.02, b1 - 0.02):
+        for x in (-half + 0.16, 0.0 if z < 0 else None, half - 0.16):
+            if x is not None:
+                m.box(x, belt, z, 0.07, eave - belt, 0.05, paint)
+    # The roof: a painted ceiling, a gutter, a low dome, rails and lanterns.
+    o = half + 0.085
+    tops = [ring(o, b0 - 0.10, b1 + 0.16, 0.18, sides, eave), ring(o, b0 - 0.10, b1 + 0.16, 0.18, sides, eave + 0.05), ring(o - 0.03, b0 - 0.07, b1 + 0.13, 0.18, sides, eave + 0.055), ring(o - 0.20, b0 + 0.08, b1 - 0.02, 0.16, sides, top)]
+    spine = tops[-1].copy()
+    spine[:, 0] *= 0
+    spine[:, 1] += 0.03
+    under = tops[0].copy()
+    under[:, 0] *= 0
+    m.shell([under, *tops, spine], lambda i, j: cream if i == 0 else BRASS if i in (1, 2) else "4a2422")
+    for s in (-1, 1):
+        x = s * (o - 0.22)
+        for z in np.linspace(b0 + 0.25, b1 - 0.35, 6):
+            m.tube((x, top - 0.02, z), (x, top + 0.13, z), 0.012, 0.012, BRASS, 5)
+        m.tube((x, top + 0.13, b0 + 0.25), (x, top + 0.13, b1 - 0.35), 0.014, 0.014, BRASS, 5)
+        for z in (b0 + 0.10, b1 - 0.02):
+            crystal_lamp(m, s * (half + 0.10), 1.55, z, 1.15, (CRYSTAL, CRYSTAL_LIGHT) if z > 0 else (RUBY, RUBY_LIGHT))
+    for x, z, w, h, d, tint in ((-0.2, -2.2, 0.5, 0.17, 0.42, WOOD_LIGHT), (0.25, -1.6, 0.36, 0.22, 0.5, "7a5a40"), (-0.1, -1.0, 0.44, 0.14, 0.36, "35583f")):
+        m.box(x, top + 0.01, z, w, h, d, tint)
+        m.box(x, top + 0.05, z, w + 0.01, 0.02, d + 0.01, BRASS)
+    # The board its name goes on, over the windscreen.
+    m.box(0, eave - 0.02, b1 + 0.15, 1.30, 0.25, 0.05, "241c22")
+    for y in (eave - 0.03, eave + 0.22):
+        m.box(0, y, b1 + 0.155, 1.34, 0.025, 0.06, BRASS)
+    # Seats in pairs, the driver's bench and wheel.
+    z = (-4.5 + 1.6) / k
+    while z < 2.3 / k:
+        for s in (-1, 1):
+            m.box(s * 0.45, floor, z, 0.48, 0.28, 0.26, WOOD)
+            m.box(s * 0.45, floor + 0.28, z, 0.54, 0.075, 0.33, "35583f")
+            m.box(s * 0.45, floor + 0.30, z - 0.18, 0.54, 0.44, 0.06, "35583f")
+            m.box(s * 0.45, floor + 0.73, z - 0.18, 0.56, 0.03, 0.075, BRASS)
+        z += 1.1 / k
+    m.tube((-0.40, floor + 0.55, b1 - 0.26), (-0.40, floor + 0.60, b1 - 0.29), 0.15, 0.15, WOOD, 14)
+    m.tube((-0.40, floor, b1 - 0.10), (-0.40, floor + 0.55, b1 - 0.26), 0.02, 0.02, BRASS, 6)
+    # The nose with its grille and crystal, the lamps, the bumper, steps.
+    n0, n1 = b1 - 0.02, 4.46 / k
+    a = np.linspace(-0.35, np.pi + 0.35, 13)
+    hull = lambda q: [(np.cos(u) * 0.46 * q, 0.62 + (np.sin(u) * 0.40 if np.sin(u) > 0 else np.sin(u) * 0.6) * q) for u in a]
+    for (za, ka), (zz, kz) in zip(((n0, 1.0), ((n0 + n1) / 2, 0.99)), (((n0 + n1) / 2, 0.99), (n1, 0.92))):
+        p, q = hull(ka), hull(kz)
+        for i in range(12):
+            m.poly([(*p[i], za), (*p[i + 1], za), (*q[i + 1], zz), (*q[i], zz)], paint)
+    m.poly([(x, y, n1 + 0.004) for x, y in hull(0.95)], BRASS)
+    m.poly([(x, y, n1 + 0.008) for x, y in hull(0.80)], IRON)
+    for x in np.linspace(-0.27, 0.27, 7):
+        m.tube((x, 0.46, n1 + 0.014), (x, 0.62 + 0.29 * np.sqrt(1 - (x / 0.40) ** 2), n1 + 0.014), 0.010, 0.010, BRASS, 4, False)
+    for i in range(6):
+        u, v = 2 * np.pi * i / 6, 2 * np.pi * (i + 1) / 6
+        m.poly([(0, 0.70, n1 + 0.05), (np.sin(v) * 0.09, 0.70 + np.cos(v) * 0.12, n1 + 0.02), (np.sin(u) * 0.09, 0.70 + np.cos(u) * 0.12, n1 + 0.02)], CRYSTAL_LIGHT if i % 2 else CRYSTAL)
+    m.tube((-0.78, 0.36, n1 + 0.0), (0.78, 0.36, n1 + 0.0), 0.032, 0.032, BRASS, 8)
+    for s in (-1, 1):
+        m.tube((s * 0.42, 0.62, n1 - 0.12), (s * 0.62, 0.60, n1 - 0.09), 0.018, 0.018, BRASS, 5)
+        crystal_lamp(m, s * 0.62, 0.74, n1 - 0.09, 1.5)
+        m.box(s * 0.83, 0.27, (axles[0] + axles[1]) / 2, 0.17, 0.035, axles[0] - axles[1] - 1.0, WOOD_LIGHT)
+        m.box(s * 0.915, 0.262, (axles[0] + axles[1]) / 2, 0.012, 0.05, axles[0] - axles[1] - 1.0, BRASS)
+        for z in axles:
+            mudguard(m, *sorted((s * (half - 0.02), s * 0.918)), z, big + 0.05, big, paint)
+    for z in axles:
+        m.tube((-0.85, big, z), (0.85, big, z), 0.035, 0.035, IRON, 6, False)
+    parts = [("body", m, (0, 0, 0))]
+    w = spoked(big, rim="38241c", spokes=12)
+    for label, z in zip(("front", "back"), axles):
+        parts += [("wheel-%s-left" % label, w, (0.845, big, z)), ("wheel-%s-right" % label, other_side(w), (-0.845, big, z))]
+    print("bus", write_parts("vehicles/bus.glb", parts, 1.0, False, "cars.png"))
+
+
+SILVER = "a9adb8"
 
 
 def main():
@@ -437,15 +561,22 @@ def main():
     carriage("taxi", "b8862e", "26242c", 0.70, -1.36, 1.32, (0.78, -0.70), (-1.04, 0.42), 1.26, 0.77, lid="26242c", cloth="7a1f27",
         extra=lambda m, w: (m.box(0, 1.255, -0.2, 0.36, 0.13, 0.05, "26242c"), m.box(0, 1.27, -0.2, 0.31, 0.10, 0.06, "e9c56a")))
     carriage("van", "8d3b34", "d6c39a", 0.75, -1.38, 1.32, (0.80, -0.72), (-1.10, 0.46), 1.36, 0.80, lid="4a2422", cloth="c9b68e", doors=2, extra=roof_bags(1.37, -0.50))
-    box_tops = [(-1.6, 0.42), (0.30, 0.42), (0.42, 0.74), (1.2, 0.72), (1.6, 0.66)]
-    car("delivery", "2f6f9e", 0.75, -1.62, 1.55, (1.01, -0.61), box_tops, (0.46, 1.44),
-        0.74, 1.30, CHROME, lambda m, h: cargo(m, h, -1.60, 0.40, 0.42, 1.60, "f4f0e6", "e0803a", "e0803a"), lean=(0.26, 0.02), posts=(), door=(1.25, 0.56), lamp=0.50, radius=0.13)
-    car("truck", "b8433a", 0.75, -1.47, 1.40, (0.86, -0.76), [(-1.5, 0.46), (0.02, 0.46), (0.12, 0.74), (0.95, 0.72), (1.45, 0.62)], (0.10, 1.00),
-        0.74, 1.28, "f0ead8", lambda m, h: [m.box(s * (h - 0.03), 0.46, -0.72, 0.05, 0.22, 1.42, "8f3530") for s in (-1, 1)] + [m.box(0, 0.46, -1.43, h * 2, 0.22, 0.05, "8f3530")]
-        + [m.box(-0.28, 0.50, -0.95, 0.5, 0.30, 0.55, "c79a62"), m.box(0.32, 0.50, -0.55, 0.46, 0.24, 0.5, "d8b27c"), m.box(0.30, 0.50, -1.12, 0.4, 0.20, 0.4, "5a8a4a")],
-        lean=(0.32, 0.03), posts=(), door=(0.80, 0.18), round_=True, lamp=0.50, radius=0.13)
-    car("police", "f4f0e6", 0.75, -1.50, 1.34, (0.81, -0.81), [(-1.55, 0.68), (-0.9, 0.73), (0.55, 0.72), (0.95, 0.67), (1.4, 0.56)], (-1.10, 0.68),
-        0.72, 1.14, CHROME, lambda m, h: (police(m, h), stripe(m, h, -0.42, 0.42, 0.24, 0.32, "26304e")), lean=(0.42, 0.36), line="26304e", lamp=0.46, mirror="26304e")
+    carriage("delivery", "3f2a4c", "755389", 0.75, -1.60, 1.55, (1.01, -0.61), (0.02, 0.66), 1.30, 0.78, lid="2c2038", cloth="d6c39a", doors=0, trunk=False, extra=parcel_van)
+    carriage("truck", "4a6240", "6d8558", 0.75, -1.47, 1.42, (0.86, -0.76), (0.02, 0.52), 1.22, 0.76, lid="33452c", cloth="d6c39a", doors=0, trunk=False, extra=farm_load)
+    carriage("delivery-flat", "7a4a26", "a87842", 0.75, -1.62, 1.55, (1.01, -0.61), (0.02, 0.66), 1.27, 0.78, lid="4e2f1a", cloth="35583f", doors=0, trunk=False, extra=goods_load)
+    carriage("garbage-truck", "3f5a3e", "5d7a52", 0.78, -1.66, 1.68, (1.11, -0.51), (0.26, 0.78), 1.30, 0.78, lid="2a3d2a", cloth="8a7a58", doors=0, trunk=False, extra=bin_wagon)
+    carriage("firetruck", "8a2622", "b0382c", 0.75, -1.68, 1.62, (0.96, -0.66), (0.02, 0.62), 1.36, 0.80, lid="5a1a1a", cloth="d6c39a", rim="6a201f", doors=0, trunk=False, extra=water_wagon)
+    carriage("police", "26304e", "3a4870", 0.75, -1.50, 1.34, (0.81, -0.81), (-1.16, 0.47), 1.22, 0.74, trimmed=SILVER, lid="1b2338", cloth=SILVER, rim="26304e",
+        extra=lambda m, w: (m.box(0, 1.215, -0.35, 0.62, 0.03, 0.12, IRON), crystal_lamp(m, -0.22, 1.36, -0.35, 1.0, (RUBY, RUBY_LIGHT)), crystal_lamp(m, 0.22, 1.36, -0.35, 1.0)))
+    def healer(m, w):
+        for s in (-1, 1):
+            m.tube((s * (w - 0.01), 1.17, -0.33), (s * (w + 0.075), 1.17, -0.33), 0.19, 0.19, BRASS, 18)
+            m.tube((s * (w - 0.01), 1.17, -0.33), (s * (w + 0.082), 1.17, -0.33), 0.165, 0.165, "efe3c8", 18)
+            heart(m, s * (w + 0.086), 1.175, -0.33, 0.115, "a83a48", s)
+        crystal_lamp(m, 0, 1.80, -0.33, 1.2)
+        rack(m, w + 0.12, -1.10, 0.30, 1.66, BRASS)
+    carriage("ambulance", "d6cbb0", "2f6462", 0.75, -1.65, 1.58, (1.01, -0.91), (-1.32, 0.66), 1.66, 0.82, lid="2f6462", cloth="efe3c8", doors=2, extra=healer)
+    omnibus()
     save_pictures("cars")
 
 

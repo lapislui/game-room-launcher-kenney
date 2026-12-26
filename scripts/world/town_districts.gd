@@ -167,7 +167,7 @@ func _build_lot(lot: Dictionary) -> void:
 		body.add_child(model)
 		if lot["kind"] == "house" or lot["kind"] == "industrial" and local.y < 6.0:
 			_draw_distance(model, HOUSE_DRAW_DISTANCE)
-		if String(lot["model"]).contains("commercial") or Drawn.model_path(lot["model"]).begins_with(Drawn.MODELS):
+		if String(lot["model"]).contains("commercial") or Drawn.model_path(lot["model"]).begins_with(Drawn.MODELS) and not String(lot["model"]).contains("container"):
 			_night_windows(body, lot["model"])
 	if not String(lot["sign"]).is_empty():
 		var colour: Color = lot["colour"]
@@ -471,21 +471,27 @@ func _lighthouse(parent: Node3D, at: Vector3) -> void:
 	tower.name = "Lighthouse"
 	tower.position = at
 	parent.add_child(tower)
-	tower.add_child(Build.cylinder_mesh(1.6, 0.4, Materials.surface("concrete"), Vector3(0, 0.2, 0)))
+	var look := Town.prop("lighthouse")
 	var white := Build.material(Color(0.95, 0.95, 0.95), 0.6)
 	var red := Build.material(Color(0.8, 0.15, 0.15), 0.6)
-	for band in 5:
-		tower.add_child(Build.cylinder_mesh(1.0 - band * 0.06, 2.0, white if band % 2 == 0 else red, Vector3(0, 1.4 + band * 2.0, 0)))
+	if look:
+		tower.add_child(look)
+	else:
+		tower.add_child(Build.cylinder_mesh(1.6, 0.4, Materials.surface("concrete"), Vector3(0, 0.2, 0)))
+		for band in 5:
+			tower.add_child(Build.cylinder_mesh(1.0 - band * 0.06, 2.0, white if band % 2 == 0 else red, Vector3(0, 1.4 + band * 2.0, 0)))
 	tower.add_child(Build.cylinder_shape(1.0, 10.0, Vector3(0, 5.4, 0)))
 	var lamp_y := 10.9
-	tower.add_child(Build.cylinder_mesh(0.9, 0.2, red, Vector3(0, lamp_y - 0.5, 0)))
+	if look == null:
+		tower.add_child(Build.cylinder_mesh(0.9, 0.2, red, Vector3(0, lamp_y - 0.5, 0)))
 	var off := Build.material(Color(0.9, 0.85, 0.6), 0.2)
 	tower.add_child(Build.cylinder_mesh(0.6, 0.9, off, Vector3(0, lamp_y, 0)))
 	var glow := Build.cylinder_mesh(0.61, 0.9, Build.glow_material(Color(1.0, 0.9, 0.55), 4.0), Vector3(0, lamp_y, 0))
 	glow.visible = false
 	tower.add_child(glow)
 	night_lights.append(glow)
-	tower.add_child(Build.cylinder_mesh(0.95, 0.6, red, Vector3(0, lamp_y + 0.75, 0)))
+	if look == null:
+		tower.add_child(Build.cylinder_mesh(0.95, 0.6, red, Vector3(0, lamp_y + 0.75, 0)))
 	var light := OmniLight3D.new()
 	light.position = Vector3(0, lamp_y, 0)
 	light.light_color = Color(1.0, 0.9, 0.6)
@@ -504,9 +510,14 @@ func _crane(parent: Node3D, at: Vector3) -> void:
 	parent.add_child(crane)
 	var yellow := Build.material(Color(0.95, 0.72, 0.1), 0.5, 0.3)
 	var height := 12.0
+	var look := Town.prop("crane")
 	for c in [Vector2(-1.8, -1.8), Vector2(1.8, -1.8), Vector2(-1.8, 1.8), Vector2(1.8, 1.8)]:
-		crane.add_child(Build.box_mesh(Vector3(0.4, height, 0.4), yellow, Vector3(c.x, height / 2.0, c.y)))
+		if look == null:
+			crane.add_child(Build.box_mesh(Vector3(0.4, height, 0.4), yellow, Vector3(c.x, height / 2.0, c.y)))
 		crane.add_child(Build.box_shape(Vector3(0.4, height, 0.4), Vector3(c.x, height / 2.0, c.y)))
+	if look:
+		crane.add_child(look)
+		return
 	crane.add_child(Build.box_mesh(Vector3(4.4, 1.2, 4.4), yellow, Vector3(0, height + 0.6, 0)))
 	crane.add_child(Build.box_mesh(Vector3(2.0, 1.6, 2.0), Build.material(Color(0.2, 0.22, 0.25), 0.4), Vector3(0, height + 2.0, 0)))
 	# The boom reaches out over the water (+x), the counterweight back over the quay.
@@ -523,6 +534,7 @@ func _boat(parent: Node3D, at: Vector3, colour: Color) -> void:
 	parent.add_child(boat)
 	# A Watercraft Kit speedboat, long side along the pier (the kit's boats point +z).
 	var path := "res://assets/models/kenney_watercraft/boat-speed-a.glb"
+	path = Drawn.model_path(path)
 	var scene := load(path) as PackedScene if ResourceLoader.exists(path) else null
 	if scene:
 		var model := scene.instantiate() as Node3D

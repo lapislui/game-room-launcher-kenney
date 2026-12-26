@@ -821,7 +821,9 @@ func _spawn(out_of_sight: bool) -> bool:
 # ---------------------------------------------------------------- lights
 
 func _build_signals() -> void:
-	var scene := load(LIGHT_MODEL) as PackedScene if ResourceLoader.exists(LIGHT_MODEL) else null
+	var light_path := Drawn.model_path(LIGHT_MODEL)
+	var drawn := light_path != LIGHT_MODEL
+	var scene := load(light_path) as PackedScene if ResourceLoader.exists(light_path) else null
 	for lane: Dictionary in TrafficLanes.lanes:
 		var node: int = lane["to"]
 		if TrafficLanes.kinds[node] != "signal":
@@ -843,7 +845,8 @@ func _build_signals() -> void:
 			post.add_child(Build.box_mesh(Vector3(0.16, 4.1, 0.16), Build.material(Color(0.3, 0.32, 0.36), 0.5), Vector3(0, 2.05, 0)))
 		var lamps: Array[MeshInstance3D] = []
 		for k in 3:
-			var lamp := Build.box_mesh(Vector3(0.05, 0.25, 0.25), _lamp_off, Vector3(LAMP_X, LAMP_YS[k], 0.0))
+			var side := 0.2 if drawn else 0.25  # drawn: a crystal set on its corner
+			var lamp := Build.box_mesh(Vector3(0.05, side, side), _lamp_off, Vector3(LAMP_X, LAMP_YS[k], 0.0), Vector3(PI / 4.0 if drawn else 0.0, 0, 0))
 			lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			post.add_child(lamp)
 			lamps.append(lamp)

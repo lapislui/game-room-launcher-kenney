@@ -81,7 +81,7 @@ The drawn looks (you, Synvy and the five hero costumes) are made in code for thi
 
 ## The drawn town
 
-Made in code for this project, with no outside models or pictures: the buildings, trees, cars, the Crystal Mine, its monsters, swords and potions (`assets/models/drawn/`, by `tools/town/`), the painted ground, walls and clouds (`assets/textures/painted/`, `assets/sky/`, by `tools/paint/`). The townspeople (`assets/models/people/`, by `tools/hero/people.py`) are too, apart from their hands and shoes, which come from the MakeHuman parts above (CC0), and their animations, from the libraries above (CC0).
+Made in code for this project, with no outside models or pictures: the buildings, trees, rocks, cars, boats, the Crystal Mine, its monsters, swords and potions (`assets/models/drawn/`, by `tools/town/`), the painted ground, walls and clouds (`assets/textures/painted/`, `assets/sky/`, by `tools/paint/`). The townspeople (`assets/models/people/`, by `tools/hero/people.py`) are too, apart from their hands and shoes, which come from the MakeHuman parts above (CC0), and their animations, from the libraries above (CC0).
 
 ## Pets (`assets/models/pets/`)
 

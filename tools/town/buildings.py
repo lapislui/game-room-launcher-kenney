@@ -24,7 +24,12 @@ UNIT = 8.0  # metres to one unit in the files
 
 def window(m, x, y, z, w, h, frame, glass="pane", bars=1, sill=True, depth=0.08, shutters=None, across=2):
     """Leaded glass facing +z; middle of its bottom at x, y, on a wall at z."""
-    m.box(x, y - 0.07, z + depth / 2, w + 0.18, h + 0.14, depth, frame, "k")
+    if glass == "shop":  # only round the edge: you see through these in the shops you can walk into
+        for s in (-1, 1):
+            m.box(x + s * (w / 2 + 0.045), y - 0.07, z + depth / 2, 0.09, h + 0.14, depth, frame)
+            m.box(x, y - 0.07 if s < 0 else y + h, z + depth / 2, w, 0.07, depth, frame)
+    else:
+        m.box(x, y - 0.07, z + depth / 2, w + 0.18, h + 0.14, depth, frame, "k")
     f = z + depth + 0.01
     a, b, c, d = x - w / 2, x + w / 2, y, y + h
     m.poly([(a, c, f), (b, c, f), (b, d, f), (a, d, f)], glass)
@@ -409,7 +414,7 @@ def shop(w, h, d, spec, seed):
     wall, wood, kind = spec["wall"], spec.get("wood", WOOD), spec["tile"]
     warm = spec.get("warm")
     stone, tints = (WARM, (WARM_LIGHT, WARM_DARK)) if warm else (STONE, (STONE_LIGHT, STONE_DARK))
-    ground, first = 3.2, 4.80
+    ground, first = 3.2, spec.get("first", 4.80)  # first: where the stone ends
     floors = max(0, int(round((h - first - 2.9) / 3.0)))
     top = first + 3.0 * floors
     W, D = w - 0.2, d - 0.2
@@ -774,7 +779,10 @@ def main():
     for name, (size, spec) in OWN.items():
         done.append((name, shop(*(np.array(size) * UNIT), spec, 24).write(f"{name}.glb", UNIT)))
     import props
-    done += props.build()
+    import boats
+    import wild
+    import works
+    done += props.build() + works.build() + boats.build() + wild.build()
     save_pictures()
     for name, (triangles, low, high) in done:
         print(f"{name:24} {triangles:6} triangles  {low} .. {high}")

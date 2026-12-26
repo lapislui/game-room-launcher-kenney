@@ -440,6 +440,23 @@ class Person(Character):
             self.brim(tint, 0.70, 0.034, 0.085, np.pi)
         elif kind == "beanie":
             self.dome(tint, 0.60, 0.036, band=band)
+        elif kind == "feather":  # a traveller's: wide brim, a band and a plume
+            self.dome(tint, 0.68, 0.036, band=band)
+            self.brim(tint, 0.70, 0.034, 0.072, np.pi)
+            root = self.scalp_point(1.35, 0.76, 0.045)
+            self.strand([root, root + [0.018, 0.055, -0.035], root + [0.012, 0.105, -0.095], root + [-0.010, 0.120, -0.165]], 0.024, "d9c9a4", 0.3)
+        elif kind == "helm":  # brass, with a crest down the middle
+            self.dome(tint, 0.62, 0.042, band=band)
+            self.brim(tint, 0.66, 0.040, 0.036, np.pi)
+            ridge = [self.scalp_point(turn, h, 0.050) for turn, h in ((0, 0.76), (0, 0.90), (0, 0.99), (np.pi, 0.92), (np.pi, 0.80), (np.pi, 0.68))]
+            points, faces = tube(ridge, 0.011, 0.024, 6)
+            self.body.add(points, faces, band, self.on("head", len(points)), 0.3)
+            points, faces = ball(self.scalp_point(0, 0.77, 0.056), (0.020, 0.024, 0.008), 5, 7)
+            self.body.add(points, faces, "f0d489", self.on("head", len(points)), 0.6)
+        elif kind == "beret":  # soft, pulled to one side
+            self.dome(tint, 0.70, 0.030, band=band)
+            points, faces = ball((0.022, self.CROWN - 0.022, self.MIDDLE - 0.012), (0.135, 0.040, 0.130), 7, 14)
+            self.body.add(points, faces, tint, self.on("head", len(points)))
         elif kind == "chef":
             self.dome("f7f3ea", 0.72, 0.034, 4)
             for a in np.linspace(0, 2 * np.pi, 7)[:-1]:
@@ -471,6 +488,20 @@ class Person(Character):
         self.body.add(points, faces, tint, w(points))
 
 
+    def goggles(self, tint, lens="5cb4cc"):
+        """Pushed up on the forehead."""
+        points, faces = tube([self.scalp_point(x % (2 * np.pi), 0.735, 0.042) for x in np.linspace(0, 2 * np.pi, 19)], 0.010, 0.006, 5, up=(0, 1, 0))
+        self.body.add(points, faces, "3a2a24", self.on("head", len(points)))
+        for side in (-1, 1):
+            at = self.scalp_point((side * 0.36) % (2 * np.pi), 0.745, 0.050)
+            way = (at - [0, 1.70, self.MIDDLE]) * [1, 0.6, 1]
+            way /= np.linalg.norm(way)
+            points, faces = tube([at - way * 0.012, at + way * 0.014], 0.031, 0.029, 10)
+            self.body.add(points, faces, tint, self.on("head", len(points)), 0.6)
+            points, faces = tube([at + way * 0.010, at + way * 0.017], 0.022, 0.021, 10)
+            self.body.add(points, faces, lens, self.on("head", len(points)), 0.6)
+
+
 EYES = {"brown": ("2a1d1a", "6b4a33"), "blue": ("274a72", "5f93bd"), "green": ("21523e", "5fae7d"), "amber": ("5a3514", "c98a35"),
     "grey": ("33384a", "7f8aa6"), "violet": ("3a2a63", "8a72c4"), "red": ("5a1a22", "c2505a")}
 
@@ -484,7 +515,10 @@ def make(base, look):
     wear = g("wear", "tee")
     bare = g("bare", {"tee": 0.62, "dress": 0.70, "bib": 0.55}.get(wear, 0.0))
     long_skirt = wear == "dress" or g("skirt")
-    c.arms(top if wear not in ("coat", "jacket") else g("over"), skin, bare, 1.08 if wear in ("hoodie", "coat", "jacket") else 1.0, bool(g("mantle")) or not g("robe"))
+    sleeve = top if wear not in ("coat", "jacket") else g("over")
+    if g("robe") and (wear == "uniform" or g("bell") == g("robe")):
+        sleeve = g("robe")
+    c.arms(sleeve, skin, bare, 1.08 if wear in ("hoodie", "coat", "jacket") else 1.0, bool(g("mantle")) or not (g("robe") or g("vest_plain")))
     c.legs(low if not long_skirt else g("tights", skin), skin, g("shorts", 0.0), g("loose", 1.06))
     c.small_parts(skin, g("shoes", "3a2b2b"), g("boot", 0.0))
     c.trunk(top, 0.96, 1.54, 0.008)
@@ -517,7 +551,8 @@ def make(base, look):
             c.body.add(points, faces, accent, c.like_body(points), 0.4)
         points, faces = ball(c.on_torso(0.075, 1.36, 0.016), (0.017, 0.02, 0.007), 5, 6)
         c.body.add(points, faces, accent, c.like_body(points), 0.6)
-        c.sheet(top, 1.04, 0.92, 0.015, grow=0.012)
+        if not g("robe"):
+            c.sheet(top, 1.04, 0.92, 0.015, grow=0.012)
     elif wear == "bib":  # dungarees
         c.plate(low, 0.98, 1.34, 0.55, 0.026)
         for x in (-1, 1):
@@ -540,6 +575,11 @@ def make(base, look):
         c.trunk(g("vest"), 0.98, 1.46, 0.022)
         for y in (1.10, 1.24):
             c.line([c.torso_ring(y, 0.027, 18)[k % 18] for k in range(19)], "f2f0c8", 0.012)
+    if g("vest_plain"):  # a sleeveless jerkin
+        c.trunk(g("vest_plain"), 0.90, 1.47, 0.016)
+        c.sheet(g("vest_plain"), 1.02, 0.80, 0.03, 0.25, 0.018, trim=accent)
+        for x in (-1, 1):
+            c.trim([c.on_torso(x * 0.052, y, 0.021) for y in np.linspace(1.02, 1.44, 6)], accent, 0.005)
     if g("scarf"):
         points, faces = tube([(np.sin(a) * 0.082, 1.505 + 0.008 * np.cos(a), np.cos(a) * 0.082 + 0.014) for a in np.linspace(0, 2 * np.pi, 13)], 0.026, 0.026, 7, up=(0, 1, 0))
         c.body.add(points, faces, g("scarf"), c.mix(len(points), spine_03=0.7, neck_01=0.3))
@@ -592,6 +632,8 @@ def make(base, look):
         c.hat(hat, g("hat_tint", top), g("band", "2b2d42"))
     if g("beard"):
         c.beard(hair, g("beard") == "full")
+    if g("goggles"):
+        c.goggles(g("goggles"))
     if g("glasses"):
         c.specs(g("glasses"))
     c.bigger_head(1.13 if slim else 1.10)
@@ -604,46 +646,46 @@ TAN, OLIVE, BROWN, DEEP, PALE = "d9a274", "c98d5e", "9a633f", "74472f", "f3cfae"
 # body m/f; skin; hair, style (spiky neat bob long pony twin bun braid curls ring bald), fringe (swept straight parted spiky);
 # eyes; wear (tee shirt hoodie jacket coat uniform bib dress) with top, low, over, accent; and extras.
 CAST = {
-    "Asha": dict(body="f", skin=BROWN, hair="2a1c22", style="braid", fringe="parted", eyes="amber", wear="bib", top="f2b84b", low="3f7a4c", hat="straw", hat_tint="e9cf8e", band="3f7a4c", boot=0.35, shoes="6b3d22"),
-    "Ravi": dict(skin=BROWN, hair="221a22", style="spiky", eyes="brown", wear="jacket", top=WHITE, low="3a3f55", over="c8492f", hat="cap", hat_tint="c8492f"),
+    "Asha": dict(body="f", skin=BROWN, hair="2a1c22", style="braid", fringe="parted", full=True, eyes="amber", wear="shirt", top="d8c08a", low="3a4a34", collar="d8c08a", robe="4a6a42", robe_low=0.66, lacing="6b4530", mantle="6b4a34", mantle_low=1.27, lining="caa877", hat="straw", hat_tint="cdb27a", band="4a6a42", cuffs=True, strap="6b3d22", boot=0.55, boot_tops="7f5638", shoes="5a3826"),
+    "Ravi": dict(skin=BROWN, hair="221a22", style="spiky", fringe="spiky", full=True, eyes="brown", wear="shirt", top="d8c7a0", low="38323a", collar="d8c7a0", robe="7a2f2a", robe_low=0.70, cape="4a2a28", cape_low=0.62, lining="caa877", mantle="7a2f2a", mantle_low=1.28, strap="4a2f22", cuffs=True, goggles="b98a45", boot=0.66, boot_tops="6b4530", shoes="3a2620"),
     "Meera": dict(body="f", skin=TAN, hair="3a2440", style="long", fringe="parted", full=True, eyes="violet", wear="dress", top="4a3468", low="4a3468", bare=0.0, hem=0.34, flare=0.15, collar="d8c7a0", robe="6a4c8c", robe_low=0.44, mantle="4a3468", lining="8a6a3a", bell="6a4c8c", gem="5cc4e6", tights="2a2030", shoes="3a2430", boot=0.45),
     "Tom": dict(hair="a86a34", style="spiky", fringe="spiky", full=True, eyes="green", wear="shirt", top="d8c7a0", low="38323a", collar="d8c7a0", robe="35513c", robe_low=0.62, high_collar="35513c", mantle="4a3a2c", mantle_low=1.24, lining="263a2c", strap="4a2f22", cuffs=True, shoes="4a2f22", boot=0.62, boot_tops="6b4530"),
     "Lina": dict(body="f", skin=PALE, hair="d6a852", style="twin", fringe="straight", full=True, eyes="blue", wear="shirt", top="e4dac2", low="2c3654", skirt="2c3654", hem=0.62, flare=0.13, collar="e4dac2", robe="2c3654", robe_low=0.70, lacing="c79a3e", mantle="7a2a2c", lining="caa877", tights="2a2630", cuffs=True, shoes="4a2f22", boot=0.55, boot_tops="6b4530"),
-    "Old Joe": dict(skin="e3b48e", hair="d9d6d2", style="neat", eyes="grey", wear="jacket", top="b9a27c", low="5a4a3a", over="6b4a34", beard="full", hat="cap", hat_tint="7a6248", tilt=0.002),
-    "Dev": dict(skin=OLIVE, hair="1f1b24", style="spiky", eyes="brown", wear="bib", top="d9dce4", low="34508a", shoes="4a3226", boot=0.3, scarf="c8342f"),
-    "Priya": dict(body="f", skin=BROWN, hair="241a22", style="pony", eyes="amber", wear="shirt", top="d8432f", low="2f3850", bare=0.55, hat="cap", hat_tint="d8432f"),
-    "Dr. Okafor": dict(skin=DEEP, hair="1c1719", style="neat", eyes="brown", wear="coat", top="7fb2cc", low="3a4158", over=WHITE, accent="9fc4d6", glasses="1a1a20", stethoscope=True, tie=NAVY),
+    "Old Joe": dict(skin="e3b48e", hair="cfcac4", style="neat", full=True, eyes="grey", wear="shirt", top="b9a27c", low="4a3c32", collar="b9a27c", robe="6b4a34", robe_low=0.46, mantle="5a5440", mantle_low=1.20, lining="8a7350", bell="6b4a34", beard="full", hat="feather", hat_tint="4e4030", band="8a6a3a", tilt=0.002, boot=0.4, shoes="3a2a22"),
+    "Dev": dict(skin=OLIVE, hair="1f1b24", style="spiky", fringe="spiky", full=True, eyes="brown", wear="shirt", top="c9b68e", low="34405c", collar="c9b68e", bare=0.5, vest_plain="5a3a2c", lacing="b98a45", apron="4a342a", belt="38241c", goggles="b98a45", scarf="8a2f2a", boot=0.55, boot_tops="6b4530", shoes="3a2620"),
+    "Priya": dict(body="f", skin=BROWN, hair="241a22", style="pony", fringe="swept", full=True, eyes="amber", wear="shirt", top="d8c7a0", low="2f3444", bare=0.45, collar="d8c7a0", robe="a4502e", robe_low=0.72, lacing="38241c", goggles="b98a45", scarf="2f5552", strap="38241c", cuffs=True, boot=0.62, boot_tops="6b4530", shoes="3a2620"),
+    "Dr. Okafor": dict(skin=DEEP, hair="1c1719", style="neat", full=True, eyes="brown", wear="shirt", top="7a96a0", low="33384a", collar="e4dac2", robe="d9d0bc", robe_low=0.42, high_collar="d9d0bc", mantle="2f5a62", mantle_low=1.22, lining="8fb0b0", accent="b9923e", bell="d9d0bc", gem="5cc4e6", glasses="1a1a20", strap="5a3826", boot=0.4, shoes="33241c"),
     "Officer Kim": dict(body="f", skin=PALE, hair="1f1c2a", style="bun", fringe="swept", eyes="grey", wear="uniform", top="26304e", low="24232b", robe="2c3a62", robe_low=0.55, high_collar="26304e", plates="8a8f9c", cape="26304e", lining="7a1f27", cuffs=True, hat="peak", hat_tint="26304e", boot=0.66, boot_tops="35303a", shoes="24232b", strap="24232b", slant=0.12),
-    "Marco": dict(skin=TAN, hair="4a2a1c", style="neat", eyes="green", wear="jacket", top="2b2d42", low="b8862e", over="d9a13b", accent="f2f0c8", beard="stache", hat="hard", hat_tint="c8342f", boot=0.6, shoes="26262e", loose=1.18),
-    "Ms. Haddad": dict(body="f", skin=TAN, eyes="green", wear="coat", top=CREAM, low="5a4660", over="8a6a9a", hat="hijab", hat_tint="b48ac0", glasses="7a4a2c", hair="3a2a24"),
-    "Ines": dict(body="f", skin=PALE, hair="a94b39", style="bun", fringe="straight", eyes="green", wear="dress", top="3f6f63", low="3f6f63", glasses="7a4a2c", bare=0.0, tights="33403c", shoes="5a3526", boot=0.3),
-    "Captain Nils": dict(skin="e8b48c", hair="e6e2dc", style="neat", eyes="blue", wear="uniform", top=NAVY, low=WHITE, beard="full", hat="peak", hat_tint=WHITE, band=NAVY),
+    "Marco": dict(skin=TAN, hair="4a2a1c", style="neat", eyes="green", wear="uniform", top="3a2a2c", low="33303a", robe="7a2624", robe_low=0.62, high_collar="7a2624", plates="b98a45", cape="4a1e20", cape_low=0.60, lining="2a2028", beard="stache", hat="helm", hat_tint="b98a45", band="7a2624", cuffs=True, strap="26202a", boot=0.66, boot_tops="4a342c", shoes="26222a"),
+    "Ms. Haddad": dict(body="f", skin=TAN, eyes="green", wear="dress", top="5a4668", low="5a4668", bare=0.0, hem=0.32, flare=0.13, collar="e4dac2", robe="6b5478", robe_low=0.40, bell="6b5478", mantle="d2c39e", mantle_low=1.24, lining="8a7350", gem="8a6ab0", hat="hijab", hat_tint="8f7aa0", glasses="7a4a2c", hair="3a2a24", tights="2a2030", shoes="3a2430", boot=0.4),
+    "Ines": dict(body="f", skin=PALE, hair="8f4636", style="bun", fringe="straight", full=True, eyes="green", wear="dress", top="2f5a50", low="2f5a50", bare=0.0, hem=0.36, flare=0.13, collar="e4dac2", robe="35645a", robe_low=0.46, lacing="c79a3e", bell="35645a", mantle="4a3a30", mantle_low=1.26, lining="caa877", gem="5fae7d", glasses="7a4a2c", tights="28302e", shoes="4a2f22", boot=0.4),
+    "Captain Nils": dict(skin="e8b48c", hair="d9d3cb", style="neat", full=True, eyes="blue", wear="uniform", top="d9d0bc", low="d2c7ae", robe="243250", robe_low=0.50, high_collar="243250", cape="1d2740", cape_low=0.50, lining="7a2a2c", plates="b98a45", beard="full", hat="peak", hat_tint="e0d6bf", band="243250", cuffs=True, strap="38241c", boot=0.68, boot_tops="4a342c", shoes="2a2226"),
     "Yuki": dict(body="f", skin=PALE, hair="7ba4bf", style="bob", fringe="straight", full=True, eyes="blue", wear="dress", top="e4dac2", low="3c3038", bare=0.0, skirt="5a3a34", hem=0.50, flare=0.13, collar="e4dac2", lacing="3a2a24", bell="e4dac2", apron="7a5a40", mantle="7a2a2c", mantle_low=1.27, lining="caa877", tights="2a2630", shoes="4a2f22", boot=0.5, boot_tops="6b4530"),
-    "Sam": dict(skin=OLIVE, hair="3a2a30", style="spiky", eyes="amber", wear="shirt", top="3f9a62", low="3a4158", apron="f2e6c4", bare=0.5),
-    "Big Lou": dict(skin="e8b08c", hair="7a4426", style="ring", eyes="brown", wear="shirt", top=WHITE, low="4a4d63", stout=1.0, apron="d8e2ea", hat="chef", beard="stache", scarf="c8342f", loose=1.12),
+    "Sam": dict(skin=OLIVE, hair="3a2a30", style="spiky", fringe="swept", full=True, eyes="amber", wear="shirt", top="d8c7a0", low="3a3440", collar="d8c7a0", bare=0.45, vest_plain="35583f", lacing="c79a3e", apron="8a7350", belt="4a2f22", scarf="35583f", boot=0.5, boot_tops="6b4530", shoes="4a2f22"),
+    "Big Lou": dict(skin="e8b08c", hair="7a4426", style="ring", eyes="brown", wear="shirt", top="e0d6bf", low="3f3a48", collar="e0d6bf", stout=1.0, bare=0.45, vest_plain="7a3a2c", apron="d2c7ae", belt="4a2f22", hat="chef", beard="stache", scarf="8a2f2a", loose=1.12, boot=0.4, shoes="33241c"),
     "Zara": dict(body="f", skin=BROWN, hair="b84c78", style="twin", fringe="swept", full=True, eyes="violet", wear="tee", top="24232b", low="2a2630", accent="c79a3e", robe="3a2c50", robe_low=0.66, high_collar="3a2c50", mantle="24232b", mantle_low=1.26, lining="8a2a58", cuffs=True, gem="b84c78", bare=0.0, shoes="2a2028", boot=0.66, boot_tops="5a2a48", strap="7a1f4a"),
-    "Hugo": dict(skin="ecc09a", hair="5a4030", style="neat", fringe="parted", eyes="blue", wear="uniform", top="b8432f", low="2f3850", hat="peak", hat_tint="b8432f", beard="stache"),
-    "Nadia": dict(body="f", skin=TAN, hair="4a2c2c", style="bob", fringe="swept", eyes="brown", wear="jacket", top=WHITE, low="34406a", over="34406a", skirt="34406a", hem=0.66, flare=0.03, tights="2c2430", trimmed=False),
-    "Elena": dict(body="f", skin=PALE, hair="6a4a8a", style="long", fringe="parted", eyes="violet", wear="dress", top="2b2d42", low="2b2d42", bare=0.0, hem=0.42, tights="2b2430", accent=GOLD, scarf="b8862e"),
-    "Mayor Abe": dict(skin=DEEP, hair="9a9aa2", style="neat", eyes="amber", wear="coat", top=WHITE, low="26304e", over="26304e", tie="c8342f", tails=0.72, stout=0.35, beard="full"),
-    "Grace": dict(body="f", skin=DEEP, hair="221a1c", style="pony", eyes="amber", wear="shirt", top="4a6a9a", low="5a4a3a", vest="ee7a2f", hat="hard", hat_tint="f2c14e", boot=0.45, shoes="6b4a2c", loose=1.12),
-    "Kofi": dict(skin=DEEP, hair="1a1618", style="curls", eyes="brown", wear="tee", top="e0a63c", low="3f4a3a", stout=0.15, belt="4a3226", boot=0.4, shoes="4a3226"),
-    "Lea": dict(body="f", skin=PALE, hair="c98a55", style="pony", fringe="straight", eyes="green", wear="uniform", top="7fc4c0", low="e8eef0", accent=WHITE, shoes=WHITE),
-    "Bea": dict(body="f", skin="ecc09a", hair="8a5a3a", style="braid", fringe="straight", eyes="green", wear="dress", top="e8a04a", low="e8a04a", apron="5a8a4a", hat="scarf", hat_tint="5a8a4a", boot=0.4, shoes="6b3d22"),
-    "Omar": dict(skin=OLIVE, hair="1f1a1e", style="curls", eyes="amber", wear="shirt", top="f2c14e", low="34508a", beard="full", bare=0.5, apron="34508a"),
-    "Pete": dict(skin=TAN, hair="c8542a", style="spiky", fringe="spiky", eyes="blue", wear="shirt", top="a8432f", low="4a4030", bare=0.45, beard="full", belt="6b3d22", apron="7a5a3a", boot=0.4),
-    "Hana": dict(body="f", skin=PALE, hair="2a2030", style="bob", fringe="straight", eyes="red", wear="dress", top="d8708a", low="d8708a", apron=CREAM, tights=WHITE),
-    "Jun": dict(skin=PALE, hair="2c2a3a", style="spiky", fringe="swept", eyes="grey", wear="jacket", top="2b2d42", low="4a4d63", over="3f8388", hat="beanie", hat_tint="d8432f", band="b8342a"),
-    "Carla": dict(body="f", skin=OLIVE, hair="3a2226", style="bun", fringe="parted", eyes="brown", wear="jacket", top=CREAM, low="8e4637", over="a8503f", skirt="8e4637", hem=0.66, flare=0.03, tights="3a2830", glasses="1a1a20"),
-    "Theo": dict(skin="ecc09a", hair="4a3a5a", style="neat", fringe="swept", eyes="violet", wear="jacket", top=WHITE, low="3a3f5a", over="4a5078", tie="d9a13b", glasses="1a1a20"),
-    "Mina": dict(body="f", skin=TAN, hair="26324a", style="bob", fringe="swept", eyes="amber", wear="shirt", top=WHITE, low=NAVY, skirt=NAVY, hem=0.70, tie="c8342f", tights="26273a", collar=NAVY, shoes="3a2430"),
-    "Felix": dict(skin="e3ac86", hair="cfcac4", style="ring", eyes="blue", wear="jacket", top="d8d2c4", low="4a5568", over="e0a63c", hat="beanie", hat_tint="34508a", beard="full", boot=0.7, shoes="4a5a3a"),
-    "Rui": dict(skin=TAN, hair="5a3a5a", style="long", fringe="swept", eyes="green", wear="shirt", top="6f9ac4", low="e6dcc4", scarf="d8432f", hat="scarf", hat_tint="b8432f"),
-    "Sofia": dict(body="f", skin=OLIVE, hair="d06a3a", style="pony", fringe="swept", eyes="green", wear="tee", top="3fb0a0", low="2b2d42", shorts=0.62, accent=WHITE, trimmed=True, shoes="f4f0e8"),
-    "Ben": dict(skin="ecc09a", hair="2f4a5a", style="spiky", fringe="swept", eyes="blue", wear="jacket", top="d8432f", low="2b3350", over="2a2a34", accent="9aa3b8", boot=0.4),
-    "Ada": dict(body="f", skin="ecbf9c", hair="d2cede", style="bun", fringe="parted", eyes="blue", wear="dress", top="8a9ac4", low="8a9ac4", scarf="d8a0b0", hem=0.46, bare=0.0, tights="5a5468", glasses="b8862e"),
-    "Noor": dict(body="f", skin=BROWN, eyes="amber", wear="coat", top="f2e6c4", low="3a4a5a", over="3f7f86", hat="hijab", hat_tint="e8a04a", hair="2a1c22"),
-    "Leo": dict(skin="d9a882", hair="bdb6b0", style="neat", eyes="green", wear="hoodie", top="5a7a5a", low="5a4a3a", beard="stache", glasses="7a4a2c", stout=0.3, accent=CREAM),
+    "Hugo": dict(skin="ecc09a", hair="5a4030", style="neat", fringe="parted", full=True, eyes="blue", wear="uniform", top="3a3040", low="2f3040", robe="7a3228", robe_low=0.58, high_collar="7a3228", mantle="7a3228", mantle_low=1.26, lining="caa877", hat="peak", hat_tint="7a3228", band="2a2028", beard="stache", cuffs=True, strap="6b4530", boot=0.55, boot_tops="5a3826", shoes="33241c"),
+    "Nadia": dict(body="f", skin=TAN, hair="4a2c2c", style="bob", fringe="swept", full=True, eyes="brown", wear="shirt", top="e4dac2", low="34385a", collar="e4dac2", skirt="34385a", hem=0.40, flare=0.11, robe="34385a", robe_low=0.60, lacing="c79a3e", high_collar="34385a", bell="e4dac2", lining="8a7350", strap="4a2f22", tights="2a2630", shoes="3a2430", boot=0.4),
+    "Elena": dict(body="f", skin=PALE, hair="5e467a", style="long", fringe="parted", full=True, eyes="violet", wear="dress", top="2a2a3c", low="2a2a3c", bare=0.0, hem=0.30, flare=0.14, robe="33324a", robe_low=0.38, high_collar="33324a", bell="33324a", cape="2a2a3c", cape_low=0.34, lining="8a6a3a", gem="d8a848", mantle="33324a", mantle_low=1.25, tights="26202a", shoes="2a2028", boot=0.4),
+    "Mayor Abe": dict(skin=DEEP, hair="9a9aa2", style="neat", full=True, eyes="amber", wear="shirt", top="e0d6bf", low="26283a", collar="e0d6bf", stout=0.35, robe="6a2430", robe_low=0.34, high_collar="6a2430", mantle="d9cfb6", mantle_low=1.20, lining="8a6a3a", cape="6a2430", cape_low=0.28, bell="6a2430", gem="d8a848", beard="full", strap="4a2f22", boot=0.4, shoes="2a2028"),
+    "Grace": dict(body="f", skin=DEEP, hair="221a1c", style="pony", fringe="swept", full=True, eyes="amber", wear="shirt", top="c9b68e", low="4a3c32", collar="c9b68e", bare=0.40, vest_plain="7a4a28", lacing="38241c", plates="7d7a80", belt="38241c", goggles="b98a45", apron="4a342a", boot=0.62, boot_tops="6b4530", shoes="3a2620", loose=1.08),
+    "Kofi": dict(skin=DEEP, hair="1a1618", style="curls", eyes="brown", wear="shirt", top="b08a4a", low="3f4236", collar="b08a4a", stout=0.15, bare=0.5, vest_plain="4a5236", lacing="38241c", belt="4a3226", scarf="8a4a2c", boot=0.6, boot_tops="6b4530", shoes="4a3226"),
+    "Lea": dict(body="f", skin=PALE, hair="b0794c", style="pony", fringe="straight", full=True, eyes="green", wear="dress", top="e4dac2", low="2f6462", bare=0.0, skirt="2f6462", hem=0.44, flare=0.13, collar="e4dac2", robe="37706c", robe_low=0.66, lacing="c79a3e", bell="e4dac2", mantle="2a4e50", mantle_low=1.29, lining="caa877", tights="2a2e34", shoes="3a2a26", boot=0.45),
+    "Bea": dict(body="f", skin="ecc09a", hair="8a5a3a", style="braid", fringe="straight", full=True, eyes="green", wear="dress", top="e4dac2", low="7a5a34", bare=0.35, skirt="7a5a34", hem=0.42, flare=0.13, collar="e4dac2", vest_plain="4a6a42", lacing="c79a3e", apron="c9b68e", hat="scarf", hat_tint="4a6a42", tights="3a2a24", boot=0.5, boot_tops="6b4530", shoes="5a3826"),
+    "Omar": dict(skin=OLIVE, hair="1f1a1e", style="curls", eyes="amber", wear="shirt", top="d8c08a", low="2f3a56", collar="d8c08a", robe="34486e", robe_low=0.50, bell="34486e", lining="b98a45", mantle="b98a45", mantle_low=1.27, gem="e8b84a", beard="full", goggles="b98a45", strap="5a3826", boot=0.45, shoes="4a2f22"),
+    "Pete": dict(skin=TAN, hair="a84a2a", style="spiky", fringe="spiky", full=True, eyes="blue", wear="shirt", top="c9b68e", low="4a4030", collar="c9b68e", bare=0.45, vest_plain="6b3a28", lacing="38241c", beard="full", belt="6b3d22", apron="6b4a34", boot=0.6, boot_tops="7f5638", shoes="4a2f22"),
+    "Hana": dict(body="f", skin=PALE, hair="2a2030", style="bob", fringe="straight", full=True, eyes="red", wear="dress", top="e4dac2", low="8f4a5c", bare=0.0, skirt="8f4a5c", hem=0.38, flare=0.15, collar="e4dac2", robe="a05a6a", robe_low=0.58, lacing="c79a3e", bell="d9b8b0", mantle="6a3a4a", mantle_low=1.28, lining="caa877", gem="d87a8a", tights="2c2430", shoes="4a2a30", boot=0.4),
+    "Jun": dict(skin=PALE, hair="2c2a3a", style="spiky", fringe="swept", full=True, eyes="grey", wear="shirt", top="2f2e3a", low="3a3a48", collar="2f2e3a", robe="2f5a5a", robe_low=0.60, high_collar="2f5a5a", mantle="3a3440", mantle_low=1.22, lining="8a4a3a", goggles="b98a45", cuffs=True, strap="6b4530", boot=0.66, boot_tops="4a342c", shoes="2a2226"),
+    "Carla": dict(body="f", skin=OLIVE, hair="3a2226", style="bun", fringe="parted", full=True, eyes="brown", wear="shirt", top="e4dac2", low="6e3a30", collar="e4dac2", skirt="6e3a30", hem=0.44, flare=0.10, robe="7f4438", robe_low=0.62, lacing="c79a3e", cuffs=True, mantle="4a2a28", mantle_low=1.29, lining="caa877", glasses="1a1a20", strap="38241c", tights="2c2228", shoes="33221e", boot=0.45),
+    "Theo": dict(skin="ecc09a", hair="4a3a5a", style="neat", fringe="swept", full=True, eyes="violet", wear="shirt", top="e0d6bf", low="33344a", collar="e0d6bf", robe="424668", robe_low=0.54, high_collar="424668", lining="8a6a3a", mantle="33344e", mantle_low=1.29, tie="8a6a3a", glasses="1a1a20", cuffs=True, strap="38241c", boot=0.5, shoes="2a2226"),
+    "Mina": dict(body="f", skin=TAN, hair="26324a", style="bob", fringe="swept", full=True, eyes="amber", wear="shirt", top="e4dac2", low="2c3654", collar="e4dac2", skirt="2c3654", hem=0.62, flare=0.13, robe="2c3654", robe_low=0.72, lacing="c79a3e", mantle="7a2a2c", lining="caa877", tights="26273a", cuffs=True, shoes="33241c", boot=0.6, boot_tops="4a342c"),
+    "Felix": dict(skin="e3ac86", hair="c4beb6", style="ring", eyes="blue", wear="shirt", top="b9ae94", low="3f4858", collar="b9ae94", robe="8a6a34", robe_low=0.52, mantle="34486a", mantle_low=1.18, lining="6b5a40", hat="beanie", hat_tint="34486a", band="243250", beard="full", cuffs=True, strap="4a3226", boot=0.7, boot_tops="5a5440", shoes="3f4436"),
+    "Rui": dict(skin=TAN, hair="5a3a5a", style="long", fringe="swept", full=True, eyes="green", wear="shirt", top="e4dac2", low="4a4452", collar="e4dac2", vest_plain="34506a", lacing="c79a3e", cape="8a3a2e", cape_low=0.72, lining="d2b070", bell="e4dac2", scarf="8a3a2e", hat="beret", hat_tint="8a3a2e", band="5a241e", belt="5a3826", boot=0.55, boot_tops="6b4530", shoes="4a2f22"),
+    "Sofia": dict(body="f", skin=OLIVE, hair="b85c34", style="pony", fringe="swept", full=True, eyes="green", wear="tee", top="2f6a62", low="33303c", bare=0.55, robe="37786e", robe_low=0.78, mantle="24463f", mantle_low=1.30, lining="caa877", lacing="c79a3e", strap="5a3826", scarf="d2b070", boot=0.7, boot_tops="7f5638", shoes="5a3826"),
+    "Ben": dict(skin="ecc09a", hair="2f4a5a", style="spiky", fringe="swept", full=True, eyes="blue", wear="shirt", top="7a2f2a", low="2b2f42", collar="7a2f2a", robe="2a2a34", robe_low=0.58, high_collar="2a2a34", mantle="2a2a34", mantle_low=1.24, lining="7a2f2a", accent="a9adb8", cuffs=True, strap="38241c", boot=0.66, boot_tops="3a3038", shoes="24202a"),
+    "Ada": dict(body="f", skin="ecbf9c", hair="cfc9da", style="bun", fringe="parted", full=True, eyes="blue", wear="dress", top="6a7498", low="6a7498", bare=0.0, hem=0.30, flare=0.13, collar="e4dac2", robe="77819f", robe_low=0.42, bell="77819f", mantle="b090a0", mantle_low=1.16, lining="d9cfb6", gem="d8a848", tights="4a4454", glasses="b8862e", shoes="4a3a44", boot=0.3),
+    "Noor": dict(body="f", skin=BROWN, eyes="amber", wear="dress", top="2f5c62", low="2f5c62", bare=0.0, hem=0.32, flare=0.13, collar="e4dac2", robe="37686c", robe_low=0.44, bell="37686c", mantle="8a5a30", mantle_low=1.24, lining="d2b070", gem="e8b84a", hat="hijab", hat_tint="d9c9a4", hair="2a1c22", tights="26302f", shoes="3a2a26", boot=0.4),
+    "Leo": dict(skin="d9a882", hair="bdb6b0", style="neat", full=True, eyes="green", wear="shirt", top="d2c7ae", low="4a3c32", collar="d2c7ae", stout=0.3, robe="4a6248", robe_low=0.46, mantle="3a4a38", mantle_low=1.24, lining="b98a45", bell="4a6248", beard="stache", glasses="7a4a2c", strap="5a3826", boot=0.4, shoes="4a3226"),
     # The Adventurers' Guild (scripts/dungeon/guild_staff.gd).
     "Maeve": dict(body="f", skin=PALE, hair="b8442f", style="braid", fringe="swept", eyes="green", wear="shirt", top=CREAM, low="4a3226", vest="2c3654", bare=0.45, belt="6b3d22", boot=0.5, shoes="4a3226"),
     "Bram": dict(skin=DEEP, hair="2a2226", style="neat", eyes="amber", wear="tee", top="7a2a2c", low="3a3440", beard="full", stout=0.3, apron="5a3f2c", belt="4a3226", boot=0.45, shoes="33241c"),

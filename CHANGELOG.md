@@ -2,6 +2,19 @@
 
 Every update to the Game Room Launcher, newest first. Screenshots are renders from the project, kept in [docs/changelog/](docs/changelog/). The player's guide is [README.md](README.md); the project overview is [PROJECT.md](PROJECT.md).
 
+## The rest of the town — December 2026
+
+![The quay with its crane and lighthouse, and the ferry](docs/changelog/rest-of-town.jpg)
+
+- **Everyone in town is dressed for it:** the other 34 people have robes, capes, mantles and jerkins to suit their jobs.
+- **Every working vehicle is a motor carriage:** the lorry, delivery vans, police, ambulance, fire engine, bin lorry and the bus.
+- **The harbour:** a galleon for a ferry, sailing and fishing boats, a timber crane, a stone lighthouse and plank crates.
+- **The working side of town:** the fire and police stations, warehouse, factory, depot, windmill and water tower, the fuel station, crossing lights, bus shelters and bins.
+- **The island's wild trees, rocks and bushes** are drawn to match.
+- **Fixed:** you can see into the shops you can walk into again (a board sat behind the glass), and the carriages' bonnets are no longer hollow.
+
+![Townspeople, the working carriages and the bus](docs/changelog/town-people-carriages.jpg)
+
 ## The first dungeon — December 2026
 
 ![The Golem's Hall, the Bat Hall, the way in and the Ore Cave](docs/changelog/crystal-mine.jpg)

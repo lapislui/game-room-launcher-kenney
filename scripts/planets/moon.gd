@@ -177,7 +177,7 @@ func _build_yard() -> void:
 
 
 func _plant(yard: Node3D, kind: String, at: Vector2, tall: float) -> void:
-	var path := Nature.TREE_DIR + kind + ".glb"
+	var path := Drawn.model_path(Nature.TREE_DIR + kind + ".glb")
 	if not ResourceLoader.exists(path):
 		return
 	var plant := (load(path) as PackedScene).instantiate() as Node3D

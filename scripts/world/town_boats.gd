@@ -142,6 +142,7 @@ func _new_boat(role: String, path: String, size: float, waterline: float, at: Ve
 	boat.body.transform = Transform3D(Basis(Vector3.UP, atan2(heading.x, heading.y)), Vector3(at.x, Island.SEA_LEVEL, at.y))
 	add_child(boat.body)
 	var model: Node3D = null
+	path = Drawn.model_path(path)
 	if ResourceLoader.exists(path):
 		var scene := load(path) as PackedScene
 		model = scene.instantiate() as Node3D if scene else null

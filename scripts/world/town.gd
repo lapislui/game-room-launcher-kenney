@@ -258,36 +258,32 @@ func _build_fuel_station() -> void:
 	# Canopy on four posts, with a neon sign along the road side.
 	var metal := Materials.surface("metal", Color(0.8, 0.8, 0.84))
 	var canopy_y := y + 4.6
-	var canopy := Build.box_mesh(Vector3(r.size.x - 1.0, 0.4, 7.0), Build.material(Color(0.92, 0.92, 0.94), 0.4), Vector3(r.get_center().x, canopy_y, r.get_center().y))
-	station.add_child(canopy)
-	# A red stripe round the canopy's edge.
-	var stripe := Build.glow_material(Color(0.85, 0.15, 0.2), 0.8)
-	var cw := r.size.x - 0.9
-	for dz in [-3.55, 3.55]:
-		station.add_child(Build.box_mesh(Vector3(cw, 0.14, 0.04), stripe, Vector3(r.get_center().x, canopy_y - 0.05, r.get_center().y + dz)))
-	for dx in [-cw / 2.0, cw / 2.0]:
-		station.add_child(Build.box_mesh(Vector3(0.04, 0.14, 7.1), stripe, Vector3(r.get_center().x + dx, canopy_y - 0.05, r.get_center().y)))
-	var lights := Build.glow_material(Color(1.0, 0.98, 0.92), 0.7)
-	for x in [-4.0, 0.0, 4.0]:
-		var panel := Build.box_mesh(Vector3(1.6, 0.03, 0.8), lights, Vector3(r.get_center().x + x, canopy_y - 0.22, r.get_center().y))
-		_night_glow(station, panel)
+	var look := prop("fuel_canopy")
+	if look:
+		look.position = Vector3(r.get_center().x, y, r.get_center().y)
+		station.add_child(look)
+	else:
+		_box_canopy(station, canopy_y)
 	var posts := StaticBody3D.new()
 	posts.name = "CanopyPosts"
 	station.add_child(posts)
 	for dx in [-1.0, 1.0]:
 		for dz in [-1.0, 1.0]:
 			var p := Vector3(r.get_center().x + dx * (r.size.x / 2.0 - 1.4), y, r.get_center().y + dz * 2.8)
-			posts.add_child(Build.box_mesh(Vector3(0.3, 4.6, 0.3), metal, p + Vector3(0, 2.3, 0)))
+			if look == null:
+				posts.add_child(Build.box_mesh(Vector3(0.3, 4.6, 0.3), metal, p + Vector3(0, 2.3, 0)))
 			posts.add_child(Build.box_shape(Vector3(0.3, 4.6, 0.3), p + Vector3(0, 2.3, 0)))
 	var station_sign := Label3D.new()
 	station_sign.text = "FUEL"
 	station_sign.font_size = 160
 	station_sign.pixel_size = 0.007
 	station_sign.outline_size = 18
-	station_sign.modulate = Color(1.4, 0.3, 0.35)
-	station_sign.outline_modulate = Color(1.0, 0.1, 0.15, 0.45)
+	station_sign.modulate = Color(0.93, 0.76, 0.42) if look else Color(1.4, 0.3, 0.35)
+	station_sign.outline_modulate = Color(0.12, 0.08, 0.07) if look else Color(1.0, 0.1, 0.15, 0.45)
 	station_sign.shaded = false
 	station_sign.position = Vector3(r.get_center().x, canopy_y + 0.05, r.get_center().y - 3.56)
+	if look:  # on the board under the eaves
+		station_sign.position = Vector3(r.get_center().x, y + 3.88, r.get_center().y - 3.2)
 	station_sign.rotation.y = PI  # faces the road (north)
 	station.add_child(station_sign)
 	# Two pumps on an island between the lanes.
@@ -297,6 +293,9 @@ func _build_fuel_station() -> void:
 		pump.position = Vector3(r.get_center().x + x, y + 0.15, r.get_center().y)
 		pump.rotation.y = PI / 2.0  # screens face the lanes either side
 		station.add_child(pump)
+	if look:  # flames in the three lanterns
+		for x: float in [-4.0, 0.0, 4.0]:
+			_night_glow(station, Build.box_mesh(Vector3(0.2, 0.36, 0.2), Build.glow_material(Color(1.0, 0.72, 0.36), 1.6), Vector3(r.get_center().x + x, y + 3.66, r.get_center().y)))
 	var light := OmniLight3D.new()
 	light.position = Vector3(r.get_center().x, canopy_y - 1.4, r.get_center().y)
 	light.light_color = Color(1.0, 0.98, 0.92)
@@ -311,10 +310,16 @@ func _build_fuel_station() -> void:
 	kiosk.name = "Kiosk"
 	kiosk.position = Vector3(r.get_center().x, y, r.end.y + 1.5)
 	station.add_child(kiosk)
-	kiosk.add_child(Build.box_mesh(Vector3(6.0, 3.0, 3.0), Materials.surface("town_plaster"), Vector3(0, 1.5, 0)))
 	kiosk.add_child(Build.box_shape(Vector3(6.0, 3.0, 3.0), Vector3(0, 1.5, 0)))
-	kiosk.add_child(Build.box_mesh(Vector3(3.6, 1.5, 0.04), Build.material(Color(0.04, 0.05, 0.07), 0.08), Vector3(0.6, 1.4, -1.52)))
-	_night_glow(kiosk, Build.box_mesh(Vector3(3.6, 1.5, 0.04), Build.glow_material(Color(1.0, 0.85, 0.6), 0.45), Vector3(0.6, 1.4, -1.525)))
+	var hut := prop("fuel_kiosk")
+	if hut:
+		kiosk.add_child(hut)
+		for k in 5:  # the panes between its bars
+			_night_glow(kiosk, Build.box_mesh(Vector3(0.6, 1.3, 0.02), Build.glow_material(Color(1.0, 0.72, 0.42), 0.45), Vector3(0.6 + (k - 2) * 0.7, 1.69, -1.50)))
+	else:
+		kiosk.add_child(Build.box_mesh(Vector3(6.0, 3.0, 3.0), Materials.surface("town_plaster"), Vector3(0, 1.5, 0)))
+		kiosk.add_child(Build.box_mesh(Vector3(3.6, 1.5, 0.04), Build.material(Color(0.04, 0.05, 0.07), 0.08), Vector3(0.6, 1.4, -1.52)))
+		_night_glow(kiosk, Build.box_mesh(Vector3(3.6, 1.5, 0.04), Build.glow_material(Color(1.0, 0.85, 0.6), 0.45), Vector3(0.6, 1.4, -1.525)))
 	# Round the side of the kiosk: a dumpster and a couple of oil barrels.
 	var dumpster := kenney_model(DUMPSTER_MODEL, Vector3.ONE * DUMPSTER_SCALE)
 	if dumpster:
@@ -327,6 +332,23 @@ func _build_fuel_station() -> void:
 			var body := Build.model_body("Barrel", barrel, Vector3(0.6, 0.9, 0.6))
 			body.position = Vector3(r.get_center().x - 3.6 - k * 0.75, y, r.end.y + 0.6 + k * 0.3)
 			station.add_child(body)
+
+
+## The canopy without its model: a slab with a red stripe and light panels.
+func _box_canopy(station: Node3D, canopy_y: float) -> void:
+	var canopy := Build.box_mesh(Vector3(STATION.size.x - 1.0, 0.4, 7.0), Build.material(Color(0.92, 0.92, 0.94), 0.4), Vector3(STATION.get_center().x, canopy_y, STATION.get_center().y))
+	station.add_child(canopy)
+	# A red stripe round the canopy's edge.
+	var stripe := Build.glow_material(Color(0.85, 0.15, 0.2), 0.8)
+	var cw := STATION.size.x - 0.9
+	for dz in [-3.55, 3.55]:
+		station.add_child(Build.box_mesh(Vector3(cw, 0.14, 0.04), stripe, Vector3(STATION.get_center().x, canopy_y - 0.05, STATION.get_center().y + dz)))
+	for dx in [-cw / 2.0, cw / 2.0]:
+		station.add_child(Build.box_mesh(Vector3(0.04, 0.14, 7.1), stripe, Vector3(STATION.get_center().x + dx, canopy_y - 0.05, STATION.get_center().y)))
+	var lights := Build.glow_material(Color(1.0, 0.98, 0.92), 0.7)
+	for x in [-4.0, 0.0, 4.0]:
+		var panel := Build.box_mesh(Vector3(1.6, 0.03, 0.8), lights, Vector3(STATION.get_center().x + x, canopy_y - 0.22, STATION.get_center().y))
+		_night_glow(station, panel)
 
 
 # ---------------------------------------------------------------- lamps
@@ -375,6 +397,13 @@ func _build_garlands() -> void:
 		garland.add_child((load(path) as PackedScene).instantiate())
 		for side: float in [-1.0, 1.0]:
 			garland.add_child(Build.cylinder_shape(0.12, 7.0, Vector3(0, 3.5, side * 6.35)))
+
+
+## One of our own models for the town (tools/town/), at its real size; null if
+## its file is missing (callers build a box one).
+static func prop(prop_name: String) -> Node3D:
+	var path := Drawn.MODELS + "props/%s.glb" % prop_name
+	return (load(path) as PackedScene).instantiate() as Node3D if ResourceLoader.exists(path) else null
 
 
 ## A Kenney model, scaled; null if the file is missing (callers fall back).

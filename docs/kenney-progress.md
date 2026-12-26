@@ -38,13 +38,13 @@ Design: `docs/superpowers/specs/2026-12-26-anime-world-design.md`. Kenney models
 
 **Style changed by Keval to a fantasy anime town.** First street done (all shops, towers and houses, streets, lamps, benches, garlands, seven carriages, six people). `Person` in `people.py` has the layered clothes (`robe`, `mantle`, `cape`, `bell`, `plates`, `boot_tops`, `full` hair); `carriage()` in `vehicles.py`; `tools/town/props.py` for street furniture.
 **First dungeon done** (Guild, Crystal Mine, swords, potions, quests; design `docs/superpowers/specs/2026-12-26-crystal-mine-design.md`). Later: Sunken Crypt, Rift Castle, floating shrine; bow, staff, shield, armour, rings, cloaks, keys, torch, map.
-Next in this style: 34 people, truck, delivery, police, ambulance, fire engine, bin lorry, bus, boats, fuel station, traffic lights, industrial zone, harbour, wild trees, then rooms and menus.
+Done: the rest of the town (all 40 people, every vehicle, boats, fuel station, crossing lights, industrial zone, harbour, wild trees). `tools/town/works.py`, `boats.py` and `wild.py`, run by `buildings.py`; `Town.prop()` loads the ones with no Kenney model. Next: rooms, moon, items, menus, then the forest monsters.
 Asked for by Keval after that: dungeons and other anime places, and the items that go with them. Agree the list with Keval first.
 
 1. Look of everything: **done** (`Drawn`, `InkPass`, `shaders/drawn_sky.gdshader`, painted textures). Checked in the Compatibility renderer only; Keval to check on his laptop (Forward+).
 2. People: **done** (`PersonLook`, `tools/hero/people.py`; `CAST` has everyone's looks).
-3. Buildings: shops, flats and houses **done** (`tools/town/buildings.py`). Next: industrial buildings, lamps, traffic lights, benches, power lines, forest trees.
-4. Vehicles: the ten street cars **done** (`tools/town/vehicles.py`). Next: ambulance, fire engine, bin lorry, bus, boats.
+3. Buildings: shops, flats and houses **done** (`tools/town/buildings.py`). Industrial buildings, traffic lights and forest trees **done**. Next: power lines.
+4. Vehicles: the ten street cars **done** (`tools/town/vehicles.py`). Working vehicles, bus and boats **done**.
 5. Next: rooms, moon, items, menus, then the monsters.
 
 ## Planets, looks and pets (December 2026)
