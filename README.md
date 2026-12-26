@@ -28,6 +28,10 @@ A game launcher you walk around in. Your installed PC games are real-size game c
 
 The full list of updates, with every screenshot, is in [CHANGELOG.md](CHANGELOG.md).
 
+**Choose your own keys.** Every keyboard and mouse control can be changed in Settings, Keys, and the hints on screen follow.
+
+![The Keys tab in Settings, and the hints in the room](docs/changelog/keys.jpg)
+
 **The town is a fantasy anime town now, like you and Synvy.** Timber houses, cobbled streets, lanterns, a clock tower and a wizard's tower, motor carriages with crystal lamps, and people in capes. More of it to come.
 
 ![You, Synvy and people from town outside the Game Shop](docs/changelog/fantasy-street.jpg)
@@ -357,6 +361,8 @@ The save is `save.json` in the launcher's user folder (`%APPDATA%\Godot\app_user
 
 ## Controls
 
+These are the keys the game starts with. Change any of them in Settings, Keys; Esc always opens the menu.
+
 | Key | Action |
 | --- | --- |
 | W A S D / arrows | Move |
@@ -391,7 +397,7 @@ The save is `save.json` in the launcher's user folder (`%APPDATA%\Godot\app_user
 | Right mouse | Use what you're carrying (the TV remote changes channel) |
 | F | Flashlight |
 | X | Remove the game you're looking at from the room (it stays installed) |
-| Esc | Menu: mouse sensitivity, field of view, volume, invert Y, show/hide the controls bar, graphics, start over, quit |
+| Esc | Menu: mouse sensitivity, field of view, volume, invert Y, show/hide the controls bar, graphics, your own keys (the Keys tab), start over, quit |
 
 In the car:
 

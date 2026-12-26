@@ -277,7 +277,7 @@ func dashboard_text() -> String:
 ## Shown at the top of the screen while driving.
 func get_driving_hint() -> String:
 	var stop := "[E]  Get out" if linear_velocity.length() < EXIT_SPEED else "Stop to get out"
-	return "%s      [C]  Camera      [L]  Lights      [R]  Radio      [Space]  Handbrake" % stop
+	return "%s      [{car_camera}]  Camera      [{car_headlights}]  Lights      [{car_radio}]  Radio      [Space]  Handbrake" % stop
 
 
 func fuel_share() -> float:

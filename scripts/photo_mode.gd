@@ -88,7 +88,7 @@ func close() -> void:
 func _hint_text() -> String:
 	if Glyphs.is_pad():
 		return "PHOTO MODE    L stick fly   R stick look   LT/RT down/up   LB/RB zoom   A take photo   Y hide hints   B back"
-	return "PHOTO MODE    WASD fly   Space / C up and down   Shift faster   Mouse look   Wheel zoom   Click or Enter take photo   H hide hints   P / Esc back"
+	return KeyBinds.fill("PHOTO MODE    {move} fly   {jump} / {crouch_toggle} up and down   {sprint} faster   Mouse look   Wheel zoom   {throw} or Enter take photo   {tidy_up} hide hints   {photo_mode} / Esc back")
 
 
 func _input(event: InputEvent) -> void:
@@ -130,9 +130,9 @@ func _process(delta: float) -> void:
 	camera.rotation = Vector3(_pitch, _yaw, 0)
 	var move := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var rise := 0.0
-	if Input.is_key_pressed(KEY_SPACE):
+	if KeyBinds.held("jump"):
 		rise += 1.0
-	if Input.is_key_pressed(KEY_C) or Input.is_key_pressed(KEY_CTRL):
+	if KeyBinds.held("crouch_toggle") or KeyBinds.held("crouch"):
 		rise -= 1.0
 	rise += Input.get_action_strength("car_throttle") - Input.get_action_strength("car_brake")
 	var speed := FAST if Input.is_action_pressed("sprint") else SPEED

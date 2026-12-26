@@ -36,15 +36,15 @@ const LIST := [
 	["delivery", "Collect a game from the mailbox", "collect_game", 1],
 	["sleep", "Sleep till morning", "sleep", 1],
 	["play", "Play one of your games", "launch", 1],
-	["photo", "Take a photo (P)", "photo", 1],
+	["photo", "Take a photo ({photo_mode})", "photo", 1],
 	["talk", "Talk to someone in town", "talk", 1],
-	["tidy", "Tidy up the house with a dream (H)", "tidy", 1],
+	["tidy", "Tidy up the house with a dream ({tidy_up})", "tidy", 1],
 	["rain", "Get caught in the rain", "in_rain", 1],
 	["monster", "Beat a monster in the woods", "monster", 1],
 	["monster25", "Beat 25 monsters", "monster", 25],
 	["wave", "Clear a wave at the rift", "wave", 1],
 	["king", "Beat the Rift King", "king", 1],
-	["planner", "Plan something in your planner (N)", "plan", 1],
+	["planner", "Plan something in your planner ({planner})", "plan", 1],
 ]
 
 var counts := {}  # what -> how many times

@@ -37,7 +37,7 @@ func is_ripe() -> bool:
 
 func info() -> String:
 	if crop.is_empty():
-		return "Planter: empty (LMB with seeds to sow)"
+		return "Planter: empty ({throw} with seeds to sow)"
 	if is_ripe():
 		return "Planter: %s, ripe!      [E]  Harvest" % ItemDB.display_name(crop).to_lower()
 	var thirst := "needs water" if water_hours <= 0.0 else "watered"

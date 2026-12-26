@@ -261,7 +261,7 @@ func refresh() -> void:
 	_pets.text = Glyphs.translate("[E]  Pets")
 	_monsters.text = Glyphs.translate("[Tab]  Monsters: %s" % ("ON" if powers.main.monsters.enabled else "OFF"))
 	_keys.text = "Left stick: power.  Right stick: form.  %s picks." % ("Cross" if Glyphs.style == Glyphs.PLAYSTATION else "A") if Glyphs.is_pad() \
-		else "Point and click. The inner ring (or the wheel) is its form. Or hold O, point and let go."
+		else KeyBinds.fill("Point and click. The inner ring (or the wheel) is its form. Or hold {powers}, point and let go.")
 	var id := dial.id()
 	if id.is_empty():
 		_title.text = "Powers"
@@ -272,7 +272,7 @@ func refresh() -> void:
 	var big: Dictionary = PowerBook.BIG[id]
 	_title.text = str(form["title"])
 	var lines: Array[String] = [str(power["how"]), "[LMB]  %s" % form["lmb"], "[RMB]  %s" % form["rmb"],
-		"[T]  %s: %s. Every %d seconds." % [big["name"], big["text"], big["wait"]], str(form["move"])]
+		"[{power_big}]  %s: %s. Every %d seconds." % [big["name"], big["text"], big["wait"]], str(form["move"])]
 	_card.text = Glyphs.translate("\n\n".join(lines.filter(func(line: String) -> bool: return not line.is_empty())))
 
 
@@ -281,7 +281,7 @@ func refresh() -> void:
 static func help_text(id: String, index := 0, wait := 0.0) -> String:
 	var form := PowerBook.form(id, index)
 	var text := "[LMB]  %s      [RMB]  %s" % [form["lmb"], form["rmb"]]
-	text += "      [T]  %s%s" % [PowerBook.BIG[id]["name"], "" if wait <= 0.0 else " (%d s)" % ceili(wait)]
+	text += "      [{power_big}]  %s%s" % [PowerBook.BIG[id]["name"], "" if wait <= 0.0 else " (%d s)" % ceili(wait)]
 	if (Powers.info(id)["forms"] as Array).size() > 1:
 		text += "      [R]  next form, hold to choose"
 	if not str(form["move"]).is_empty():

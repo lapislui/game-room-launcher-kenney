@@ -81,7 +81,7 @@ static func serve(person: Townsperson, player: Node) -> String:
 			var story: Array = STORIES[randi() % STORIES.size()]
 			if player.give("letter", 1, {"title": story[0], "text": story[1]}) > 0:
 				return "Here, \"%s\". Your bag's full, so it's at your feet. No need to bring it back." % story[0]
-			return "Here, \"%s\". Read it with LMB. No need to bring it back." % story[0]
+			return "Here, \"%s\". Read it with {throw}. No need to bring it back." % story[0]
 		"tides":
 			var hour: float = main.day_night.hour
 			if hour >= 20.0 or hour < 5.0:

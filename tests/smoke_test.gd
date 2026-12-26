@@ -1262,7 +1262,7 @@ func _check_car() -> void:
 	car.use(_player)
 	if _player.driving != car or _player.get_viewport().get_camera_3d() != car.cockpit_camera:
 		_fail("Getting in should put you in the driver's seat, looking out of the windscreen")
-	if _main._hint_label.text != _main.DRIVE_HINT:
+	if _main._hint_label.text != Glyphs.drive_hint(_main.DRIVE_HINT):
 		_fail("In the car, the controls hint should show the driving keys")
 	var start := car.global_position
 	var fuel_before := car.fuel
@@ -1308,7 +1308,7 @@ func _check_car() -> void:
 	await _frames(4)
 	if _player.driving != null or _player.collision_layer == 0 or _player.get_viewport().get_camera_3d() != _player.camera:
 		_fail("Getting out should give you your legs and eyes back")
-	if _main._hint_label.text != _main.WALK_HINT:
+	if _main._hint_label.text != Glyphs.walk_hint(_main.WALK_HINT):
 		_fail("Out of the car, the controls hint should be the walking keys again")
 	if _player.global_position.distance_to(car.global_position) > 3.5:
 		_fail("You should get out right beside the car")

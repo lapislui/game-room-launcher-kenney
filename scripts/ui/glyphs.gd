@@ -1,9 +1,11 @@
 class_name Glyphs
 extends RefCounted
-## Button names in prompts. Prompts are written with keyboard keys ("[E]  Open",
-## "[Hold E]  Pick up"); with a controller in hand they show its buttons
-## instead: Xbox letters (also used for generic USB pads, which SDL maps to the
-## same layout) or PlayStation shapes.
+## Button names in prompts. Prompts are written with the keys the game starts
+## with ("[E]  Open", "[Hold E]  Pick up") or with a control's name
+## ("[{car_radio}]  Radio", "{throw} to eat"). They show the keys you chose in
+## Settings (KeyBinds), or with a controller in hand its buttons: Xbox letters
+## (also used for generic USB pads, which SDL maps to the same layout) or
+## PlayStation shapes.
 
 const KEYBOARD := "keyboard"
 const XBOX := "xbox"
@@ -17,6 +19,19 @@ const PAD := {
 	PLAYSTATION: {"E": "Square", "Hold E": "Hold Square", "LMB": "R2", "RMB": "L2", "Tab": "Triangle", "Z": "Triangle",
 		"R": "D-pad right", "Q": "D-pad down", "T": "D-pad down", "G": "D-pad left", "F": "D-pad up", "M": "Share", "Esc": "Options",
 		"C": "Circle", "Space": "Cross", "X": "-", "1-9": "L1/R1", "H": "R3", "B": "Circle", "K": "Triangle", "O": "Square"},
+}
+
+## The controller's button for a control (main._add_pad_bindings), Xbox names.
+const PAD_ACTIONS := {
+	"interact": "X", "throw": "RT", "use_held": "LT", "place": "RT", "inventory": "Y", "sleep": "Y", "car_camera": "Y",
+	"car_headlights": "LB", "car_radio": "RB", "hotbar_prev": "LB", "hotbar_next": "RB", "rotate_item": "D-pad right",
+	"drop_item": "D-pad down", "power_big": "D-pad down", "pocket": "D-pad left", "flashlight": "D-pad up", "map": "View",
+	"menu": "Menu", "crouch": "B", "crouch_toggle": "B", "jump": "A", "sprint": "L3", "tidy_up": "R3", "move": "L stick",
+	"move_forward": "L stick up", "slots": "LB/RB",
+}
+const TO_PLAYSTATION := {
+	"X": "Square", "Y": "Triangle", "A": "Cross", "B": "Circle", "LB": "L1", "RB": "R1", "LT": "L2", "RT": "R2",
+	"LB/RB": "L1/R1", "View": "Share", "Menu": "Options",
 }
 
 const WALK_HINTS := {
@@ -51,35 +66,54 @@ static func _table() -> Dictionary:
 	return PAD[PLAYSTATION] if style == PLAYSTATION else PAD[XBOX]
 
 
-## Swaps every [Key] in a prompt for the controller's button.
+## The controller's name for a control; "" if it has no button for it.
+static func _pad_name(action: String) -> String:
+	var button := str(PAD_ACTIONS.get(action, ""))
+	return str(TO_PLAYSTATION.get(button, button)) if style == PLAYSTATION else button
+
+
+## Puts the right names into a prompt: your keys, or the controller's buttons.
+## Only for text as it's written, never for text that's been through here.
 static func translate(text: String) -> String:
-	if not is_pad() or text.is_empty():
+	if text.is_empty():
 		return text
-	var table := _table()
+	var namer := _pad_name if is_pad() else Callable()
 	var out := ""
 	var i := 0
 	while i < text.length():
 		var open := text.find("[", i)
-		if open < 0:
-			out += text.substr(i)
-			break
-		var close := text.find("]", open)
+		var close := text.find("]", open) if open >= 0 else -1
 		if close < 0:
-			out += text.substr(i)
 			break
-		var key := text.substr(open + 1, close - open - 1)
-		out += text.substr(i, open - i) + "[" + str(table.get(key, key)) + "]"
+		out += KeyBinds.fill(text.substr(i, open - i), namer) + "[" + _key_name(text.substr(open + 1, close - open - 1), namer) + "]"
 		i = close + 1
-	return out
+	return out + KeyBinds.fill(text.substr(i), namer)
+
+
+## What goes inside the brackets: "E", "Hold E", "LMB / T", "A/D" or "{car_radio}".
+static func _key_name(key: String, namer: Callable) -> String:
+	if key.contains("{"):
+		return KeyBinds.fill(key, namer)
+	if is_pad():
+		return str(_table().get(key, key))
+	for between: String in [" / ", "/"]:
+		if key.contains(between):
+			var parts: Array[String] = []
+			for part in key.split(between):
+				parts.append(_key_name(part, namer))
+			return between.join(parts)
+	if key.begins_with("Hold "):
+		return "Hold " + _key_name(key.trim_prefix("Hold "), namer)
+	return KeyBinds.name_of(KeyBinds.LETTERS[key]) if KeyBinds.LETTERS.has(key) else key
 
 
 static func walk_hint(keyboard_hint: String) -> String:
 	if not is_pad():
-		return keyboard_hint
+		return translate(keyboard_hint)
 	return WALK_HINTS[PLAYSTATION] if style == PLAYSTATION else WALK_HINTS[XBOX]
 
 
 static func drive_hint(keyboard_hint: String) -> String:
 	if not is_pad():
-		return keyboard_hint
+		return translate(keyboard_hint)
 	return DRIVE_HINTS[PLAYSTATION] if style == PLAYSTATION else DRIVE_HINTS[XBOX]

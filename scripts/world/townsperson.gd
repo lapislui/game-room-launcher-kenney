@@ -250,7 +250,7 @@ static func _in_words(minutes: int) -> String:
 
 
 func say(text: String, seconds := 6.0) -> void:
-	_bubble.text = text
+	_bubble.text = Glyphs.translate(text)
 	_bubble.visible = true
 	_bubble_time = seconds
 	_wait = maxf(_wait, seconds)

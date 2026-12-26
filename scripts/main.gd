@@ -132,6 +132,7 @@ var _games_root: Node3D
 var _prompt_label: Label
 var _raw_prompt := ""
 var _toast_label: Label
+var keys_tab: KeysTab
 var _toast_tween: Tween
 var _hint_label: Label
 var _menu: PanelContainer
@@ -164,8 +165,8 @@ var _power_timer := 0.0
 ## Frame cap while you're in the room, per graphics mode (0 = the monitor's refresh rate).
 const MODE_FPS := {"battery": 30, "balanced": 60, "high": 0}
 const BACKGROUND_FPS := 10
-const WALK_HINT := "WASD move   Shift sprint   E use / pocket   hold E carry   1-9 / [ ] select   Tab backpack   LMB use / throw   RMB / U use carried   Q drop   G pocket carried   B build   T place   R rotate   C crouch / crawl   Alt+A/D lean   Space at a ledge climb / vault   Y zoom   M map   K phone   O powers   , pets   V view   P photo   J journal   N planner   H tidy up   F flashlight   Z sleep (bed)   Esc menu"
-const DRIVE_HINT := "W drive   S brake / reverse   A D steer   Space handbrake   C camera   L lights   R radio   E get out   Esc menu"  # tabbed out, room still visible on another screen
+const WALK_HINT := "{move} move   {sprint} sprint   {interact} use / pocket   hold {interact} carry   {slots} / {hotbar_prev} {hotbar_next} select   {inventory} backpack   {throw} use / throw   {use_held+} use carried   {drop_item} drop   {pocket} pocket carried   {build_mode} build   {place} place   {rotate_item} rotate   {crouch_toggle} crouch / crawl   {lean}+{move_left}/{move_right} lean   {jump} at a ledge climb / vault   {zoom} zoom   {map} map   {phone} phone   {powers} powers   {pets} pets   {view_toggle} view   {photo_mode} photo   {journal} journal   {planner} planner   {tidy_up} tidy up   {flashlight} flashlight   {sleep} sleep (bed)   Esc menu"
+const DRIVE_HINT := "{move_forward} drive   {move_back} brake / reverse   {move_left} {move_right} steer   {jump} handbrake   {car_camera} camera   {car_headlights} lights   {car_radio} radio   {interact} get out   Esc menu"
 const HIDDEN_FPS := 2  # minimised, or a game is running: nothing is drawn
 
 const LAUNCH_TIMEOUT := 45.0  # seconds to wait for a started game to show up
@@ -255,74 +256,13 @@ func _exit_tree() -> void:
 
 # ---------------------------------------------------------------- controls
 
-# Controls live here (not in project.godot) so the bindings are readable in one place.
+# Controls live in code (not in project.godot): the keyboard and mouse in
+# KeyBinds, which you can change in Settings, the controller here.
 func _setup_input_map() -> void:
-	var keys := {
-		"move_forward": [KEY_W, KEY_UP],
-		"move_back": [KEY_S, KEY_DOWN],
-		"move_left": [KEY_A, KEY_LEFT],
-		"move_right": [KEY_D, KEY_RIGHT],
-		"jump": [KEY_SPACE],
-		"sprint": [KEY_SHIFT],
-		"menu": [KEY_ESCAPE],
-		"interact": [KEY_E],
-		"remove_game": [KEY_X],
-		"flashlight": [KEY_F],
-		"car_camera": [KEY_C],
-		"car_headlights": [KEY_L],
-		"car_radio": [KEY_R],
-		"inventory": [KEY_TAB, KEY_I],
-		"drop_item": [KEY_Q],
-		"pocket": [KEY_G],
-		"rotate_item": [KEY_R],
-		"crouch": [KEY_CTRL],
-		"crouch_toggle": [KEY_C],
-		"map": [KEY_M],
-		"phone": [KEY_K],
-		"powers": [KEY_O],
-		"pets": [KEY_COMMA],
-		"power_big": [KEY_T],  # a power's big move; with a power in hand nothing can be placed
-		"sleep": [KEY_Z],
-		"tidy_up": [KEY_H],
-		"lean": [KEY_ALT],
-		"view_toggle": [KEY_V],
-		"photo_mode": [KEY_P],
-		"journal": [KEY_J],
-		"planner": [KEY_N],
-		"build_mode": [KEY_B],
-		"place": [KEY_T],  # LMB places too (as "throw")
-		# Keyboard twins of the mouse-only actions, for touchpads:
-		"zoom": [KEY_Y],  # + middle mouse
-		"use_held": [KEY_U],  # + RMB
-		"hotbar_prev": [KEY_BRACKETLEFT],  # + wheel
-		"hotbar_next": [KEY_BRACKETRIGHT],
-		"look_left": [],
-		"look_right": [],
-		"look_up": [],
-		"look_down": [],
-		"car_throttle": [],
-		"car_brake": [],
-	}
-	for i in 9:
-		keys["hotbar_%d" % (i + 1)] = [KEY_1 + i]
-	for action: String in keys:
-		if InputMap.has_action(action):
-			continue
-		InputMap.add_action(action)
-		for keycode: Key in keys[action]:
-			var event := InputEventKey.new()
-			event.physical_keycode = keycode
-			InputMap.action_add_event(action, event)
-
-	var mouse := {"throw": MOUSE_BUTTON_LEFT, "use_held": MOUSE_BUTTON_RIGHT, "zoom": MOUSE_BUTTON_MIDDLE}
-	for action: String in mouse:
-		if _has_event(action, "InputEventMouseButton"):
-			continue
+	KeyBinds.apply()
+	for action: String in ["look_left", "look_right", "look_up", "look_down", "car_throttle", "car_brake"]:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
-		var event := InputEventMouseButton.new()
-		event.button_index = mouse[action]
-		InputMap.action_add_event(action, event)
 	_add_pad_bindings()
 
 
@@ -377,15 +317,6 @@ func _add_pad_bindings() -> void:
 		InputMap.action_set_deadzone(action, 0.25 if action.begins_with("move") or action.begins_with("look") else 0.4)
 
 
-func _has_event(action: String, type: String) -> bool:
-	if not InputMap.has_action(action):
-		return false
-	for event in InputMap.action_get_events(action):
-		if event.is_class(type):
-			return true
-	return false
-
-
 func _has_pad_event(action: String) -> bool:
 	for event in InputMap.action_get_events(action):
 		if event is InputEventJoypadButton or event is InputEventJoypadMotion:
@@ -419,6 +350,18 @@ func note_device(event: InputEvent) -> void:
 
 func set_input_style(style: String) -> void:
 	Glyphs.style = style
+	refresh_key_names()
+
+
+## Your keys as they are now, into the game and everything on screen that names them.
+func apply_keys() -> void:
+	KeyBinds.apply()
+	set_input_style(Glyphs.style)
+
+
+func refresh_key_names() -> void:
+	for node: Node in get_tree().get_nodes_in_group("key_text"):
+		node.set("text", Glyphs.translate(node.get_meta("key_text")))
 	_prompt_label.text = Glyphs.translate(_raw_prompt)
 	_hint_label.text = Glyphs.drive_hint(DRIVE_HINT) if player.driving else Glyphs.walk_hint(WALK_HINT)
 	if power_ui and power_ui.visible:
@@ -766,11 +709,11 @@ func _build_hud() -> void:
 
 	var hint := Label.new()
 	_hint_label = hint
-	hint.text = WALK_HINT
+	hint.text = Glyphs.walk_hint(WALK_HINT)
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	hint.offset_left = 16
-	hint.offset_right = 470
-	hint.offset_top = -130
+	hint.offset_right = 335  # clear of the hotbar
+	hint.offset_top = -190
 	hint.offset_bottom = -12
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -876,7 +819,7 @@ func show_toast(text: String, is_error := false) -> void:
 		return
 	if is_error:
 		push_warning(text)
-	_toast_label.text = text
+	_toast_label.text = Glyphs.translate(text)
 	_toast_label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4) if is_error else Color.WHITE)
 	_toast_label.modulate.a = 1.0
 	if _toast_tween:
@@ -952,6 +895,11 @@ func _build_menu() -> void:
 	monsters_box.add_theme_constant_override("separation", 12)
 	tabs.add_child(monsters_box)
 	_build_monsters_tab(monsters_box)
+	keys_tab = KeysTab.new()
+	keys_tab.changed.connect(func() -> void:
+		settings.keys = KeyBinds.custom
+		apply_keys())
+	tabs.add_child(keys_tab)
 	_menu_controls["sensitivity"] = _menu_slider(general, "Mouse sensitivity", 0.2, 4.0, 0.05, "%.2fx")
 	_menu_controls["fov"] = _menu_slider(general, "Field of view", 50.0, 110.0, 1.0, "%d°")
 	_menu_controls["volume"] = _menu_slider(general, "Volume", 0.0, 1.0, 0.01, "%.0f%%", 100.0)
@@ -959,7 +907,7 @@ func _build_menu() -> void:
 	_menu_controls["invert_y"] = _menu_check(general, "Invert mouse Y")
 	_menu_controls["show_hints"] = _menu_check(general, "Show controls")
 	_menu_controls["head_bob"] = _menu_check(general, "Head bob and landing dip")
-	_menu_controls["third_person"] = _menu_check(general, "Third-person view (V)")
+	_menu_controls["third_person"] = _menu_check(general, "Third-person view ({view_toggle})")
 	_menu_controls["glasses"] = _menu_check(general, "Your glasses")
 	_menu_controls["headphones"] = _menu_check(general, "Your headphones")
 	_menu_controls["costumes"] = _menu_check(general, "Costumes with hero powers")
@@ -1054,10 +1002,10 @@ func _build_pause_page(center: CenterContainer) -> void:
 	_pause_buttons.clear()
 	for spec: Array in [
 			["Resume", _close_menu],
-			["Build mode (B)", func() -> void: _close_menu(); build_mode.set_active(true)],
-			["Journal (J)", func() -> void: _close_menu(); open_journal()],
-			["Planner (N)", func() -> void: _close_menu(); open_planner()],
-			["Photo mode (P)", func() -> void: _close_menu(); open_photo_mode()],
+			["Build mode ({build_mode})", func() -> void: _close_menu(); build_mode.set_active(true)],
+			["Journal ({journal})", func() -> void: _close_menu(); open_journal()],
+			["Planner ({planner})", func() -> void: _close_menu(); open_planner()],
+			["Photo mode ({photo_mode})", func() -> void: _close_menu(); open_photo_mode()],
 			["Settings", open_settings],
 			["Controls", func() -> void: _show_controls_page()],
 			["Save game", func() -> void:
@@ -1069,7 +1017,7 @@ func _build_pause_page(center: CenterContainer) -> void:
 				main_menu.open()],
 			["Quit launcher", quit_launcher]]:
 		var button := Button.new()
-		button.text = spec[0]
+		KeyBinds.label(button, spec[0])
 		button.custom_minimum_size = Vector2(300, 38)
 		button.pressed.connect(spec[1])
 		box.add_child(button)
@@ -1093,6 +1041,10 @@ func _build_pause_page(center: CenterContainer) -> void:
 	_controls_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_controls_label.custom_minimum_size = Vector2(620, 0)
 	scroll.add_child(_controls_label)
+	var change := Button.new()
+	change.text = "Change keys"
+	change.pressed.connect(open_keys)
+	cbox.add_child(change)
 	var back := Button.new()
 	back.text = "Back"
 	back.pressed.connect(func() -> void: _show_page(_pause_page))
@@ -1114,6 +1066,14 @@ func _show_page(page: Control) -> void:
 
 func open_settings() -> void:
 	_show_page(_menu)
+
+
+## Settings, on the Keys tab.
+func open_keys() -> void:
+	open_settings()
+	var tabs: TabContainer = _menu_controls["tabs"]
+	tabs.current_tab = tabs.get_tab_idx_from_control(keys_tab)
+	tabs.get_tab_bar().grab_focus()
 
 
 func _show_controls_page() -> void:
@@ -1154,36 +1114,42 @@ func menu_back() -> void:
 
 
 func controls_text() -> String:
-	return """WALKING
-WASD move    Shift sprint    Space jump (at a ledge: climb or vault; in the air with a paraglider: glide)
-C crouch / crawl / stand (sprinting: slide)    Ctrl hold to crouch    Alt + A/D lean
-E use / pocket    hold E carry or pick up    G pocket what you carry    Q drop
-1-9, wheel or [ ] select    Tab backpack    LMB use / throw    RMB or U use what you carry
-F flashlight    V first / third person    middle mouse or Y zoom    H tidy up (a dream)
-X (looking at a game case) remove the game from the shelf
+	return KeyBinds.fill(CONTROLS_TEXT)
+
+
+const CONTROLS_TEXT := """Change any of these in Settings, Keys.
+
+WALKING
+{move} move    {sprint} sprint    {jump} jump (at a ledge: climb or vault; in the air with a paraglider: glide)
+{crouch_toggle} crouch / crawl / stand (sprinting: slide)    {crouch} hold to crouch    {lean} + {move_left}/{move_right} lean
+{interact} use / pocket    hold {interact} carry or pick up    {pocket} pocket what you carry    {drop_item} drop
+{slots}, wheel or {hotbar_prev} {hotbar_next} select    {inventory} backpack    {throw} use / throw    {use_held+} use what you carry
+{flashlight} flashlight    {view_toggle} first / third person    {zoom+} zoom    {tidy_up} tidy up (a dream)
+{remove_game} (looking at a game case) remove the game from the shelf
 
 BUILDING
-B build mode    Tab Place / Build    F material    1-9, wheel or [ ] pick    R rotate    LMB or T place
-A placeable selected in the hotbar shows its ghost outside build mode too: R rotate, LMB or T place
-hold E on a placed thing: pick it up (building pieces give their materials back)
+{build_mode} build mode    {inventory} Place / Build    {flashlight} material    {slots}, wheel or {hotbar_prev} {hotbar_next} pick    {rotate_item} rotate    {throw} or {place} place
+A placeable selected in the hotbar shows its ghost outside build mode too: {rotate_item} rotate, {throw} or {place} place
+hold {interact} on a placed thing: pick it up (building pieces give their materials back)
 
 POWERS
-O pick a power (hero, bending, magic, otherworld) or none    LMB and RMB use it    R changes its form    1-9 put it away
+{powers} pick a power (hero, bending, magic, otherworld) or none    {throw} and {use_held} use it    {power_big} its big move    {rotate_item} changes its form    {slots} put it away
 Go near the rift in the woods west of the house and monsters come in waves; some roam at night. Turn them off in Settings, Monsters
 
 TRAVEL
-Your house is on a small moon. The gate in the yard goes to the island: walk in, or E. The island house's front door or its gate brings you home
+Your house is on a small moon. The gate in the yard goes to the island: walk in, or {interact}. The island house's front door or its gate brings you home
 Teleport's World Gate form opens one wherever you are. Starting a game always brings you home first
 
 THE REST
-M map (on the island)    K phone    O powers    , pets    J journal    N planner    P photo mode    Z (on the bed) sleep
-TV remote (hold it, RMB or U): click its buttons, or A/D or arrows change channel, Space / Enter / T play, X stop, F power, RMB / U / E / Esc put it down
-Esc pause    In the car: W/S drive, A/D steer, Space handbrake, C camera, L lights, R radio, E get out
+{map} map (on the island)    {phone} phone    {pets} pets    {journal} journal    {planner} planner    {photo_mode} photo mode    {sleep} (on the bed) sleep
+TV remote (hold it, {use_held+}): click its buttons, or {move_left}/{move_right} change channel, {jump} / Enter / {place} play, {remove_game} stop, {flashlight} power, {use_held+} / {interact} / Esc put it down
+Esc pause    In the car: {move_forward}/{move_back} drive, {move_left}/{move_right} steer, {jump} handbrake, {car_camera} camera, {car_headlights} lights, {car_radio} radio, {interact} get out
 
-CONTROLLER
+CONTROLLER (its buttons can't be changed)
 L stick move, R stick look, L3 sprint, A jump, B crouch, X use (hold: carry), Y backpack
 RT use / throw, LT use held, LB/RB hotbar, D-pad: light, drop, pocket, rotate
 View map, Menu pause, R3 tidy up. In build mode: LB/RB pick, Y switch tab, D-pad up material, RT place, B done."""
+
 
 func _menu_slider(box: VBoxContainer, text: String, min_value: float, max_value: float, step: float, fmt: String, display_scale := 1.0) -> HSlider:
 	var row := HBoxContainer.new()
@@ -1233,7 +1199,7 @@ func _build_world_tab(box: VBoxContainer) -> void:
 	_menu_controls["parked_cars"] = _menu_slider(box, "Parked cars to borrow", 0.0, 40.0, 1.0, "%d")
 	_menu_controls["traffic_range"] = _menu_slider(box, "Cars drawn within", 60.0, 300.0, 10.0, "%d m")
 	_menu_controls["traffic_lights"] = _menu_check(box, "Traffic lights (off: cars take turns)")
-	_menu_controls["bus"] = _menu_check(box, "Town bus (E at a stop to ride)")
+	_menu_controls["bus"] = _menu_check(box, "Town bus ({interact} at a stop to ride)")
 	_menu_controls["services"] = _menu_check(box, "Police, ambulance, fire, bins and deliveries")
 	_menu_controls["boats"] = _menu_check(box, "Boats and the island ferry")
 	_menu_controls["town_sounds"] = _menu_slider(box, "Town sounds", 0.0, 1.0, 0.05, "%d%%", 100.0)
@@ -1269,7 +1235,7 @@ func set_monsters(on: bool) -> void:
 
 func _menu_check(box: VBoxContainer, text: String) -> CheckButton:
 	var check := CheckButton.new()
-	check.text = text
+	KeyBinds.label(check, text)
 	check.toggled.connect(func(_on: bool) -> void: _read_menu())
 	box.add_child(check)
 	return check
@@ -1347,6 +1313,11 @@ func _read_menu() -> void:
 
 
 func _apply_settings() -> void:
+	if KeyBinds.custom != settings.keys:
+		KeyBinds.read(settings.keys)
+		settings.keys = KeyBinds.custom
+		apply_keys()
+		keys_tab.refresh()
 	player.sensitivity_scale = settings.mouse_sensitivity
 	player.invert_y = settings.invert_y
 	player.base_fov = settings.fov
@@ -2090,7 +2061,7 @@ func _launch_case(case_body: Node) -> void:
 
 func _launch_random_game() -> void:
 	if console.is_busy():
-		show_toast("%s is in the console. Close it first (E on the console)." % console.loaded_case.display_name, true)
+		show_toast("%s is in the console. Close it first ({interact} on the console)." % console.loaded_case.display_name, true)
 		return
 	var cases := _all_cases().filter(func(c: Node) -> bool: return not c.held)
 	if cases.is_empty():
@@ -2390,7 +2361,7 @@ func _on_scan_finished(results: Array[Dictionary]) -> void:
 
 	if not _scan_interactive:
 		if not fresh.is_empty():
-			show_toast("Found %d new game(s). Press E on the blue SCAN stand to add them." % fresh.size())
+			show_toast("Found %d new game(s). Press {interact} on the blue SCAN stand to add them." % fresh.size())
 		return
 	if fresh.is_empty():
 		show_toast("No new games found")

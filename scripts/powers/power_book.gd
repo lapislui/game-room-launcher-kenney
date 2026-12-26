@@ -13,7 +13,7 @@ const GROUPS := ["Hero", "Bending", "Magic", "Otherworld"]
 const LIST: Array[Dictionary] = [
 	{"id": "web", "name": "Web Slinger", "group": "Hero", "colour": Color(0.92, 0.95, 1.0), "costume": "web",
 		"how": "Lines shot from the wrist, and hands that cling to walls.",
-		"move": "Jump at a wall and hold W to crawl up it",
+		"move": "Jump at a wall and hold {move_forward} to crawl up it",
 		"forms": [
 			{"id": "web", "name": "Swing", "lmb": "hold to swing", "rmb": "zip there / pull a thing to you"},
 			{"id": "web_trap", "name": "Traps", "lmb": "web shot: sticks a monster to the spot", "rmb": "web grabber: drags everything to one point"},
@@ -21,15 +21,15 @@ const LIST: Array[Dictionary] = [
 		]},
 	{"id": "suit", "name": "Flight Suit", "group": "Hero", "colour": Color(0.45, 0.85, 1.0), "costume": "suit",
 		"how": "A reactor in the chest feeds the boots, the palms and everything else.",
-		"move": "Space in the air to fly: Space up, C or Ctrl down, Shift fast",
+		"move": "{jump} in the air to fly: {jump} up, {crouch_toggle} or {crouch} down, {sprint} fast",
 		"forms": [
 			{"id": "suit", "name": "Flight", "lmb": "energy blast", "rmb": "hold for a beam"},
-			{"id": "suit_heavy", "name": "Heavy Armour", "colour": Color(1.0, 0.45, 0.3), "lmb": "six homing missiles", "rmb": "ground slam", "move": "You take half damage. Space in the air to fly"},
+			{"id": "suit_heavy", "name": "Heavy Armour", "colour": Color(1.0, 0.45, 0.3), "lmb": "six homing missiles", "rmb": "ground slam", "move": "You take half damage. {jump} in the air to fly"},
 			{"id": "suit_nano", "name": "Nano", "colour": Color(0.55, 1.0, 0.95), "lmb": "chest beam: goes through everything in line", "rmb": "energy shield for 4 seconds"},
 		]},
 	{"id": "speed", "name": "Super Speed", "group": "Hero", "colour": Color(1.0, 0.85, 0.25), "costume": "speed",
 		"how": "So fast that water holds you, the world looks slow and walls are mostly gaps.",
-		"move": "Shift to run flat out, even over water",
+		"move": "{sprint} to run flat out, even over water",
 		"forms": [
 			{"id": "speed", "name": "Runner", "lmb": "dash", "rmb": "slow time on / off"},
 			{"id": "speed_bolt", "name": "Lightning Runner", "colour": Color(1.0, 0.7, 0.15), "lmb": "throw the lightning you've built up (more at a run)", "rmb": "spin your arms: a tornado"},
@@ -37,7 +37,7 @@ const LIST: Array[Dictionary] = [
 		]},
 	{"id": "ring", "name": "Light Ring", "group": "Hero", "colour": Color(0.35, 1.0, 0.55), "costume": "jade",
 		"how": "A ring that makes whatever you can picture, out of green light.",
-		"move": "Space in the air to fly: Space up, C or Ctrl down, Shift fast",
+		"move": "{jump} in the air to fly: {jump} up, {crouch_toggle} or {crouch} down, {sprint} fast",
 		"forms": [
 			{"id": "ring", "name": "Fist", "lmb": "a giant fist goes where you look", "rmb": "a shell of light for 4 seconds"},
 			{"id": "ring_build", "name": "Builder", "colour": Color(0.55, 1.0, 0.45), "lmb": "a hammer comes down where you look", "rmb": "a cage: holds everything in it"},
@@ -45,7 +45,7 @@ const LIST: Array[Dictionary] = [
 		]},
 	{"id": "sorcerer", "name": "Sorcerer", "group": "Hero", "colour": Color(1.0, 0.62, 0.15), "costume": "sorcerer",
 		"how": "Circles of gold, drawn in the air: to throw, to hide behind, to step through.",
-		"move": "Space in the air: the cloak lifts you. Hold it to float down",
+		"move": "{jump} in the air: the cloak lifts you. Hold it to float down",
 		"forms": [
 			{"id": "sorcerer", "name": "Circles", "lmb": "throw a spinning circle", "rmb": "a circle on each hand for 4 seconds: shots go back"},
 			{"id": "sorcerer_portal", "name": "Portals", "colour": Color(1.0, 0.75, 0.3), "lmb": "punch through a portal: it comes out by the monster", "rmb": "step through one to where you look"},
@@ -53,7 +53,7 @@ const LIST: Array[Dictionary] = [
 		]},
 	{"id": "fire", "name": "Fire", "group": "Bending", "colour": Color(1.0, 0.45, 0.12),
 		"how": "The breath feeds it. Calm it and it turns blue, split it and it's lightning.",
-		"move": "Space in the air: rocket jump",
+		"move": "{jump} in the air: rocket jump",
 		"forms": [
 			{"id": "fire", "name": "Fire", "lmb": "fireball", "rmb": "hold for a flame jet"},
 			{"id": "fire_blue", "name": "Blue Fire", "colour": Color(0.25, 0.6, 1.0), "lmb": "quick fire daggers", "rmb": "hold for a hotter, longer jet"},
@@ -80,15 +80,15 @@ const LIST: Array[Dictionary] = [
 		]},
 	{"id": "air", "name": "Air", "group": "Bending", "colour": Color(0.8, 0.95, 0.92),
 		"how": "Go round, never through. Let go of everything and you float.",
-		"move": "Space in the air: jump again. Hold it to float down",
+		"move": "{jump} in the air: jump again. Hold it to float down",
 		"forms": [
 			{"id": "air", "name": "Wind", "lmb": "gust", "rmb": "whirlwind"},
 			{"id": "air_dome", "name": "Dome", "colour": Color(0.7, 0.9, 1.0), "lmb": "air cannon", "rmb": "air shield for 4 seconds, and it throws them back"},
-			{"id": "air_free", "name": "Weightless", "colour": Color(0.95, 0.95, 1.0), "lmb": "air blade: cuts everything in line", "rmb": "take the air from round a monster", "move": "Space in the air to fly: Space up, C or Ctrl down, Shift fast"},
+			{"id": "air_free", "name": "Weightless", "colour": Color(0.95, 0.95, 1.0), "lmb": "air blade: cuts everything in line", "rmb": "take the air from round a monster", "move": "{jump} in the air to fly: {jump} up, {crouch_toggle} or {crouch} down, {sprint} fast"},
 		]},
 	{"id": "master", "name": "Four Elements", "group": "Bending", "colour": Color(0.85, 0.95, 1.0),
 		"how": "All four at once, with every lifetime you've had behind them.",
-		"move": "Space in the air to fly: Space up, C or Ctrl down, Shift fast",
+		"move": "{jump} in the air to fly: {jump} up, {crouch_toggle} or {crouch} down, {sprint} fast",
 		"forms": [
 			{"id": "master", "name": "In turn", "lmb": "fire, ice, rock and air, one after the other", "rmb": "a ring of all four round you"},
 			{"id": "master_full", "name": "Awakened", "colour": Color(0.6, 0.95, 1.0), "lmb": "all four at once", "rmb": "elemental storm where you look"},

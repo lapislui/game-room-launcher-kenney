@@ -42,6 +42,8 @@ var start_with_windows := true
 var synvy_url := "https://synvy.vercel.app"
 ## The town (the World tab): see WORLD_DEFAULTS.
 var world := WORLD_DEFAULTS.duplicate()
+## The keys you changed (Settings, Keys): action -> [first, second], see KeyBinds.
+var keys := {}
 var last_error := ""
 
 ## npc_density: share of people who go out on a given day (staff always work).
@@ -103,6 +105,7 @@ func load_settings() -> bool:
 	start_with_windows = true
 	synvy_url = "https://synvy.vercel.app"
 	world = WORLD_DEFAULTS.duplicate()
+	keys = {}
 	last_error = ""
 	if not FileAccess.file_exists(path):
 		return true
@@ -141,6 +144,9 @@ func load_settings() -> bool:
 	notifications = bool(data.get("notifications", true))
 	start_with_windows = bool(data.get("start_with_windows", true))
 	synvy_url = str(data.get("synvy_url", "https://synvy.vercel.app"))
+	var saved_keys: Variant = data.get("keys", {})
+	if saved_keys is Dictionary:
+		keys = saved_keys
 	var saved: Variant = data.get("world", {})
 	if saved is Dictionary:
 		for key: String in WORLD_DEFAULTS:
@@ -189,6 +195,7 @@ func save_settings() -> bool:
 		"start_with_windows": start_with_windows,
 		"synvy_url": synvy_url,
 		"world": world,
+		"keys": keys,
 	}
 	file.store_string(JSON.stringify(data, "\t"))
 	file.close()

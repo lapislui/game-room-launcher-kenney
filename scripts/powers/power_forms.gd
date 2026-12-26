@@ -957,7 +957,7 @@ func _devour() -> void:
 	if foe.kind == "slime" or foe.health <= foe.full * WEAK:
 		eaten = foe.kind
 		p.vitals.heal(30.0)
-		p.player.toast("You ate a %s. RMB does what it did." % str(Monster.KINDS[eaten]["name"]).to_lower())
+		p.player.toast("You ate a %s. {use_held} does what it did." % str(Monster.KINDS[eaten]["name"]).to_lower())
 		foe.hurt(99999.0, Vector3.ZERO, "")
 		p.changed.emit()
 	else:

@@ -849,7 +849,7 @@ func _fly(delta: float) -> void:
 	var dir: Vector3 = player.head.global_basis.z * wish.y + player.global_basis.x * wish.x
 	if _held("jump"):
 		dir.y += 1.0
-	if _held("crouch") or Input.is_physical_key_pressed(KEY_C) and not player.input_locked:
+	if _held("crouch") or KeyBinds.held("crouch_toggle") and not player.input_locked:
 		dir.y -= 1.0
 	var speed := FLY_FAST if _held("sprint") else FLY_SPEED
 	player.velocity = player.velocity.lerp(dir.limit_length(1.0) * speed, clampf(3.5 * delta, 0.0, 1.0))

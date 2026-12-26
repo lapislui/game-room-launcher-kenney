@@ -491,7 +491,7 @@ static func refund(player_node: Node, id: String) -> void:
 func prompt() -> String:
 	var id := current_id()
 	if id.is_empty():
-		return "Nothing to place: get things from the stalls, or Tab for the Build tab" if active else ""
+		return "Nothing to place: get things from the stalls, or {inventory} for the Build tab" if active else ""
 	if valid:
 		return "[LMB / T]  Place %s      [R]  Rotate" % name_of(id).to_lower() if not is_structure(id) else "[LMB / T]  Build %s (%s)      [R]  Rotate" % [name_of(id).to_lower(), cost_text(id)]
 	return reason

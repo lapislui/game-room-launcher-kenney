@@ -369,7 +369,7 @@ func _describe(view: Panel) -> void:
 	if s["id"] == "object":
 		_info.text = str(s["node"].display_name).capitalize()
 	else:
-		_info.text = "%s: %s" % [ItemDB.display_name(s["id"]), ItemDB.def(s["id"])["desc"]]
+		_info.text = "%s: %s" % [ItemDB.display_name(s["id"]), Glyphs.translate(ItemDB.def(s["id"])["desc"])]
 
 
 # ---------------------------------------------------------------- moving things

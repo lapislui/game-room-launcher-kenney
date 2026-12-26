@@ -737,7 +737,7 @@ func _bite_down(at: Vector3) -> void:
 			_hurt(foe, 110.0, Vector3.ZERO, "slow")
 	if swallowed > 0:
 		p.vitals.heal(15.0 * swallowed)
-		p.player.toast("Swallowed %d. RMB does what the biggest one did." % swallowed)
+		p.player.toast("Swallowed %d. {use_held} does what the biggest one did." % swallowed)
 		p.changed.emit()
 	PowerFx.burst(p.root, at + Vector3(0, 1.2, 0), Color(0.15, 0.35, 0.7), 40, 7.0, 0.2, 0.7, "water")
 	p.shake(0.6)

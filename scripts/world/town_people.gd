@@ -22,11 +22,11 @@ const PEOPLE := [
 	["Ravi", 2, [Color(0.55, 0.38, 0.26), Color(0.3, 0.7, 0.55), Color(0.3, 0.27, 0.22), Color(0.85, 0.2, 0.2)], false,
 		["Fuel's free at the station. Just pull up next to a pump.", "If your car's dented, a repair kit from ROAD READY sorts it.", "Ever tried driving to the end of the road? Quiet out there.", "I do deliveries. Your mailbox gets a package every morning."]],
 	["Meera", 1, [Color(0.78, 0.58, 0.45), Color(0.75, 0.45, 0.95), Color(0.2, 0.2, 0.3), Color(0.2, 0.12, 0.08)], true,
-		["Hello! Have you planned your day? Press N, I'll remind you.", "Solar panels need the sun. Turbines don't care, they just need wind.", "There's a hollow log in your yard. I used to crawl through it as a kid.", "Night fishing is magic. Some fish glow!"]],
+		["Hello! Have you planned your day? Press {planner}, I'll remind you.", "Solar panels need the sun. Turbines don't care, they just need wind.", "There's a hollow log in your yard. I used to crawl through it as a kid.", "Night fishing is magic. Some fish glow!"]],
 	["Tom", 0, [Color(0.93, 0.76, 0.62), Color(0.35, 0.45, 0.6), Color(0.45, 0.35, 0.25), Color(0.6, 0.42, 0.2)], false,
 		["Nice day for it, whatever it is.", "Your garage roof has a cracking view. There's a ladder round the side.", "Some say gems glow on the sea floor. You'd have to dive for them.", "Sprint and crouch to slide. Don't tell my mum I taught you."]],
 	["Lina", 1, [Color(0.98, 0.84, 0.72), Color(0.95, 0.75, 0.3), Color(0.25, 0.4, 0.55), Color(0.92, 0.78, 0.45)], false,
-		["I'm saving up for nothing, everything's free here.", "Tomatoes take about eight hours to grow. Keep them watered!", "You can see the whole island from the highest hill.", "When you've made a mess, just close your eyes and imagine it tidy. Works for me. (Press H.)"]],
+		["I'm saving up for nothing, everything's free here.", "Tomatoes take about eight hours to grow. Keep them watered!", "You can see the whole island from the highest hill.", "When you've made a mess, just close your eyes and imagine it tidy. Works for me. (Press {tidy_up}.)"]],
 	["Old Joe", 2, [Color(0.85, 0.68, 0.55), Color(0.45, 0.35, 0.3), Color(0.25, 0.25, 0.25), Color(0.8, 0.8, 0.8)], true,
 		["Been on this island sixty years. Never seen it this busy.", "There's a shell under one of these benches, I'd bet my hat on it.", "Fog rolls in some days. Thick as soup.", "Get some sleep, young one. The bed does wonders."]],
 ]

@@ -35,7 +35,9 @@ func setup() -> void:
 	box.add_child(_label("GAME LIBRARY", 54, Color(0.4, 0.85, 1.0)))
 	_count_label = _label("", 30, Color(0.85, 0.85, 0.9))
 	box.add_child(_count_label)
-	box.add_child(_label("[E] add games · scan · cover art", 24, Color(0.6, 0.6, 0.7)))
+	var how := _label("", 24, Color(0.6, 0.6, 0.7))
+	KeyBinds.label(how, "[E] add games · scan · cover art")
+	box.add_child(how)
 
 	var quad := QuadMesh.new()
 	quad.size = SCREEN

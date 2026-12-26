@@ -18,7 +18,7 @@ func setup(owner_player: Node) -> void:
 	_text.add_theme_font_size_override("font_size", 18)
 	box.add_child(_text)
 	var hint := Label.new()
-	hint.text = Glyphs.translate("[E]  Put it away")
+	KeyBinds.label(hint, "[E]  Put it away")
 	hint.modulate = Color(1, 1, 1, 0.6)
 	box.add_child(hint)
 

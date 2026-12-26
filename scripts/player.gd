@@ -1342,7 +1342,7 @@ func _has_prompt(target: Node) -> bool:
 
 func current_prompt() -> String:
 	if remote_view:
-		return "Click the buttons, or [A/D] channel  [Space/T] play  [X] stop  [F] power      [RMB / U / Esc]  Put it down"
+		return "Click the buttons, or [A/D] channel  [Space/T] play  [X] stop  [F] power      [{use_held+} / Esc]  Put it down"
 	if driving:
 		return driving.get_driving_hint()
 	if seated_on:

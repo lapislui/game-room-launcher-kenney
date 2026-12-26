@@ -54,7 +54,7 @@ func refresh() -> void:
 	var list := build.entries()
 	if list.is_empty():
 		var empty := Label.new()
-		empty.text = "Nothing to place in your backpack. The stalls in town have plenty, or press Tab to build."
+		empty.text = Glyphs.translate("Nothing to place in your backpack. The stalls in town have plenty, or press {inventory} to build.")
 		empty.modulate = Color(1, 1, 1, 0.7)
 		_row.add_child(empty)
 		return

@@ -78,7 +78,7 @@ func setup(owner_player: Node, plans: Planner) -> void:
 		_who.add_item(str(person[0]))
 	who_row.add_child(_who)
 	var hint := Label.new()
-	hint.text = "Reminders use your computer's clock. [N] or [Esc] closes."
+	KeyBinds.label(hint, "Reminders use your computer's clock. [N] or [Esc] closes.")
 	hint.modulate = Color(1, 1, 1, 0.6)
 	box.add_child(hint)
 	planner.changed.connect(refresh)

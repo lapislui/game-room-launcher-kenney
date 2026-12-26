@@ -130,7 +130,7 @@ func set_open(open: bool) -> void:
 static func hint_for(style: String) -> String:
 	match style:
 		Glyphs.KEYBOARD:
-			return "Q / E apps    up / down zoom, scroll    K close"
+			return KeyBinds.fill("{drop_item} / {interact} apps    up / down zoom, scroll    {phone} close")
 		Glyphs.PLAYSTATION:
 			return "L1 / R1 apps    D-pad zoom, scroll    Circle close"
 	return "LB / RB apps    D-pad zoom, scroll    B close"
@@ -150,9 +150,9 @@ func _input(event: InputEvent) -> void:
 	var handled := true
 	if event.is_action_pressed("phone") or event.is_action_pressed("menu") or event.is_action_pressed("ui_cancel"):
 		set_open(false)
-	elif event.is_action_pressed("drop_item") and event is InputEventKey or event.is_action_pressed("hotbar_prev") or event.is_action_pressed("ui_left"):
+	elif event.is_action_pressed("drop_item") and not event is InputEventJoypadButton or event.is_action_pressed("hotbar_prev") or event.is_action_pressed("ui_left"):
 		open_app(app - 1)
-	elif event.is_action_pressed("interact") and event is InputEventKey or event.is_action_pressed("hotbar_next") or event.is_action_pressed("ui_right"):
+	elif event.is_action_pressed("interact") and not event is InputEventJoypadButton or event.is_action_pressed("hotbar_next") or event.is_action_pressed("ui_right"):
 		open_app(app + 1)
 	elif event.is_action_pressed("ui_up"):
 		_scroll(-1)

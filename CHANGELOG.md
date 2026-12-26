@@ -2,6 +2,15 @@
 
 Every update to the Game Room Launcher, newest first. Screenshots are renders from the project, kept in [docs/changelog/](docs/changelog/). The player's guide is [README.md](README.md); the project overview is [PROJECT.md](PROJECT.md).
 
+## Choose your own keys — December 2026
+
+![The Keys tab in Settings, and the hints in the room with changed keys](docs/changelog/keys.jpg)
+
+- **Every keyboard and mouse control can be changed** in Settings, Keys: click a key, press the one you want. Each control has a spare second key, and mouse buttons work too (4 and 5 as well).
+- **The hints follow:** the bar at the bottom, prompts, the car, powers, the phone, item descriptions and the Controls page all name the keys you chose.
+- A key that's taken swaps with the one you're changing, and it says so. Esc always opens the menu, so you can't lock yourself out. "Put every key back" undoes it all.
+- Controllers keep their buttons. The hints no longer run under the hotbar in a small window.
+
 ## A fantasy town, first street — December 2026
 
 ![You, Synvy and people from town outside the Game Shop, with your motor carriage](docs/changelog/fantasy-street.jpg)
