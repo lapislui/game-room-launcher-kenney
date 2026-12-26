@@ -143,7 +143,7 @@ Skip the space in between, or fold it and leave the door open.
 | Blink | teleport where you look | swap back to where you were |
 | Gates | open a gate, then a second: walk between them | close them |
 | Swap | swap places with a monster or a loose thing | appear behind a monster and hit it |
-| World Gate | open a gate to the island, or home to the moon: walk in | go there at once |
+| Worlds | go to the island, or home to the moon | the same, indoors: the Guild, or your room |
 
 **T, Long Drop:** a gate under every monster there, and one high above. Every 24 seconds.
 

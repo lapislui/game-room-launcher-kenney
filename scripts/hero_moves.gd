@@ -129,6 +129,32 @@ const MOVES := {
 		{"l": Vector3(0.16, 1.12, 0.31), "lf": Vector3(-0.4, 0.3, 1), "lp": Vector3(-0.5, 1, 0), "lg": 0.3, "r": Vector3(0.36, 1.66, 0.2), "rf": Vector3(-0.35, 1, 0.1), "rp": AHEAD, "rg": 0.0},
 		{"t": 0.4, "r": Vector3(0.5, 1.62, 0.2), "rf": Vector3(0.45, 1, 0.1)},
 		{"t": 0.8, "r": Vector3(0.36, 1.66, 0.2), "rf": Vector3(-0.35, 1, 0.1)}]},
+	# Astride a pet, hands on its neck (you), or round who's in front (Synvy).
+	"ride": {"long": 1.6, "hit": 0.0, "loop": true, "keys": [
+		{"l": Vector3(0.13, 0.72, 0.40), "r": Vector3(0.13, 0.72, 0.40), "lf": Vector3(-0.2, -0.3, 1), "rf": Vector3(-0.2, -0.3, 1), "lp": DOWN, "rp": DOWN, "lg": 0.8, "rg": 0.8,
+			"hip": Vector3(0, -0.46, 0), "bend": 0.12, "fl": Vector3(0.30, 0.0, 0.10), "fr": Vector3(0.30, 0.0, 0.10)},
+		{"t": 0.8, "bend": 0.16},
+		{"t": 1.6, "bend": 0.12}]},
+	"ride_behind": {"long": 1.6, "hit": 0.0, "loop": true, "keys": [
+		{"l": Vector3(0.05, 0.74, 0.44), "r": Vector3(0.05, 0.78, 0.42), "lf": Vector3(-1, 0, 0.25), "rf": Vector3(-1, 0, 0.25), "lp": Vector3(0, 0, -1), "rp": Vector3(0, 0, -1), "lg": 0.2, "rg": 0.2,
+			"hip": Vector3(0, -0.46, 0), "bend": 0.16, "fl": Vector3(0.28, 0.0, 0.12), "fr": Vector3(0.28, 0.0, 0.12)},
+		{"t": 0.8, "bend": 0.19},
+		{"t": 1.6, "bend": 0.16}]},
+	# Piggyback: she holds on round your shoulders, you've got her legs.
+	"piggyback": {"long": 2.0, "hit": 0.0, "loop": true, "keys": [
+		{"l": Vector3(0.02, 1.28, 0.36), "r": Vector3(0.04, 1.23, 0.38), "lf": Vector3(-1, -0.4, 0.2), "rf": Vector3(-1, -0.4, 0.2), "lp": Vector3(0, 0, -1), "rp": Vector3(0, 0, -1), "lg": 0.3, "rg": 0.3,
+			"bend": 0.10, "fl": Vector3(0.16, 0.46, 0.34), "fr": Vector3(0.16, 0.46, 0.34)},
+		{"t": 1.0, "bend": 0.13},
+		{"t": 2.0, "bend": 0.10}]},
+	"carry": {"long": 2.0, "hit": 0.0, "loop": true, "keys": [
+		{"l": Vector3(0.27, 0.98, 0.10), "r": Vector3(0.27, 0.98, 0.10), "lf": Vector3(-0.1, 0.1, 1), "rf": Vector3(-0.1, 0.1, 1), "lp": Vector3(-0.3, 1, 0), "rp": Vector3(-0.3, 1, 0), "lg": 0.6, "rg": 0.6, "bend": 0.14},
+		{"t": 1.0, "bend": 0.17},
+		{"t": 2.0, "bend": 0.14}]},
+	# Waving on her feet.
+	"wave_up": {"long": 0.8, "hit": 0.0, "loop": true, "keys": [
+		{"r": Vector3(0.36, 1.70, 0.16), "rf": Vector3(-0.35, 1, 0.1), "rp": AHEAD, "rg": 0.0},
+		{"t": 0.4, "r": Vector3(0.5, 1.66, 0.16), "rf": Vector3(0.45, 1, 0.1)},
+		{"t": 0.8, "r": Vector3(0.36, 1.70, 0.16), "rf": Vector3(-0.35, 1, 0.1)}]},
 	# something gripped from afar,
 	"grasp": {"long": 1.2, "hit": 0.0, "loop": true, "keys": [
 		{"r": Vector3(0.14, 1.46, 0.54), "rf": Vector3(0, 0.8, 0.6), "rp": Vector3(0, -0.4, 1), "rg": 0.45, "l": Vector3(0.34, 1.02, -0.02), "twist": 0.3, "hip": Vector3(0, -0.05, 0), "fr": Vector3(0.05, 0, -0.14)},

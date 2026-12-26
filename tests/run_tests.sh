@@ -39,7 +39,7 @@ side_by_side() {
 side_by_side planets powers forms effects  # the two planets; every power, form and look
 side_by_side big_moves:1 big_moves:2 big_moves:3 big_moves:4  # T, every power
 side_by_side moves dial pets keys  # how your body casts; the powers dial; the pets; changing the keys
-side_by_side dungeon  # the Guild, the Crystal Mine and back
+side_by_side dungeon company  # the Guild, the Crystal Mine and back; riding pets, and Synvy with you
 
 echo "== cover art test (real HTTP against tests/mock_sgdb.py)"
 python3 tests/mock_sgdb.py "$PORT" >/dev/null 2>&1 &

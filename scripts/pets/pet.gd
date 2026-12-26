@@ -3,6 +3,9 @@ extends Node3D
 ## A pet that's out with you. It keeps near, goes for any monster near you,
 ## flies if it can when you do, sits down when you stop and falls asleep if
 ## you stay. No physics body: it can't block you, a door or a shot.
+##
+## Outdoors E gets you on its back: `player.gd` moves the two of you (you're
+## the body that bumps into things) and calls `carry` to bring it along.
 
 const SEES := 24.0  # monsters this near you
 const LOST := 42.0  # further than this it's suddenly there again
@@ -32,6 +35,8 @@ var _breath := 0.0
 var _next_puff := 0.0
 var _happy := 0.0
 var _foe: Monster
+var rider: CharacterBody3D
+var airborne := false  # with you on its back
 
 
 func _init(owner_pets: Pets, about: Dictionary) -> void:
@@ -58,7 +63,7 @@ func centre() -> Vector3:
 
 ## Too busy to be stroked.
 func busy() -> bool:
-	return is_instance_valid(_foe) or how == "fly" and kind == "dragon"
+	return rider != null or is_instance_valid(_foe) or how == "fly" and kind == "dragon"
 
 
 ## In the car with you: the ones that can't fly don't run behind it.
@@ -67,10 +72,30 @@ func riding() -> bool:
 
 
 func get_prompt() -> String:
-	return "[E]  Stroke the %s" % str(data["name"]).to_lower()
+	var called := str(data["name"]).to_lower()
+	if can_ride():
+		return "[E]  Ride the %s      [Hold E]  Stroke" % called
+	return "[E]  Stroke the %s" % called
+
+
+## Out of doors, on your feet, with room for the two of you.
+func can_ride() -> bool:
+	return rider == null and you().can_mount(self)
 
 
 func use(player: Node) -> void:
+	if can_ride():
+		player.get_on(self)
+	else:
+		stroke(player)
+
+
+## E held down.
+func hold_use(player: Node) -> void:
+	stroke(player)
+
+
+func stroke(player: Node) -> void:
 	_happy = 2.0
 	_still = SIT_AFTER * 0.5
 	PowerFx.burst(get_parent(), centre() + Vector3(0, size(), 0), Color(1.0, 0.45, 0.6), 14, 1.6, 0.12, 1.0, "star")
@@ -129,6 +154,92 @@ func _check_roof(delta: float) -> void:
 		inside = _ray(at + Vector3(0, 1.8, 0), at + Vector3(0, 4.2, 0))["collider"] != null
 	_roof = clampf(_roof + (delta if inside else -delta) * 2.0, 0.0, 1.0)
 	_grow = move_toward(_grow, float(data["small"]) if _roof > 0.5 else 1.0, delta * 1.6)
+
+
+# ---------------------------------------------------------------- with you on its back
+
+## How big it is with a rider.
+func ride_size() -> float:
+	return data["ride_size"]
+
+
+func saddle_height() -> float:
+	return (data["saddle"] as Vector2).x * ride_size()
+
+
+## Where you sit now, following its back, and which way its back leans.
+func seat() -> Transform3D:
+	var bones := look.skeleton
+	var body := bones.find_bone("body")
+	var saddle: Vector2 = data["saddle"]
+	var lean := bones.global_transform * bones.get_bone_global_pose(body) * bones.get_bone_global_rest(body).affine_inverse()
+	var at := lean * Vector3(0, saddle.x, saddle.y)
+	var upright := global_basis.orthonormalized().get_rotation_quaternion()
+	var leant := (lean.basis.orthonormalized() * Basis(Vector3.UP, PI)).get_rotation_quaternion()
+	return Transform3D(Basis(upright.slerp(leant, 0.35)), at)
+
+
+func ride_speed(fast: bool) -> float:
+	var top := float(data["run"]) * (1.7 if fast else 0.8)
+	return top * 1.35 if airborne else top
+
+
+## Once a frame while you ride: it's under you, wherever you've gone.
+func carry(delta: float) -> void:
+	_cool -= delta
+	_howl -= delta
+	_still = 0.0
+	_grow = move_toward(_grow, ride_size(), delta * 4.0)
+	scale = Vector3.ONE * _grow
+	var going := rider.velocity * Vector3(1, 0, 1)
+	speed = going.length()
+	global_position = rider.global_position
+	if speed > 0.6:
+		rotation.y = lerp_angle(rotation.y, atan2(-going.x, -going.z), clampf(delta * 8.0, 0.0, 1.0))
+	how = "fly" if airborne else ("go" if speed > 0.3 else "stand")
+	look.animate(delta, how, speed / _grow, 0.0)
+	if _breath > 0.0:
+		_breathe(delta)
+
+
+## Off its back: from here it's on its own again.
+func set_free() -> void:
+	rider = null
+	airborne = false
+	_foe = null
+	_breath = 0.0
+	_air = maxf(0.0, global_position.y - _ground(global_position))
+
+
+## LMB from its back: what it does to monsters, where you aim.
+func attack(at: Vector3) -> void:
+	if _cool > 0.0 or _breath > 0.0:
+		return
+	_cool = float(data["wait"]) * 0.6
+	var powers: Powers = pets.main.powers
+	var way := (at - centre()).normalized()
+	match kind:
+		"dragon":
+			look.strike(1.1, true)
+			_breath = 0.95
+			_next_puff = 0.12
+			Sfx.play_at(rider, "flame", -4.0, 0.7)
+		"golem":
+			look.strike(0.6)
+			PowerFx.ring(get_parent(), global_position, data["colour"], 5.0, 0.4)
+			Sfx.play_at(rider, "thud", -4.0, 1.0)
+			powers.strike(global_position + Vector3(0, 0.6, 0), 5.0, float(data["damage"]), 9.0, "stun")
+		_:
+			look.strike(0.4)
+			var bite := centre() + way * (size() + 1.4)
+			PowerFx.burst(get_parent(), bite, data["colour"], 14, 4.0, 0.12, 0.4)
+			Sfx.play_at(rider, "throw", -8.0, 0.8)
+			powers.strike(bite, 1.9, float(data["damage"]) * 1.3, 8.0, "")
+			if kind == "wolf" and _howl <= 0.0:
+				_howl = HOWL_EVERY
+				PowerFx.ring(get_parent(), global_position, data["colour"], 10.0, 0.7)
+				Sfx.play_at(rider, "horn", -14.0, 1.5)
+				powers.strike(centre(), 10.0, 4.0, 0.0, "slow")
 
 
 func live(delta: float) -> void:
@@ -297,11 +408,12 @@ func _breathe(delta: float) -> void:
 		return
 	_breath -= delta
 	_next_puff -= delta
-	if _next_puff > 0.0 or not is_instance_valid(_foe):
+	if _next_puff > 0.0 or rider == null and not is_instance_valid(_foe):
 		return
 	_next_puff = 0.17
 	var from := look.mouth()
-	var fire := PowerBolt.make(pets.main.powers, from, (_foe.centre() - from).normalized() * 24.0, Color(1.0, 0.5, 0.15), 0.34, "fire", "fire")
+	var aim: Vector3 = pets.main.powers.aim(Powers.REACH)["point"] if rider else _foe.centre()
+	var fire := PowerBolt.make(pets.main.powers, from, (aim - from).normalized() * (32.0 if rider else 24.0), Color(1.0, 0.5, 0.15), 0.34, "fire", "fire")
 	fire.damage = data["damage"]
 	fire.radius = 1.8
 	fire.push = 2.0

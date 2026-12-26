@@ -156,7 +156,7 @@ func set_current(id: String) -> void:
 ## A power's picked and your hands are free to use it.
 func ready_to_use() -> bool:
 	return not current.is_empty() and not player.input_locked and player.held == null and player.driving == null \
-		and player.seated_on == null and player.climbing == null and not player.traversing \
+		and player.riding == null and player.seated_on == null and player.climbing == null and not player.traversing \
 		and not (player.builder and player.builder.active)
 
 
@@ -543,7 +543,7 @@ func _stop_jet() -> void:
 
 ## Moves you, if the power has hold of you. False: walk, swim and fall as usual.
 func move(delta: float) -> bool:
-	if current.is_empty() or player.driving or player.seated_on:
+	if current.is_empty() or player.driving or player.seated_on or player.riding:
 		return false
 	_mode_time += delta
 	if player.is_on_floor() or player.swimming:

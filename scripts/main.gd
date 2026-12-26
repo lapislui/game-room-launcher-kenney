@@ -54,6 +54,7 @@ var guild_ui: GuildUI
 var power_ui: PowerUI
 var pets: Pets
 var pet_ui: PetUI
+var synvy_menu: SynvyMenu
 var hud: CanvasLayer
 var _fade: ColorRect  # black, for falling asleep
 var _underwater: ColorRect
@@ -173,7 +174,7 @@ var _power_timer := 0.0
 ## Frame cap while you're in the room, per graphics mode (0 = the monitor's refresh rate).
 const MODE_FPS := {"battery": 30, "balanced": 60, "high": 0}
 const BACKGROUND_FPS := 10
-const WALK_HINT := "{move} move   {sprint} sprint   {interact} use / pocket   hold {interact} carry   {slots} / {hotbar_prev} {hotbar_next} select   {inventory} backpack   {throw} use / throw   {use_held+} use carried   {drop_item} drop   {pocket} pocket carried   {build_mode} build   {place} place   {rotate_item} rotate   {crouch_toggle} crouch / crawl   {lean}+{move_left}/{move_right} lean   {jump} at a ledge climb / vault   {zoom} zoom   {map} map   {phone} phone   {powers} powers   {pets} pets   {view_toggle} view   {photo_mode} photo   {journal} journal   {planner} planner   {tidy_up} tidy up   {flashlight} flashlight   {sleep} sleep (bed)   Esc menu"
+const WALK_HINT := "{move} move   {sprint} sprint   {interact} use / pocket   hold {interact} carry   {slots} / {hotbar_prev} {hotbar_next} select   {inventory} backpack   {throw} use / throw   {use_held+} use carried   {drop_item} drop   {pocket} pocket carried   {build_mode} build   {place} place   {rotate_item} rotate   {crouch_toggle} crouch / crawl   {lean}+{move_left}/{move_right} lean   {jump} at a ledge climb / vault   {zoom} zoom   {map} map   {phone} phone   {powers} powers   {pets} pets   {synvy} Synvy   {world_jump} other world   {view_toggle} view   {photo_mode} photo   {journal} journal   {planner} planner   {tidy_up} tidy up   {flashlight} flashlight   {sleep} sleep (bed)   Esc menu"
 const DRIVE_HINT := "{move_forward} drive   {move_back} brake / reverse   {move_left} {move_right} steer   {jump} handbrake   {car_camera} camera   {car_headlights} lights   {car_radio} radio   {interact} get out   Esc menu"
 const HIDDEN_FPS := 2  # minimised, or a game is running: nothing is drawn
 
@@ -1145,8 +1146,12 @@ POWERS
 Go near the rift in the woods west of the house and monsters come in waves; some roam at night. Turn them off in Settings, Monsters
 
 TRAVEL
-Your house is on a small moon. The gate in the yard goes to the island: walk in, or {interact}. The island house's front door or its gate brings you home
-Teleport's World Gate form opens one wherever you are. Starting a game always brings you home first
+Your house is on a small moon. {world_jump} takes you to the island and home again, from anywhere; so does Teleport's Worlds form
+The island house's front door leads home too. Starting a game always brings you home first
+
+COMPANY
+{interact} on your pet (outdoors) ride it    then: {move} go, {sprint} faster, {jump} jump or fly up, {crouch} down, {throw} attack, {interact} get off
+{synvy} Synvy: on your back, at your side, or on her bench    {synvy} twice on your back, or down again
 
 THE REST
 {map} map (on the island)    {phone} phone    {pets} pets    {journal} journal    {planner} planner    {photo_mode} photo mode    {sleep} (on the bed) sleep
@@ -1670,6 +1675,7 @@ func open_form_dial() -> void:
 ## Beaten by a monster: you come round by your front door, no harm done.
 func _on_knocked_out() -> void:
 	powers.stop()
+	player.get_off(false)
 	player.set_gliding(false)
 	player.velocity = Vector3.ZERO
 	player.global_position = {Planets.ISLAND: COME_ROUND, Planets.MINE: Mine.arrival()}.get(planets.here, PLAYER_SPAWN)
@@ -1698,7 +1704,7 @@ func open_photo_mode() -> void:
 
 func _any_window_open() -> bool:
 	return is_menu_open() or planets.travelling or inventory_ui.is_open() or map_hud.is_full_map_open() or sleeping \
-		or (phone != null and phone.is_open()) or journal_ui.visible or planner_ui.visible or power_ui.visible or pet_ui.visible or letter_ui.visible or (guild_ui != null and guild_ui.visible) or (synvy_ui != null and synvy_ui.visible) or photo_mode.active
+		or (phone != null and phone.is_open()) or journal_ui.visible or planner_ui.visible or power_ui.visible or pet_ui.visible or letter_ui.visible or (guild_ui != null and guild_ui.visible) or (synvy_ui != null and synvy_ui.visible) or (synvy_menu != null and synvy_menu.visible) or photo_mode.active
 
 
 ## A reminder from the planner: a banner (an alarm keeps ringing until
@@ -1723,7 +1729,7 @@ func _on_reminder(item: Dictionary, soon: bool) -> void:
 		_alarm_ring = 0.0
 	else:
 		_reminder_label.text = "Now: %s" % text
-	if planets.here == Planets.MOON:
+	if synvy_helper.is_here():
 		synvy_helper.announce(("In %d minutes: %s" % [Planner.HEADS_UP, text]) if soon else "It's time: %s" % text)
 	_reminder_panel.visible = true
 	Sfx.play_at(player, "chime", 0.0, 1.0)
@@ -1808,7 +1814,7 @@ func _on_arrived(planet: String) -> void:
 		Planets.MINE:
 			show_toast("The Crystal Mine." if foes.enabled else "The Crystal Mine. Monsters are off, so it's empty. Turn them on in Settings, Monsters.")
 		Planets.ISLAND:
-			show_toast("The island. The gate in your yard takes you back.")
+			show_toast(Glyphs.translate("The island. {world_jump} takes you home again."))
 		_:
 			show_toast("Home.")
 	_sync_running()
@@ -2625,12 +2631,20 @@ func _build_synvy() -> void:
 	hud.add_child(synvy_ui)
 	var bench := planets.moon.find_child("SynvyBench", true, false) as Node3D
 	synvy_helper = SynvyHelper.new(self, bench)
-	planets.things[Planets.MOON].add_child(synvy_helper)
+	add_child(synvy_helper)  # not the moon's: she comes along
+	synvy_menu = SynvyMenu.new()
+	synvy_menu.setup(player, synvy_helper)
+	hud.add_child(synvy_menu)
 	# Tasks with a due time live in the planner too (so townspeople bring them).
 	synvy.tasks_changed.connect(func() -> void: SynvyPlannerLink.sync(synvy, planner))
 	synvy.signed_in_changed.connect(func(_on: bool) -> void: SynvyPlannerLink.sync(synvy, planner))
 	planner.changed.connect(func() -> void: SynvyPlannerLink.push_done(synvy, planner))
 	synvy.new_assignments.connect(_on_synvy_assignments)
+
+
+func open_synvy_menu() -> void:
+	if not _any_window_open():
+		synvy_menu.open()
 
 
 func open_synvy() -> void:

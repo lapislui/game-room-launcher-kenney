@@ -31,7 +31,7 @@ func _run() -> void:
 	await _check_yours_stays()
 	await _check_nothing_left()
 	_check_reminder()
-	await _check_gate_power()
+	await _check_crossing()
 	await _check_save()
 	await _check_game_brings_you_home()
 	await _check_old_save()
@@ -209,44 +209,43 @@ func _check_reminder() -> void:
 	_expect(_main.planner.travel_seconds.call({}) < 0.0, "Someone from town sets off for the moon")
 
 
-func _check_gate_power() -> void:
+## No gates: the power, or its own key, takes you straight there.
+func _check_crossing() -> void:
+	_expect(_main.find_children("*Gate*", "StaticBody3D", true, false).is_empty(), "There's still a gate in the yard")
 	var powers: Powers = _main.powers
 	powers.set_current("blink")
 	var forms: Array = PowerBook.info("blink")["forms"]
 	for k in forms.size():
 		if forms[k]["id"] == "blink_world":
 			powers.set_form(k)
-	_expect(powers.form_id() == "blink_world", "No World Gate")
+	_expect(powers.form_id() == "blink_world", "No Worlds form")
 	_player.global_position = Vector3(2.0, 0.05, 11.0)
-	_player.rotation.y = 0.0
-	_player.head.rotation.x = -0.2
 	await _frames(10)
 	powers.primary()
-	await _frames(5)
-	var gate: WorldGate = null
-	for node in powers.root.get_children():
-		if node is WorldGate:
-			gate = node
-	if gate == null:
-		_fail("No gate opened")
-		return
-	_expect(gate.to == Planets.ISLAND, "It leads to %s" % gate.to)
-	_player.global_position = gate.global_position + Vector3(0, 0.05, 0.3)
+	await _wait_for(Planets.ISLAND)
+	_expect(_main.planets.here == Planets.ISLAND, "LMB doesn't take you to the island")
+	powers.secondary()
+	await _wait_for(Planets.MOON)
+	_expect(_main.planets.here == Planets.MOON and _main.is_indoors(_player.global_position), "RMB doesn't take you to your room")
+	powers.set_current("")
+	var press := InputEventAction.new()
+	press.action = "world_jump"
+	press.pressed = true
+	_player.on_action(press)
+	await _wait_for(Planets.ISLAND)
+	_expect(_main.planets.here == Planets.ISLAND, "The key doesn't take you there")
+	_player.on_action(press)
+	await _wait_for(Planets.MOON)
+	_expect(_main.planets.here == Planets.MOON, "The key doesn't bring you home")
+	await _frames(10)
+
+
+func _wait_for(planet: String) -> void:
 	for k in 400:
 		await process_frame
-		if _main.planets.here == Planets.ISLAND and not _main.planets.travelling:
+		if _main.planets.here == planet and not _main.planets.travelling:
 			break
-	_expect(_main.planets.here == Planets.ISLAND, "Walking in did nothing")
 	await _frames(20)
-	_expect(powers.root.get_child_count() == 0 or powers.root.get_children().all(func(n: Node) -> bool: return not n is WorldGate), "The gate came along")
-	powers.secondary()
-	for k in 300:
-		await process_frame
-		if _main.planets.here == Planets.MOON and not _main.planets.travelling:
-			break
-	_expect(_main.planets.here == Planets.MOON, "RMB doesn't take you there")
-	powers.set_current("")
-	await _frames(10)
 
 
 ## Saved out on the island, loaded at home.

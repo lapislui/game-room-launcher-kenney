@@ -18,8 +18,7 @@ const MOON := "moon"
 const ISLAND := "island"
 const MINE := "mine"
 const TITLES := {MOON: "the moon", ISLAND: "the island", MINE: "the Crystal Mine"}
-const GATE_AT := Vector3(4.0, 0.0, 13.0)  # the same spot in both yards
-const ARRIVE_AT := Vector3(2.0, 0.05, 13.0)
+const ARRIVE_AT := Vector3(2.0, 0.05, 13.0)  # the same spot in both yards
 const NO_SEA := -1000.0
 
 var main: Node
@@ -105,7 +104,7 @@ static func other(planet: String) -> String:
 
 # ---------------------------------------------------------------- travelling
 
-## Off to another planet. indoors: arrive in your room, not at the gate, and on
+## Off to another planet. indoors: arrive in your room, not in the yard, and on
 ## the island in the Guild, at the lift.
 func go(to: String, indoors := false) -> void:
 	if travelling or to == here or not TITLES.has(to):
@@ -193,6 +192,7 @@ func _let_go() -> void:
 		player.driving.try_exit()
 	if player.seated_on:
 		player.stand_up()
+	player.get_off(false)
 	if player.climbing:
 		player.stop_climb()
 	player.set_gliding(false)
@@ -297,10 +297,6 @@ func _build_island() -> void:
 	world.add_child(main.nature)
 	main.nature.build(world.island)
 	World._set_outside_layer(main.nature)
-	var gate := WorldGate.make(MOON)
-	gate.position = GATE_AT
-	gate.rotation.y = -PI / 2.0
-	world.add_child(gate)
 	var stalls := SupplyStall.build_all()
 	world.add_child(stalls)
 	Placeable.apply_layer(stalls, DayNight.OUTSIDE)

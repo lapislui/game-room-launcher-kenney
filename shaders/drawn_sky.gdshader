@@ -13,9 +13,56 @@ uniform sampler2D clouds : filter_linear, repeat_enable;
 uniform float cloud_cover = 1.0;
 uniform float turn = 0.0;
 uniform float night = 0.0;
+uniform vec3 moon_way = vec3(0.0, 0.5, -0.8);  // your moon: it goes round, and turns
+uniform float moon_size = 0.12;  // radians across, half
+uniform float moon_spin = 0.0;
+uniform float moon_there = 1.0;  // the weather hides it
 
 float spot(vec2 p) {
 	return fract(sin(dot(p, vec2(41.3, 289.1))) * 45758.5453);
+}
+
+// Your home moon, painted: dark seas, craters with a lit rim, and the dome
+// your house stands under, a point of light that comes round. rgb, a: cover.
+vec4 home_moon(vec3 eye) {
+	vec3 way = normalize(moon_way);
+	float close = dot(eye, way);
+	if (close < cos(moon_size * 1.6)) {
+		return vec4(0.0);
+	}
+	vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), way));
+	vec3 rise = cross(way, side);
+	vec2 at = vec2(dot(eye, side), dot(eye, rise)) / sin(moon_size);
+	float far = length(at);
+	float glow = pow(max(0.0, 1.0 - (far - 1.0) / 0.55), 2.0) * 0.3 * night;
+	if (far > 1.0) {
+		return vec4(0.75, 0.82, 1.0, glow);
+	}
+	vec3 ball = vec3(at, sqrt(1.0 - far * far));
+	float a = moon_spin * TAU;
+	vec3 p = ball;
+	p.xy = mat2(vec2(0.97, 0.25), vec2(-0.25, 0.97)) * p.xy;
+	p = vec3(p.x * cos(a) - p.z * sin(a), p.y, p.x * sin(a) + p.z * cos(a));
+	vec3 c = vec3(0.93, 0.92, 0.88);
+	float seas = sin(p.x * 3.1 + 1.0) * sin(p.y * 3.7 + p.z * 2.0) + 0.45 * sin(p.z * 6.0 + p.x * 4.0 + 2.0);
+	c = mix(c, vec3(0.70, 0.72, 0.80), smoothstep(0.32, 0.38, seas));
+	for (int k = 0; k < 14; k++) {  // craters spread evenly over the ball
+		float y = 1.0 - (float(k) + 0.5) / 7.0;
+		float r = sqrt(1.0 - y * y);
+		vec3 middle = vec3(cos(float(k) * 2.4) * r, y, sin(float(k) * 2.4) * r);
+		float wide = 0.10 + 0.17 * fract(float(k) * 0.618);
+		float d = distance(p, middle) / wide;
+		c = mix(c, vec3(1.0, 0.99, 0.95), smoothstep(1.25, 1.18, d));
+		c = mix(c, vec3(0.62, 0.64, 0.74), smoothstep(1.02, 0.95, d));
+		c = mix(c, vec3(0.76, 0.77, 0.83), smoothstep(0.80, 0.72, d));
+	}
+	float home = distance(p, normalize(vec3(0.35, 0.3, 0.9)));
+	c = mix(c, vec3(0.55, 0.92, 1.0), smoothstep(0.085, 0.075, home));
+	c = mix(c, vec3(1.0, 0.92, 0.62), smoothstep(0.045, 0.035, home));
+	// Two flat tones, like the characters.
+	float lit = smoothstep(-0.04, 0.02, dot(ball, normalize(vec3(-0.5, 0.45, 0.6))));
+	c *= mix(vec3(0.50, 0.52, 0.74), vec3(1.0), lit);
+	return vec4(c, smoothstep(1.0, 0.985, far));
 }
 
 void sky() {
@@ -37,6 +84,10 @@ void sky() {
 			c = mix(c, sun_colour, smoothstep(0.985, 1.0, close) * 0.35);
 			c = mix(c, sun_colour, smoothstep(0.9982, 0.9984, close));
 		}
+	}
+	if (!AT_CUBEMAP_PASS && moon_there > 0.0) {
+		vec4 home = home_moon(EYEDIR);
+		c = mix(c, mix(mix(c, home.rgb, 0.62), home.rgb, night), home.a * moon_there);
 	}
 	float high = asin(clamp(up, -1.0, 1.0)) / 1.05;
 	if (high > 0.0 && high < 1.0) {

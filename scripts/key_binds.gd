@@ -55,6 +55,8 @@ const GROUPS := [
 		["powers", "Powers", KEY_O, 0, ON_FOOT],
 		["power_big", "Big move", KEY_T, 0, ["power"]],
 		["pets", "Pets", KEY_COMMA, 0, ON_FOOT],
+		["synvy", "Synvy (twice: on your back)", KEY_PERIOD, 0, ON_FOOT],
+		["world_jump", "Cross to the island, or home", KEY_L, 0, ON_FOOT],
 	]],
 	["Windows", [
 		["menu", "Menu", KEY_ESCAPE, 0, EVERYWHERE],

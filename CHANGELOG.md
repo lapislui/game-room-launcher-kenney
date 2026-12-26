@@ -2,6 +2,18 @@
 
 Every update to the Game Room Launcher, newest first. Screenshots are renders from the project, kept in [docs/changelog/](docs/changelog/). The player's guide is [README.md](README.md); the project overview is [PROJECT.md](PROJECT.md).
 
+## Riding, and Synvy with you — December 2026
+
+![Riding the dragon with Synvy](docs/changelog/ride-dragon.jpg)
+
+- **Ride your pets.** Outdoors, look at yours and press E. You steer it; the dragon and the owl fly, the others jump, and left click is its attack. The small ones grow to carry you.
+- **Synvy comes everywhere:** at your side, flying when you fly, behind you on your pet, next to you in the car, down in the mine. Press . for her menu, or . twice to have her on your back. She still waits on her bench if you ask her to.
+- **No more gates.** L takes you to the island and home again from anywhere, and so does Teleport's Worlds form (it was World Gate).
+- **Your moon is in the island's sky,** day and night, slowly turning, with the light of your house on it. The planet turns too, and you can see it from the gaming chair.
+- Both new keys can be changed in Settings, Keys.
+
+![Piggyback, the wolf, the moon over the island and the planet from the gaming chair](docs/changelog/synvy-and-skies.jpg)
+
 ## The rest of the town — December 2026
 
 ![The quay with its crane and lighthouse, and the ferry](docs/changelog/rest-of-town.jpg)

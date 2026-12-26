@@ -36,9 +36,6 @@ func _run() -> void:
 		await process_frame
 	if OS.get_environment("PLANET") != "moon":
 		await main.planets.go(Planets.MINE if OS.get_environment("PLANET") == "mine" else Planets.ISLAND)
-	for gate: WorldGate in main.find_children("*", "WorldGate", true, false):
-		gate.set_physics_process(false)
-		gate._swirl.rotation.z = 0.0  # its square picture is widest half-turned
 	var min_overlap := float(OS.get_environment("MIN_OVERLAP")) if OS.get_environment("MIN_OVERLAP") != "" else 0.05
 	var problems := audit(main, min_overlap)
 	for line in problems:

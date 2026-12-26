@@ -10,6 +10,7 @@ var dial: PetDial
 var _title: Label
 var _card: Label
 var _none: Button
+var _synvy: Button
 var _held := -1.0  # how long the key has been down; -1: let go
 var _pointed := false
 var _mouse_ready := false
@@ -44,6 +45,11 @@ func setup(owner_player: Node, owner_pets: Pets) -> void:
 	_none.focus_mode = Control.FOCUS_NONE
 	_none.pressed.connect(pick.bind(""))
 	side.add_child(_none)
+	_synvy = Button.new()
+	_synvy.custom_minimum_size = Vector2(290, 36)
+	_synvy.focus_mode = Control.FOCUS_NONE
+	_synvy.pressed.connect(_go_to_synvy)
+	side.add_child(_synvy)
 
 
 ## holding: the key that opened it is down, and letting go picks.
@@ -103,6 +109,9 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action("ui_accept") or event.is_action("jump"):
 		_pick_on_release(event.is_pressed())
+	elif event.is_action_pressed("synvy") or event.is_action_pressed("inventory"):
+		get_viewport().set_input_as_handled()
+		_go_to_synvy()
 	elif event.is_action_pressed("drop_item"):
 		get_viewport().set_input_as_handled()
 		pick("")
@@ -138,13 +147,19 @@ func pick(id: String) -> void:
 	pets.choose(id)
 
 
+func _go_to_synvy() -> void:
+	close()
+	pets.main.open_synvy_menu()
+
+
 func refresh() -> void:
+	_synvy.text = Glyphs.translate("[Tab]  Synvy")
 	dial.queue_redraw()
 	_none.text = Glyphs.translate("[Q]  Send it home" if not pets.current.is_empty() else "[Q]  No pet")
 	var about := Pets.info(dial.id())
 	if about.is_empty():
 		_title.text = "Pets"
-		_card.text = "Pick one and it comes along: to the island, back home, anywhere. It fights at your side."
+		_card.text = Glyphs.translate("Pick one and it comes along: to the island, back home, anywhere. It fights at your side, and outdoors you can ride it: {interact} on it.")
 		return
 	_title.text = str(about["name"])
 	_card.text = "%s\n\nIn a fight: %s.\n\n%s" % [about["how"], about["fights"], about["does"]]

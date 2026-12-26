@@ -100,7 +100,7 @@ const LIST: Array[Dictionary] = [
 			{"id": "blink", "name": "Blink", "lmb": "teleport where you look", "rmb": "swap back to where you were"},
 			{"id": "blink_gate", "name": "Gates", "colour": Color(0.4, 0.75, 1.0), "lmb": "open a gate, then a second: walk between them", "rmb": "close them"},
 			{"id": "blink_swap", "name": "Swap", "colour": Color(0.95, 0.45, 0.95), "lmb": "swap places with a monster or a loose thing", "rmb": "appear behind a monster and hit it"},
-			{"id": "blink_world", "name": "World Gate", "colour": Color(0.35, 0.7, 1.0), "lmb": "open a gate to the island, or home to the moon: walk in", "rmb": "go there at once"},
+			{"id": "blink_world", "name": "Worlds", "colour": Color(0.35, 0.7, 1.0), "lmb": "go to the island, or home to the moon", "rmb": "the same, indoors: the Guild, or your room"},
 		]},
 	{"id": "gravity", "name": "Gravity", "group": "Magic", "colour": Color(0.5, 0.3, 0.9),
 		"how": "Decide which way is down, and for whom.",

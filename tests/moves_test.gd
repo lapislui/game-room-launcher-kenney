@@ -45,7 +45,7 @@ func _check_book() -> void:
 				_check(id.is_empty() or HeroMoves.MOVES.has(id), "%s uses %s, which isn't a move" % [form["id"], id])
 				used[id] = true
 	for id: String in HeroMoves.MOVES:
-		_check(used.has(id) or id in ["grasp", "hang", "read", "wave", "slash", "slash_back", "slash_down"], "nothing uses the %s move" % id)
+		_check(used.has(id) or id in ["grasp", "hang", "read", "wave", "wave_up", "ride", "ride_behind", "piggyback", "carry", "slash", "slash_back", "slash_down"], "nothing uses the %s move" % id)
 		var move: Dictionary = HeroMoves.MOVES[id]
 		_check(float(move["long"]) >= float((move["keys"] as Array)[-1]["t"]), "%s ends before its last pose" % id)
 
@@ -86,7 +86,8 @@ func _check_reach() -> void:
 				_check(_bone("hand_" + side).distance_to(goal) < short + 0.04, "%s: the %s hand is %.2f m off" % [clip, side, _bone("hand_" + side).distance_to(goal)])
 				_check(short < 0.16, "%s: the %s hand is asked to go %.2f m too far" % [clip, side, short])
 				var foot := _bone("foot_" + side)
-				_check(absf(foot.y - 0.079) < 0.03, "%s: the %s foot is %.2f m off the ground" % [clip, side, foot.y - 0.079])
+				var lifted: float = (want.get("f" + from, Vector3.ZERO) as Vector3).y  # off the ground only if the pose says so
+				_check(absf(foot.y - 0.079 - lifted) < 0.03, "%s: the %s foot is %.2f m off its place" % [clip, side, foot.y - 0.079 - lifted])
 			_look._tree.active = true
 
 

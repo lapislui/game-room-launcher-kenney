@@ -239,7 +239,7 @@ func _check_strokes() -> void:
 	_check(_pets.looked_at(from, way) == _pets.pet, "You should be able to stroke it")
 	_check(_pets.looked_at(from, -way) == null, "Not with your back to it")
 	_check(_pets.pet.get_prompt().contains("[E]"), "It should say how")
-	_pets.pet.use(_player)
+	_pets.pet.stroke(_player)
 
 
 func _check_comes_along() -> void:

@@ -110,6 +110,7 @@ func collect(main: Node) -> Dictionary:
 			"power": player.powers.current if player.powers else "",
 			"forms": player.powers.picked.duplicate() if player.powers else {},
 			"pet": main.pets.current if main.pets else "",
+			"synvy": main.synvy_helper.mode if main.synvy_helper else SynvyHelper.WITH,
 			"best_wave": main.monsters.best_wave if main.monsters else 0,
 		},
 		"doors": {},
@@ -336,6 +337,8 @@ func apply(main: Node, data: Dictionary) -> void:
 			main.monsters.best_wave = int(p.get("best_wave", 0))
 		if main.pets:
 			main.pets.choose(str(p.get("pet", "")))
+		if main.synvy_helper:
+			main.synvy_helper.set_mode(str(p.get("synvy", SynvyHelper.WITH)), false)
 	Sfx.muted = false
 
 

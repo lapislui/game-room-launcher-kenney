@@ -55,6 +55,8 @@ Design: `docs/superpowers/specs/2026-12-25-planets-look-pets-design.md`. One ste
 2. Looks: **done** (`tools/hero/outfits.py` makes them, `Outfit` puts them on the hero's skeleton, `shaders/toon*.gdshader` draw them; `HeroLook.wear`, `player.dress` / `update_costume`; `PowerBook` entries have a `costume`). With them two new heroes, `HeroForms`: Light Ring and Sorcerer.
 3. Pets: **done** (`tools/pets/pets.py`, `scripts/pets/`: `Pets` data and the one that's out, `Pet` behaviour, `PetLook` moves in code, `PetUI` / `PetDial` on the , key). Tests: `tests/pets_test.gd`. Pictures: `tests/tools/render_pets.gd`.
 
+4. Riding, Synvy along, no gates, the worlds in each other's skies: **done** (see CLAUDE.md: Planets, Riding). Keval to check on his laptop: how riding feels, and the skies in Forward+.
+
 ## Powers overhaul (December 2026)
 
 Design: `docs/superpowers/specs/2026-12-24-powers-overhaul-design.md`.

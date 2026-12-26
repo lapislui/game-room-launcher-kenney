@@ -44,9 +44,11 @@ The full list of updates, with every screenshot, is in [CHANGELOG.md](CHANGELOG.
 
 ![You, Synvy and people from town outside the Game Shop](docs/changelog/fantasy-street.jpg)
 
-**Your house is on the moon.** The launcher starts on a small quiet moon with just your house and Synvy. A gate takes you to the island, which loads when you go and is gone from memory when you leave, so there's much less running next to your games.
+**Ride your pets, with Synvy along.** Press E on your pet outdoors and steer it; the dragon and the owl fly. Synvy walks with you, sits behind you, or rides on your back (. twice). L crosses between the worlds, with no gates. Your moon hangs in the island's sky, and the planet turns outside the gaming chair's window.
 
-![The house on the moon, the gate, the island in the sky and the way through](docs/changelog/planets.jpg)
+![Riding the dragon with Synvy](docs/changelog/ride-dragon.jpg)
+
+**Your house is on the moon.** The launcher starts on a small quiet moon with just your house and Synvy. L takes you to the island, which loads when you go and is gone from memory when you leave, so there's much less running next to your games.
 
 **You and Synvy, as in your pictures.** Glasses, headphones, cape and all. Hero powers come with their own costume.
 
@@ -139,17 +141,17 @@ The furniture, decor and surfaces use free CC0 photo-scanned textures and models
 
 ## Two planets
 
-Your rooms are in a house on a small moon: a bit of lawn under a glass dome, grey dust outside it, and the island's planet in the sky. Out of the front door (the south wall of the game room) are Synvy's bench, the mailbox, two benches and the gate.
+Your rooms are in a house on a small moon: a bit of lawn under a glass dome, grey dust outside it, and the island's planet in the sky. Out of the front door (the south wall of the game room) are Synvy's bench, the mailbox and two benches. The planet turns slowly in the west: you can see it from the gaming chair, through the window over the desk.
 
-- **Going:** walk into the gate, or press E on it. Teleport's World Gate form opens one wherever you are (left click), or takes you straight there (right click).
-- **Coming back:** the island house's front door puts you in your room, and the gate in its yard puts you on the moon.
+- **Going:** press L, anywhere. Teleport's Worlds form does the same with left click; right click puts you indoors, at the Guild.
+- **Coming back:** L or the Worlds form again (right click: straight into your room), or the island house's front door. From the island your moon is in the sky day and night, turning, with your house a point of light on it.
 - **The island only exists while you're there.** It's built while you're in the tunnel and freed when you leave. Your car, garden, buildings and anything you dropped are kept, and gardens and batteries carry on.
 - **Starting a game from the console or the PC always brings you home first,** so the island is never loaded behind your game.
 - The launcher always starts in your room, wherever you saved.
 
 ## The island
 
-Through the gate is the yard: a path to the gate and the mailbox, a fence round the plot, a fire pit with benches, and the garage, whose roller door opens with E (the sports car lives there). The road runs past the gate, over the hills and into a town that covers most of the island. Main Street has the arcade, game shop, café, Pixel Mart, workshop, diner and flats, with neon signs. Beyond it:
+On the island is the yard: a path to the road and the mailbox, a fence round the plot, a fire pit with benches, and the garage, whose roller door opens with E (the sports car lives there). The road runs past the gate, over the hills and into a town that covers most of the island. Main Street has the arcade, game shop, café, Pixel Mart, workshop, diner and flats, with neon signs. Beyond it:
 
 - **Downtown:** the towers.
 - **The civic street:** town hall, police, fire station, hospital, school, library, post office, bank and museum.
@@ -287,14 +289,14 @@ N opens your planner: a to-do list and alarms on your real computer clock. Add w
 - They set off early enough to reach you on time (from the bench that's a few seconds), wherever you are on the island, walking along the road and in through the yard gate instead of through walls. At night they come out specially, even if they'd normally be home.
 - When they spot you they whistle, wave and call out; when they reach you they tell you ("There you are! It's time: Call mum!").
 - If you walk off, they follow and say it again. Press E to tell them you've got it, and they head back to town.
-- If you're on the moon, Synvy calls it out instead.
+- Synvy calls it out too when she's with you, and on the moon she's the only one who does.
 - If you're swimming, they shout it from the beach. If you drive off, they give up after a few minutes and leave you a note on screen.
 
 When you chat to them they mention what's next.
 
-## Synvy: your task app, on the bench by the front door
+## Synvy: your task app, wherever you go
 
-Synvy sits on her own bench on the moon, against the house just right of the front door, with a tablet, day and night. She's the in-game face of [Synvy](https://synvy.vercel.app), the task app with accounts, friends and task assignment. Press E on her to open Synvy:
+Synvy goes where you go. She walks at your side, flies after you, sits behind you on your pet and next to you in the car. Press . for her menu: on your back, at your side, on her bench by the front door, or your tasks. Pressing . twice puts her on your back or down again, and holding E on her does too. On your back she gets down when you sit, climb or crawl. What you chose is saved. She's the in-game face of [Synvy](https://synvy.vercel.app), the task app with accounts, friends and task assignment. Press E on her to open Synvy:
 
 - **Sign in or create an account.** The server address is on the sign-in page (default `https://synvy.vercel.app`) and is saved in `settings.json`. Signing in saves only the session token, in `synvy_session.cfg` in the launcher's user folder on this PC; your password is never stored. Sign out forgets the token.
 - **Tasks.** Five lists: Open, Today (yours to do), Given to me, I gave away, and Done. Each task shows its due time, priority, category, and "From @alex" or "To @sarah". Mark it done (or reopen it), give it to a friend, or delete it. To add one: what, optional day (today or tomorrow) and time, priority, category, and who it's for (you or a friend).
@@ -305,7 +307,7 @@ Synvy sits on her own bench on the moon, against the house just right of the fro
   - The task list refreshes. The Alerts tab keeps the recent ones.
 - **Your planner.** Every open task of yours with a due time (today or later) becomes a planner item, so you get the 10-minute heads-up, the banner and a Windows notification, and a townsperson brings it to you like any reminder. Ticking it off in the planner marks it done in Synvy. Finishing or deleting it in Synvy (here, on the web or on your phone) takes it out of the planner. Tasks you gave to someone else stay out of your planner.
 
-Synvy greets you when you walk past: how many tasks you have today, and how many came from friends. The game always asks Synvy for JSON (the Accept header and `?format=json`), since the server answers some clients in plain text otherwise.
+Synvy greets you: how many tasks you have today, and how many came from friends. The game always asks Synvy for JSON (the Accept header and `?format=json`), since the server answers some clients in plain text otherwise.
 
 ## Tray icon and Windows notifications
 
@@ -394,7 +396,10 @@ These are the keys the game starts with. Change any of them in Settings, Keys; E
 | B | Build mode (Tab: Place / Build, F: material, R: rotate, LMB: place) |
 | M | Island map |
 | K | Phone: live map, bus and ferry times, events, where everyone is |
-| , | The pets dial: click one (or hold , point and let go). Q sends yours home. E on your pet strokes it |
+| , | The pets dial: click one (or hold , point and let go). Q sends yours home. E on your pet: ride it (outdoors) or stroke it (indoors, or hold E) |
+| . | Synvy's menu. Twice: on your back, or down again |
+| L | To the island, or home to the moon |
+| Riding | Walking keys steer, Shift faster, Space jump or fly up, Ctrl down, left click attack, E get off |
 | O | The powers dial: click one (or hold O, point and let go), then LMB and RMB use it (T is its big move, R is its next form, held R a dial of its forms, 1-9 puts it away) |
 | V | First / third person |
 | Middle mouse (hold) | Zoom 2x (binoculars selected + LMB: 5x) |
@@ -540,7 +545,7 @@ scripts/ui/main_menu.gd   The title screen; ui/menu_keys.gd and main.gd's pause 
 scripts/ui/build_bar.gd   Build mode's bar
 scripts/goals.gd          Goals and achievements; ui/journal_ui.gd shows them
 scripts/planner.gd        To-dos and alarms on the real clock; ui/planner_ui.gd edits them
-scripts/synvy/          Synvy task app: client (synvy_client.gd), planner link; ui/synvy_ui.gd is its window, synvy_helper.gd Synvy on her bench
+scripts/synvy/          Synvy task app: client (synvy_client.gd), planner link; ui/synvy_ui.gd is its window, synvy_helper.gd Synvy coming along, synvy_menu.gd what she does
 scripts/desktop/        Windows tray icon (tray.gd), notifications (notifier.gd), links, start-up and one copy at a time (desktop_link.gd); ui/close_dialog.gd asks on close
 scripts/items/fishing.gd  Casting, bites and catches
 scripts/world/weather.gd  Clear, cloudy, windy, fog, rain, and what they do
@@ -550,7 +555,7 @@ scripts/world/collectibles.gd  The 30 shells and gems and the bedroom shelf
 scripts/world/post.gd, mailbox.gd  Morning packages, letters, new-game deliveries
 scripts/audio/soundscape.gd  Music and the island's ambient sound
 scripts/dream_tidy.gd     H: everything floats back to its place, with a dreamy haze (shaders/dream.gdshader)
-scripts/planets/         The two planets: going between them, building and freeing the island (planets.gd), the moon, the gates
+scripts/planets/         The two planets: going between them, building and freeing the island (planets.gd), the moon, the door home
 scripts/save_game.gd      Saving and loading the house, the island and the car
 scripts/game_library.gd   games.json: load/save/add/remove, recently played, name guessing
 scripts/game_launcher.gd  Starts a game in its own folder (PowerShell + ProcessStartInfo)

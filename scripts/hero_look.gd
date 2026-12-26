@@ -45,6 +45,14 @@ var _turn := 0.0
 var _rate := 1.0
 var _slots := {}  # move -> the inputs to play it from, taken in turn
 var _lengths := {}
+## A move it falls back to when it isn't doing anything else: riding, being
+## carried. "" for none.
+var resting := "":
+	set(value):
+		if value != resting and _move == resting and _move_held:
+			_move_held = false
+			_move_left = 0.0
+		resting = value
 var _move := ""
 var _move_left := 0.0
 var _move_held := false
@@ -277,7 +285,7 @@ func act(what: String, keep := false) -> void:
 
 
 func let_go() -> void:
-	if _move_held:
+	if _move_held and _move != resting:
 		_move_held = false
 		_move_left = 0.0
 
@@ -290,6 +298,8 @@ func move_name() -> String:
 func _blend_moves(delta: float, still: bool) -> void:
 	if not _move_held:
 		_move_left = maxf(0.0, _move_left - delta)
+		if not resting.is_empty() and _move_left <= MOVE_OUT * 0.4:
+			act(resting, true)
 	var on := _move_held or _move_left > MOVE_OUT * 0.4
 	_move_in = move_toward(_move_in, 1.0 if on else 0.0, delta / (MOVE_IN if on else MOVE_OUT))
 	if _move_in <= 0.0:
@@ -298,6 +308,15 @@ func _blend_moves(delta: float, still: bool) -> void:
 	_legs_in = move_toward(_legs_in, 1.0 if legs_on else 0.0, delta / (0.08 if legs_on else 0.18))
 	_tree.set("parameters/upper/blend_amount", smoothstep(0.0, 1.0, _move_in))
 	_tree.set("parameters/legs/blend_amount", smoothstep(0.0, 1.0, _legs_in))
+
+
+## Where somebody on this body's back is: `at` is from its feet as it stands
+## straight (up, and +z behind), and follows the chest from there.
+func on_back(at: Vector3) -> Transform3D:
+	var chest := _skeleton.find_bone("spine_03")
+	var bent := _skeleton.get_bone_global_pose(chest) * _skeleton.get_bone_global_rest(chest).affine_inverse()
+	var there := _skeleton.global_transform * bent * Transform3D(Basis(Vector3.UP, PI), Vector3(at.x, at.y, -at.z))
+	return there.orthonormalized()
 
 
 ## The clip playing now, for the tests.
@@ -351,7 +370,7 @@ func animate(delta: float, pose: String, speed: float, look_pitch := 0.0, lean :
 	var lying := pose in ["crawl", "swim", "fly", "slide"]
 	_blend_moves(delta, pose == "stand" and _landing <= 0.0)
 	# Casting, the arms go up or down with your aim.
-	var aiming := 0.0 if lying or _move.is_empty() or ACTIONS.has(_move) or _move == "hang" else _move_in
+	var aiming := 0.0 if lying or _move.is_empty() or ACTIONS.has(_move) or _move == "hang" or _move == resting else _move_in
 	_turner.aim = lerpf(_turner.aim, clampf(look_pitch * 0.75, -0.6, 0.8) * aiming, minf(1.0, delta * 16.0))
 	_turner.pitch = lerpf(_turner.pitch, 0.0 if lying else clampf(look_pitch * 0.6, -0.7, 0.7) * (1.0 - 0.7 * aiming), k)
 	hips.position.y = (_skeleton.get_bone_global_pose(_pelvis).origin.y * SCALE + _model.position.y) if _pelvis >= 0 else 0.92

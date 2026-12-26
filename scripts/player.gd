@@ -89,6 +89,12 @@ var remote_view: Node = null
 var focused: Node = null
 var held: Pickable = null
 var seated_on: Node = null
+## The pet you're riding, if any. You stay the body that bumps into things, a
+## wider one; it goes where you go (Pet.carry).
+var riding: Pet = null
+const RIDE_WIDE := 0.6
+const SADDLE_HIPS := 0.46  # your hips above your feet in the "ride" move
+var _was_third_person := false
 ## The car you're driving, if any: you ride along at its seat, it takes the controls.
 var driving: Node = null
 var _saved_layer := 1
@@ -285,6 +291,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## The walking keys, once the mouse is captured (the tests call this directly).
 func on_action(event: InputEvent) -> void:
+	if riding and _ride_action(event):
+		return
 	if powers and powers.on_action(event):
 		return
 	if event.is_action_pressed("sleep") and is_on_bed():
@@ -295,6 +303,10 @@ func on_action(event: InputEvent) -> void:
 		phone_requested.emit()
 	elif event.is_action_pressed("pets"):
 		powers.main.open_pets()
+	elif event.is_action_pressed("synvy"):
+		powers.main.open_synvy_menu()
+	elif event.is_action_pressed("world_jump"):
+		powers.forms.cross_over()
 	elif event.is_action_pressed("powers"):
 		powers_requested.emit()
 	elif event.is_action_pressed("tidy_up"):
@@ -645,6 +657,143 @@ func toggle_flashlight() -> void:
 	flashlight.visible = flashlight_on
 
 
+# ---------------------------------------------------------------- riding a pet
+
+## On your feet, outdoors, with room for both of you.
+func can_mount(pet: Pet) -> bool:
+	return riding == null and held == null and driving == null and seated_on == null and climbing == null and not traversing \
+		and not swimming and not gliding and not powers.main.is_indoors(global_position) \
+		and _room_for_body(pet.saddle_height() + 1.0, pet.global_position)
+
+
+func get_on(pet: Pet) -> void:
+	if not can_mount(pet):
+		return
+	clear_focus()
+	_e_consumed = true
+	_end_slide()
+	_crouch_toggled = false
+	_crawl_toggled = false
+	crouching = false
+	crawling = false
+	lean = 0.0
+	head.position.x = 0.0
+	head.rotation.z = 0.0
+	powers.stop()
+	riding = pet
+	pet.rider = self
+	pet.airborne = false
+	var at := pet.global_position
+	global_position = Vector3(at.x, maxf(at.y - pet._air, global_position.y - 0.5), at.z)
+	velocity = Vector3.ZERO
+	(_body_shape.shape as CapsuleShape3D).radius = RIDE_WIDE
+	_set_body_height(pet.saddle_height() + 1.0)
+	floor_snap_length = 0.5
+	_was_third_person = third_person
+	if not third_person:
+		set_third_person(true)
+	_set_resting("ride")
+	Sfx.play_at(self, "sit")
+	did("ride")
+	_update_prompt()
+
+
+## aside: step down next to it. Not when you're off to another planet.
+func get_off(aside := true) -> void:
+	if riding == null:
+		return
+	var pet := riding
+	riding = null
+	(_body_shape.shape as CapsuleShape3D).radius = BODY_RADIUS
+	_set_body_height(BODY_HEIGHT)
+	head.position.y = EYE_HEIGHT
+	body_look.transform = Transform3D.IDENTITY
+	_set_resting("")
+	if is_instance_valid(pet):
+		pet.set_free()
+		var from := global_position
+		for side: float in [-1.0, 1.0]:
+			var spot := from + pet.global_basis.x.normalized() * side * (pet.size() * 0.6 + 0.6)
+			if aside and _room_for_body(BODY_HEIGHT, spot) and _nothing_between(from, spot, pet):
+				global_position = spot
+				break
+	velocity = Vector3.ZERO
+	_fall_speed = 0.0
+	if third_person != _was_third_person:
+		set_third_person(_was_third_person)
+	_update_prompt()
+
+
+## The keys that mean something else up there. The rest stay as they are, but
+## for what needs your hands.
+func _ride_action(event: InputEvent) -> bool:
+	if event.is_action_pressed("interact"):
+		get_off()
+		return true
+	if event.is_action_pressed("throw"):
+		riding.attack(powers.aim(Powers.REACH)["point"])
+		return true
+	for action: String in ["map", "phone", "pets", "synvy", "view_toggle", "photo_mode", "journal", "planner", "flashlight", "world_jump", "powers"]:
+		if event.is_action(action):
+			return false
+	return true
+
+
+func _ride(delta: float) -> void:
+	var pet := riding
+	if powers.main.is_indoors(global_position):
+		get_off()
+		return
+	var wish := Vector2.ZERO if input_locked else Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var fast := not input_locked and Input.is_action_pressed("sprint")
+	var jump := not input_locked and Input.is_action_just_pressed("jump")
+	var top := pet.ride_speed(fast)
+	if not input_locked and Input.is_action_pressed("throw"):
+		pet.attack(powers.aim(Powers.REACH)["point"])
+	if pet.airborne:
+		var climb := 0.0
+		if not input_locked:
+			climb = Input.get_action_strength("jump") - maxf(Input.get_action_strength("crouch"), Input.get_action_strength("crouch_toggle"))
+		var ahead := -head.global_basis.z if wish.y < 0.0 else global_basis.z * -1.0
+		var want := (ahead * -wish.y + global_basis.x * wish.x).limit_length(1.0) * top + Vector3(0, climb * 9.0, 0)
+		velocity = velocity.lerp(want, clampf(delta * 3.0, 0.0, 1.0))
+		move_and_slide()
+		if is_on_floor() and climb <= 0.0:
+			pet.airborne = false
+	else:
+		var wet := global_position.y < water_level - 0.2
+		var flat := (global_basis * Vector3(wish.x, 0, wish.y)).limit_length(1.0) * top * (0.5 if wet else 1.0)
+		var grip := clampf(delta * (6.0 if is_on_floor() or wet else 2.0), 0.0, 1.0)
+		velocity.x = lerpf(velocity.x, flat.x, grip)
+		velocity.z = lerpf(velocity.z, flat.z, grip)
+		if not is_on_floor() and not wet:
+			velocity.y -= gravity * delta
+		if jump and (pet.data["flies"] or is_on_floor() or wet):
+			velocity.y = 5.0 if pet.data["flies"] else 8.0
+			pet.airborne = pet.data["flies"]
+			Sfx.play_at(self, "throw", -8.0, 0.6)
+		move_and_slide()
+	# It swims with its back out of the water.
+	var float_at := water_level - pet.saddle_height() * 0.45
+	if global_position.y < float_at:
+		global_position.y = float_at
+		velocity.y = maxf(velocity.y, 0.0)
+		pet.airborne = pet.airborne and velocity.y > 0.0
+	powers._keep_in()
+	_was_on_floor = is_on_floor()
+	_fall_speed = 0.0
+	pet.carry(delta)
+	var saddle := pet.seat()
+	head.position.y = lerpf(head.position.y, saddle.origin.y - global_position.y + 0.72, clampf(delta * 8.0, 0.0, 1.0))
+	_update_view(delta)
+	body_look.global_transform = Transform3D(saddle.basis, saddle.origin - saddle.basis.y * SADDLE_HIPS)
+
+
+func _set_resting(move: String) -> void:
+	if body_look is HeroLook:
+		(body_look as HeroLook).resting = move
+
+
 # ---------------------------------------------------------------- per frame
 
 func _physics_process(delta: float) -> void:
@@ -676,6 +825,9 @@ func _physics_process(delta: float) -> void:
 				and _e_target == focused:
 			pick_up_placed(_e_target)
 			_e_consumed = true
+		elif _e_down_time >= HOLD_TO_PICK_UP and is_instance_valid(_e_target) and _e_target.has_method("hold_use") and _e_target == focused:
+			_e_target.hold_use(self)
+			_e_consumed = true
 
 	_update_focus()
 	_update_ghost()
@@ -683,6 +835,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _move(delta: float) -> void:
+	if riding:
+		_ride(delta)
+		return
 	if traversing:
 		_update_view(delta)
 		return
@@ -1083,7 +1238,7 @@ func add_shake(amount: float) -> void:
 
 func _update_view(delta: float) -> void:
 	var speed := Vector2(velocity.x, velocity.z).length()
-	var walking := is_on_floor() and not sliding and not traversing and not climbing and speed > 0.5
+	var walking := riding == null and is_on_floor() and not sliding and not traversing and not climbing and speed > 0.5
 	var target := 0.0
 	if head_bob and walking:
 		target = BOB_AMOUNT * clampf(speed / WALK_SPEED, 0.5, 1.5) * (0.5 if crouching else 1.0)
@@ -1126,7 +1281,7 @@ func set_third_person(on: bool) -> void:
 
 ## Behind and a little over the shoulder; pulled in so walls don't get between.
 func _place_chase_camera() -> void:
-	var want := Vector3(0.45, 0.35, 3.2)
+	var want := Vector3(0.45, 0.35, 3.2) if riding == null else Vector3(0.0, 0.6 + riding.saddle_height() * 0.55, 3.4 + riding.saddle_height() * 1.6)
 	var from := head.global_position
 	var to := head.global_transform * want
 	var hit := _cast(get_world_3d().direct_space_state, from, to)
@@ -1181,7 +1336,10 @@ func _animate_body(delta: float) -> void:
 		pose = "fall"
 	elif speed > 0.3:
 		pose = "walk"
-	if powers and not powers.pose().is_empty():
+	if riding:
+		pose = "stand" if body_look is HeroLook else "sit"
+		speed = 0.0
+	elif powers and not powers.pose().is_empty():
 		pose = powers.pose()
 	var local := global_basis.inverse() * velocity
 	body_look.travel = Vector2(local.x, local.z)
@@ -1336,6 +1494,9 @@ func _update_focus() -> void:
 func _pet_ahead(hit: Node) -> Node:
 	if hit != null or pets == null or held != null:
 		return hit
+	var synvy: SynvyHelper = pets.main.synvy_helper
+	if synvy and synvy.looked_at(camera.global_position, -camera.global_basis.z, 3.0 + camera.global_position.distance_to(head.global_position)):
+		return synvy
 	return pets.looked_at(camera.global_position, -camera.global_basis.z, 3.2 + camera.global_position.distance_to(head.global_position))
 
 
@@ -1355,6 +1516,8 @@ func current_prompt() -> String:
 		if focused is Placeable:
 			line += "      [Hold E]  Pick up" if not str(focused.item_id).begins_with("s_") else "      [Hold E]  Take down"
 		return line
+	if riding:
+		return "[E]  Get off      [LMB]  Attack      [{sprint}]  Faster      " + ("[Space]  Up      [{crouch}]  Down" if riding.data["flies"] else "[Space]  Jump")
 	if held == null and not _hand_id.is_empty():
 		var tool_name := ItemDB.display_name(_hand_id).to_lower()
 		if builder and not builder.current_id().is_empty():

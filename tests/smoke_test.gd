@@ -2774,6 +2774,7 @@ func _check_desktop() -> void:
 func _check_synvy() -> void:
 	var main: Node = _main
 	var synvy: SynvyHelper = main.synvy_helper
+	synvy.set_mode(SynvyHelper.BENCH, false)
 	var bench: Node3D = synvy.bench
 	if bench == null or bench.name != "SynvyBench" or bench.is_in_group("bench"):
 		_fail("Synvy should have her own bench, kept out of the messengers' benches")

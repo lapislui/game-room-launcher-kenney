@@ -400,6 +400,12 @@ func seat_position() -> Vector3:
 	return cockpit_camera.global_position
 
 
+## Where someone next to you has their feet and which way they face.
+func passenger_seat() -> Transform3D:
+	var eyes := cockpit_camera.position
+	return global_transform.orthonormalized() * Transform3D(Basis(Vector3.UP, PI), Vector3(-eyes.x, eyes.y - 1.36, eyes.z - 0.05))
+
+
 func toggle_camera() -> void:
 	chase_camera = not chase_camera
 	(follow_camera if chase_camera else cockpit_camera).current = true

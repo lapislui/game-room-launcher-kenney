@@ -1,12 +1,12 @@
 class_name Moon
 extends World
 ## Home. Your rooms under an air dome on a small grey moon: a path, two
-## benches, Synvy's bench by the front door, the mailbox, a few trees, and the
-## gate to the island. Light on purpose: it's all that's loaded while you play.
+## benches, Synvy's bench by the front door, the mailbox, and a few
+## trees. Light on purpose: it's all that's loaded while you play.
 
 const DOME := 25.0
 const MAILBOX_AT := Vector3(-5.6, 0.0, 13.0)
-const TREES := [["tree_oak", Vector2(-13.0, 13.0), 4.6], ["tree_default", Vector2(16.5, 11.5), 4.0], ["tree_detailed", Vector2(-14.5, -3.0), 4.4],
+const TREES := [["tree_oak", Vector2(-13.0, 13.0), 4.6], ["tree_default", Vector2(16.5, 11.5), 4.0], ["tree_detailed", Vector2(-14.5, 3.5), 4.4],
 	["tree_oak", Vector2(17.5, -5.5), 5.0], ["tree_default", Vector2(9.5, 20.5), 3.6], ["plant_bushLarge", Vector2(-9.0, 19.0), 1.0],
 	["plant_bushDetailed", Vector2(12.8, 7.2), 0.8], ["plant_bushLarge", Vector2(-9.5, 7.0), 0.9], ["plant_bushDetailed", Vector2(0.8, 7.0), 0.6]]
 
@@ -142,17 +142,9 @@ func _build_yard() -> void:
 	var concrete := Materials.surface("concrete")
 	var x := HouseExterior.FRONT_DOOR_X
 	var z := HouseExterior.GAME_Z1 + 2.4
-	while z < Planets.GATE_AT.z + 0.4:
+	while z < Planets.ARRIVE_AT.z + 0.4:
 		yard.add_child(Build.box_mesh(Vector3(1.1, 0.06, 0.7), concrete, Vector3(x, -0.02, z)))
 		z += 1.0
-	x += 1.2
-	while x < Planets.GATE_AT.x - 0.9:
-		yard.add_child(Build.box_mesh(Vector3(0.7, 0.06, 1.1), concrete, Vector3(x, -0.02, Planets.GATE_AT.z)))
-		x += 1.0
-	var gate := WorldGate.make(Planets.ISLAND)
-	gate.position = Planets.GATE_AT
-	gate.rotation.y = -PI / 2.0
-	yard.add_child(gate)
 	for spec: Array in [[Vector3(HouseExterior.GATE_X - 1.75, 0.0, HouseExterior.GAME_Z1 + 4.8), PI / 2.0], [Vector3(HouseExterior.GATE_X + 1.75, 0.0, HouseExterior.GAME_Z1 + 4.8), -PI / 2.0]]:
 		var bench := GardenBench.new()
 		bench.remove_from_group("bench")  # nobody's messengers come up here

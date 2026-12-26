@@ -9,6 +9,9 @@ signal night_changed(is_night: bool)
 
 const OUTSIDE := 4  # render layer 3: terrain, house exterior, town, trees
 const CAVE_DARK := Color(0.09, 0.08, 0.17)
+const MOON_TURN := 150.0  # seconds for your moon to turn once, seen from the island
+const PLANET_TURN := 240.0  # and for the planet, seen from the moon
+const PLANET_WAY := Vector3(-0.86, 0.47, -0.11)  # what the gaming chair's window looks at
 const DAY_MINUTES := 24.0  # the default: one game hour per real minute
 ## Real minutes per game day (the World settings' "Day length").
 static var day_minutes := DAY_MINUTES
@@ -34,6 +37,7 @@ var fog_end := 280.0
 var _refresh := 0.0
 var _sky := Sky.new()
 var _cave := false  # down the mine: no sky, no sun
+var _spin := 0.0
 var _space := false  # up on the moon: stars, a steady sun, no weather
 
 
@@ -78,11 +82,10 @@ func set_space(on: bool) -> void:
 	if on:
 		var stars := ShaderMaterial.new()
 		stars.shader = preload("res://shaders/space_sky.gdshader")
+		stars.set_shader_parameter("planet_way", PLANET_WAY)
 		_sky.sky_material = stars
-		_sky.process_mode = Sky.PROCESS_MODE_QUALITY  # it never changes: worked out once
 	else:
 		_sky.sky_material = sky_material
-		_sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	_update()
 
 
@@ -97,6 +100,11 @@ func set_cave(on: bool) -> void:
 func _process(delta: float) -> void:
 	if not paused:
 		hour = fposmod(hour + delta * 24.0 / (day_minutes * 60.0), 24.0)
+	_spin += delta
+	if _space:
+		(_sky.sky_material as ShaderMaterial).set_shader_parameter("spin", fposmod(_spin / PLANET_TURN, 1000.0))
+	elif not _cave:
+		sky_material.set_shader_parameter("moon_spin", fposmod(_spin / MOON_TURN, 1.0))
 	_refresh -= delta
 	if _refresh <= 0.0:
 		_refresh = 0.25
@@ -108,6 +116,13 @@ func set_hour(value: float) -> void:
 	_update()
 
 
+## Where your moon stands in the island's sky.
+func moon_way() -> Vector3:
+	var turn := hour / 24.0 * TAU
+	var up := 0.50 + 0.14 * sin(turn * 2.0)
+	return Vector3(-sin(turn) * cos(up), sin(up), cos(turn) * cos(up))
+
+
 ## Sun height: 1 at noon, 0 at 6:00 and 18:00, -1 at midnight.
 func sun_height() -> float:
 	return sin((hour - 6.0) / 24.0 * TAU)
@@ -117,7 +132,9 @@ func _update() -> void:
 	var angle := (hour - 6.0) / 24.0 * TAU  # 0 at sunrise, PI at sunset
 	# The sun rises in the east (+x), crosses the south sky, sets in the west.
 	sun.rotation = Vector3(-angle, PI / 2.0 + 0.35, 0.0)
-	moon.rotation = Vector3(-angle - PI, PI / 2.0 + 0.35, 0.0)
+	# Your moon goes round once a day, opposite the sun, and never sets.
+	var way := moon_way()
+	moon.basis = Basis.looking_at(-way)
 	var height := sun_height()
 	daylight = smoothstep(-0.12, 0.35, height)
 	var golden := 1.0 - smoothstep(0.0, 0.35, absf(height))  # near the horizon
@@ -159,7 +176,7 @@ func _update() -> void:
 	var sea := Color(0.15, 0.36, 0.48).lerp(Color(0.05, 0.08, 0.22), 1.0 - daylight).lerp(horizon, 0.25)
 	for pair: Array in [["top", top], ["horizon", horizon], ["sea", sea], ["cloud_light", light], ["cloud_shade", shade],
 			["sun_colour", Color(1.0, 0.97, 0.80).lerp(Color(1.0, 0.70, 0.42), golden) if height > -0.08 else Color(0.92, 0.95, 1.0)],
-			["night", 1.0 - daylight], ["turn", hour / 24.0]]:
+			["night", 1.0 - daylight], ["turn", hour / 24.0], ["moon_way", way], ["moon_there", (1.0 - overcast * 0.85) * (1.0 - fog_amount)]]:
 		sky_material.set_shader_parameter(pair[0], pair[1])
 	if sea_material:
 		sea_material.set_shader_parameter("light", Color(0.22, 0.24, 0.48).lerp(Color.WHITE, daylight).lerp(Color(1.0, 0.72, 0.66), golden * 0.7))
