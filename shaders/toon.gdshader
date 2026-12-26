@@ -10,8 +10,8 @@ uniform sampler2D face : source_color, filter_linear_mipmap, hint_default_white;
 uniform bool is_face = false;
 uniform float shut = 0.0;
 uniform float glow = 0.0; // how much of its own colour it gives off
-uniform float most = 0.52; // the brightest a lamp or the sun can make it, so faces keep their colour
-uniform float around = 0.45; // how much of the light from all round it takes
+uniform float most = 0.62; // the brightest a lamp or the sun can make it, so faces keep their colour
+uniform float around = 0.9; // how much of the light from all round it takes
 uniform vec3 shade : source_color = vec3(0.60, 0.56, 0.74);
 
 varying float shine;
@@ -37,7 +37,7 @@ void light() {
 	float facing = dot(NORMAL, LIGHT);
 	float lit = smoothstep(0.02, 0.09, facing) * smoothstep(0.15, 0.4, ATTENUATION / max(ATTENUATION, 1.0) + (LIGHT_IS_DIRECTIONAL ? 0.0 : 1.0));
 	float reach = LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION;
-	vec3 sun = LIGHT_COLOR / PI * 0.7;
+	vec3 sun = LIGHT_COLOR / PI;
 	sun *= most / max(most, max(sun.r, max(sun.g, sun.b)));
 	DIFFUSE_LIGHT += mix(shade * 0.5, vec3(1.0), lit) * sun * reach;
 	float glint = smoothstep(0.90, 0.93, dot(NORMAL, normalize(LIGHT + VIEW)));

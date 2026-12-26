@@ -9,6 +9,7 @@ static func material(color: Color, roughness := 0.8, metallic := 0.0) -> Standar
 	mat.albedo_color = color
 	mat.roughness = roughness
 	mat.metallic = metallic
+	Drawn.flat(mat)
 	return mat
 
 

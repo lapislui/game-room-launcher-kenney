@@ -123,6 +123,8 @@ var tv: StaticBody3D
 var console: StaticBody3D
 
 var _env: Environment
+## The ink lines round everything (Settings: Ink lines).
+var ink_pass: InkPass
 var effects: Effects
 var _lights_on := {MAIN_LIGHTS: true, BEDROOM_LIGHTS: true}
 
@@ -178,6 +180,7 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	_setup_input_map()
+	add_child(Drawn.new())
 	_build_environment()
 	_build_rooms()
 	_spawn_player()
@@ -430,8 +433,8 @@ func _build_environment() -> void:
 	_env.background_color = Color(0.02, 0.02, 0.04)
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_env.ambient_light_color = Color(0.5, 0.42, 0.7)
-	_env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	_env.tonemap_exposure = 1.15
+	_env.tonemap_mode = Environment.TONE_MAPPER_LINEAR  # colours come out as painted
+	_env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED  # nothing drawn shines
 	_env.glow_enabled = true
 	_env.glow_intensity = 1.0
 	_env.glow_strength = 1.1
@@ -440,28 +443,14 @@ func _build_environment() -> void:
 	_env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	for level in 7:
 		_env.set_glow_level(level, level >= 2 and level <= 5)
-	# Reflections of the neon and LEDs in the glossy floors.
-	_env.ssr_enabled = true
-	_env.ssr_max_steps = 64
-	_env.ssr_fade_in = 0.15
-	_env.ssr_fade_out = 2.0
-	_env.ssr_depth_tolerance = 0.3
-	# Coloured light bouncing off walls and floor.
-	_env.ssil_enabled = true
-	_env.ssil_radius = 4.0
-	_env.ssil_intensity = 1.2
 	_env.adjustment_enabled = true
-	_env.adjustment_saturation = 1.05
-	_env.adjustment_contrast = 1.08
-	# Contact shadows in corners, under furniture and in texture crevices.
-	_env.ssao_enabled = true
-	_env.ssao_radius = 1.2
-	_env.ssao_intensity = 2.2
-	_env.ssao_light_affect = 0.15
+	_env.adjustment_saturation = 1.08
 	var world_env := WorldEnvironment.new()
 	world_env.name = "WorldEnvironment"
 	world_env.environment = _env
 	add_child(world_env)
+	ink_pass = InkPass.new()
+	add_child(ink_pass)
 	_apply_ambient()
 
 
@@ -595,7 +584,7 @@ func _apply_ambient() -> void:
 	# The RGB strips, TV and monitor keep glowing, so even "off" isn't pitch black.
 	var fx_off := settings == null or settings.graphics == "battery"
 	# Battery saver switches the wall-wash lights off: a little more ambient makes up for them.
-	_indoor_ambient = 0.08 + 0.1 * on_count + (0.07 if fx_off else 0.0)
+	_indoor_ambient = 0.16 + 0.14 * on_count + (0.07 if fx_off else 0.0)
 	_blend_ambient()
 
 
@@ -974,6 +963,7 @@ func _build_menu() -> void:
 	_menu_controls["glasses"] = _menu_check(general, "Your glasses")
 	_menu_controls["headphones"] = _menu_check(general, "Your headphones")
 	_menu_controls["costumes"] = _menu_check(general, "Costumes with hero powers")
+	_menu_controls["ink_lines"] = _menu_check(general, "Ink lines round everything")
 
 	var graphics_row := HBoxContainer.new()
 	general.add_child(graphics_row)
@@ -984,7 +974,7 @@ func _build_menu() -> void:
 	var graphics := OptionButton.new()
 	graphics.add_item("Battery saver (lightest)")
 	graphics.add_item("Balanced")
-	graphics.add_item("High (reflections, bounce light)")
+	graphics.add_item("High (furthest view, sharpest shadows)")
 	graphics.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	graphics.item_selected.connect(func(_index: int) -> void: _read_menu())
 	graphics_row.add_child(graphics)
@@ -1302,6 +1292,7 @@ func _open_menu() -> void:
 	_menu_controls["third_person"].set_pressed_no_signal(settings.third_person)
 	_menu_controls["glasses"].set_pressed_no_signal(settings.glasses)
 	_menu_controls["headphones"].set_pressed_no_signal(settings.headphones)
+	_menu_controls["ink_lines"].set_pressed_no_signal(settings.ink_lines)
 	_menu_controls["costumes"].set_pressed_no_signal(settings.costumes)
 	_menu_controls["graphics"].select(LauncherSettings.GRAPHICS_MODES.find(settings.graphics))
 	_menu_controls["close_action"].select(LauncherSettings.CLOSE_ACTIONS.find(settings.close_action))
@@ -1341,6 +1332,7 @@ func _read_menu() -> void:
 	settings.third_person = _menu_controls["third_person"].button_pressed
 	settings.glasses = _menu_controls["glasses"].button_pressed
 	settings.headphones = _menu_controls["headphones"].button_pressed
+	settings.ink_lines = _menu_controls["ink_lines"].button_pressed
 	settings.costumes = _menu_controls["costumes"].button_pressed
 	settings.music_volume = _menu_controls["music"].value
 	settings.graphics = LauncherSettings.GRAPHICS_MODES[maxi(0, _menu_controls["graphics"].selected)]
@@ -1402,12 +1394,9 @@ func apply_world() -> void:
 func apply_graphics() -> void:
 	var mode := settings.graphics if settings else "battery"
 	var battery := mode == "battery"
-	var high := mode == "high"
-	_env.ssr_enabled = high
-	_env.ssil_enabled = high
-	_env.ssao_enabled = not battery
 	for level in 7:  # fewer glow passes on battery
 		_env.set_glow_level(level, level >= 2 and level <= (3 if battery else 5))
+	ink_pass.visible = settings == null or settings.ink_lines
 	var viewport := get_viewport()
 	viewport.msaa_3d = Viewport.MSAA_DISABLED if battery else Viewport.MSAA_2X
 	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if battery else Viewport.SCALING_3D_MODE_BILINEAR

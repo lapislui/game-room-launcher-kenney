@@ -89,7 +89,9 @@ func setup(who: String, said: Array, colours: Array, hair_style: int, walk_spots
 	spots = walk_spots
 	main = owner_main
 	island = main.world.island
-	look = MiniCharacterLook.create(model) if not model.is_empty() else null
+	look = PersonLook.create(who)
+	if look == null:
+		look = MiniCharacterLook.create(model) if not model.is_empty() else null
 	if look == null:
 		look = CharacterLook.new().build(colours[0], colours[1], colours[2], colours[3], hair_style)
 	add_child(look)
@@ -432,6 +434,9 @@ func set_active(on: bool) -> void:
 
 
 func set_shadows(on: bool) -> void:
+	if look is PersonLook:
+		(look as PersonLook).set_shadows(on)
+		return
 	for mesh: GeometryInstance3D in look.find_children("*", "GeometryInstance3D", true, false):
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 

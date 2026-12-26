@@ -150,7 +150,7 @@ func _build_building(spec: Array) -> void:
 	if not Interiors.has("shop:" + title):  # those get walls and a room instead
 		building.add_child(Build.box_shape(size, Vector3(0, size.y / 2.0, 0)))
 	var color: Color = spec[4]
-	var model_path := MODEL_DIR + "%s.glb" % spec[6]
+	var model_path := Drawn.model_path(MODEL_DIR + "%s.glb" % spec[6])
 	if ResourceLoader.exists(model_path):
 		_kenney_building(building, model_path)
 		_neon_sign(building, title, color, Vector3(0, 4.1, size.z / 2.0 + 0.12))  # over the models' awnings
@@ -198,7 +198,7 @@ func _kenney_building(building: Node3D, path: String) -> void:
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	glow.albedo_texture = load(NIGHT_WINDOWS)
+	glow.albedo_texture = load(Drawn.night_windows(path, NIGHT_WINDOWS))
 	glow.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	var lit := scene.instantiate() as Node3D
 	lit.name = "NightWindows"
@@ -381,7 +381,8 @@ func _build_lamps() -> void:
 
 
 ## A Kenney model, scaled; null if the file is missing (callers fall back).
-static func kenney_model(path: String, scale: Vector3) -> Node3D:
+static func kenney_model(kenney_path: String, scale: Vector3) -> Node3D:
+	var path := Drawn.model_path(kenney_path)
 	if not ResourceLoader.exists(path):
 		push_warning("Town: %s is missing, using the built-in one." % path)
 		return null

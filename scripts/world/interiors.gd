@@ -27,6 +27,7 @@ const GlassShader := preload("res://shaders/shop_glass.gdshader")
 ## Where each kit paints its window glass on its colormap: [u0, v0, u1, v1].
 const GLASS_UV := {
 	"kenney_city_commercial": Vector4(0.5, 0.25, 0.75, 0.5),
+	"drawn": Vector4(0.0, 0.0, 6.0 / 128.0, 1.0),  # tools/town/kit.py: the first six swatches
 	"kenney_city_industrial": Vector4(0.5, 0.75, 0.625, 1.0),
 }
 
@@ -290,7 +291,8 @@ func _glaze(building: Node3D) -> bool:
 			var base := mesh.get_active_material(i) as BaseMaterial3D
 			if base == null or base.albedo_texture == null:
 				continue
-			var kit := base.albedo_texture.resource_path.get_base_dir().get_base_dir().get_file()
+			var folder := base.albedo_texture.resource_path.get_base_dir()
+			var kit := "drawn" if folder == Drawn.MODELS.trim_suffix("/") else folder.get_base_dir().get_file()
 			if not GLASS_UV.has(kit):
 				continue
 			var glass := ShaderMaterial.new()

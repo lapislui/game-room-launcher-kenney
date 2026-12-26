@@ -147,6 +147,7 @@ func build(owner_main: Node) -> void:
 
 ## A Car Kit model at traffic scale, or null if the file is missing.
 static func car_model(path: String) -> Node3D:
+	path = Drawn.model_path(path)
 	if not ResourceLoader.exists(path):
 		return null
 	var scene := load(path) as PackedScene

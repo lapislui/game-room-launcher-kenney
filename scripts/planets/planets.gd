@@ -228,6 +228,7 @@ func _settle_in() -> void:
 	player.water_level = Island.SEA_LEVEL if on_island else NO_SEA
 	main.map_hud.visible = on_island
 	main.day_night.set_space(not on_island)
+	main.day_night.sea_material = main.world.sea_material if on_island else null
 	main.world.set_night(main.day_night.is_night)
 
 

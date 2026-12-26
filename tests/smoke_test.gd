@@ -1034,20 +1034,25 @@ func _check_graphics_and_power() -> void:
 	_main.apply_graphics()
 	var strip_light: Light3D = _main.get_tree().get_nodes_in_group("fx_lights")[0]
 	var ceiling: Light3D = _main.get_node("GameRoom/CeilingLight")
-	if not (env.ssr_enabled and env.ssil_enabled and env.ssao_enabled) or not strip_light.visible or not ceiling.shadow_enabled:
-		_fail("High graphics should have reflections, bounce light, AO, wall-wash lights and shadows")
+	if not strip_light.visible or not ceiling.shadow_enabled or not _main.ink_pass.visible:
+		_fail("High graphics should have wall-wash lights, shadows and ink lines")
+	_main.settings.ink_lines = false
+	_main.apply_graphics()
+	if _main.ink_pass.visible:
+		_fail("Turning ink lines off should take them away")
+	_main.settings.ink_lines = true
 	if Engine.max_fps != 0:
 		_fail("High graphics should run at the monitor's refresh rate, max_fps=%d" % Engine.max_fps)
 
 	_main.settings.graphics = "balanced"
 	_main.apply_graphics()
-	if env.ssr_enabled or env.ssil_enabled or not env.ssao_enabled or Engine.max_fps != 60:
-		_fail("Balanced should keep only AO, at 60 fps")
+	if Engine.max_fps != 60 or not _main.ink_pass.visible:
+		_fail("Balanced should run at 60 fps, with ink lines")
 
 	_main.settings.graphics = "battery"
 	_main.apply_graphics()
 	if env.ssr_enabled or env.ssil_enabled or env.ssao_enabled:
-		_fail("Battery saver should switch every screen-space effect off")
+		_fail("The drawn look uses no screen-space reflections, bounce light or AO")
 	if strip_light.visible or ceiling.shadow_enabled:
 		_fail("Battery saver should switch off decorative lights and shadows")
 	if viewport.scaling_3d_scale > 0.8 or viewport.msaa_3d != Viewport.MSAA_DISABLED or Engine.max_fps != 30:

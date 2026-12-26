@@ -28,6 +28,10 @@ A game launcher you walk around in. Your installed PC games are real-size game c
 
 The full list of updates, with every screenshot, is in [CHANGELOG.md](CHANGELOG.md).
 
+**The town is drawn now, like you and Synvy.** Ink lines, flat colours, new shops, houses, cars and 40 new people. More of it to come.
+
+![You, Synvy and people from town outside the Game Shop](docs/changelog/anime-street.jpg)
+
 **Your house is on the moon.** The launcher starts on a small quiet moon with just your house and Synvy. A gate takes you to the island, which loads when you go and is gone from memory when you leave, so there's much less running next to your games.
 
 ![The house on the moon, the gate, the island in the sky and the way through](docs/changelog/planets.jpg)

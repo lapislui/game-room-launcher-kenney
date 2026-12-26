@@ -134,7 +134,7 @@ func _build_yard() -> void:
 	lawn.bottom_radius = 17.6
 	lawn.height = 0.05
 	lawn.radial_segments = 48
-	lawn.material = Materials.textured("leafy_grass", Color(0.75, 0.95, 0.7), 3.0)
+	lawn.material = Materials.textured("leafy_grass", Color(0.50, 0.86, 0.62), 3.0)
 	var lawn_look := MeshInstance3D.new()
 	lawn_look.mesh = lawn
 	lawn_look.position = Vector3(middle.x, -0.045, middle.y)

@@ -11,6 +11,8 @@ var island: Island
 ## Lamps that come on at night (street lamps, porch light, town windows).
 var night_lights: Array[Node3D] = []
 var town: Town
+## The sea takes its light from DayNight (null on the moon).
+var sea_material: ShaderMaterial
 ## How far you can go: a circle round a middle point (flying powers and
 ## teleports stop there).
 var middle := Island.CENTER
@@ -72,8 +74,7 @@ func _build_terrain() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = TerrainShader
 	for layer in [["grass", "leafy_grass"], ["sand", "coast_sand_01"], ["rock", "aerial_rocks_02"]]:
-		mat.set_shader_parameter(layer[0] + "_albedo", load(Materials.TEXTURE_DIR % [layer[1], "albedo"]))
-		mat.set_shader_parameter(layer[0] + "_normal", load(Materials.TEXTURE_DIR % [layer[1], "normal"]))
+		mat.set_shader_parameter(layer[0] + "_albedo", Materials.picture(layer[1]))
 	mat.set_shader_parameter("sea_level", Island.SEA_LEVEL)
 	mesh.surface_set_material(0, mat)
 
@@ -106,12 +107,12 @@ func _build_sea() -> void:
 	plane.size = Vector2(3000, 3000)
 	var mat := ShaderMaterial.new()
 	mat.shader = SeaShader
+	sea_material = mat
 	var ripples := NoiseTexture2D.new()
 	ripples.width = 256
 	ripples.height = 256
 	ripples.seamless = true
-	ripples.as_normal_map = true
-	ripples.bump_strength = 6.0
+	ripples.generate_mipmaps = true
 	var noise := FastNoiseLite.new()
 	noise.frequency = 0.04
 	ripples.noise = noise

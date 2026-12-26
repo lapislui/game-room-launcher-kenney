@@ -1,12 +1,13 @@
 class_name Materials
 extends RefCounted
-## Photo-scanned surface materials (CC0, from Poly Haven; see CREDITS.md).
-## Each set under assets/textures/<name>/ has albedo, normal and roughness maps,
-## and most an ambient occlusion map.
+## Drawn surface materials: one painted picture each, made by
+## tools/paint/paint.py (assets/textures/painted/<name>.png). A set with no
+## painting falls back to its Poly Haven photo (CC0, assets/textures/<name>/).
 ## Materials use triplanar mapping in the mesh's own space, so a texture
 ## tiles at a real-world size on boxes of any size, and moving parts (drawers,
 ## doors) carry their texture with them instead of sliding through it.
 
+const PAINTED := "res://assets/textures/painted/%s.png"
 const TEXTURE_DIR := "res://assets/textures/%s/%s.jpg"
 
 # Named surfaces used around the rooms: texture set, tint, tile size in metres,
@@ -66,28 +67,25 @@ static func surface(surface_name: String, tint_override := Color(0, 0, 0, 0)) ->
 	return textured(spec[0], tint, spec[2], rough, bump)
 
 
-## Albedo + normal + roughness from assets/textures/<set>/, tinted, tiling
+## The painted picture for a texture set, or its photo.
+static func picture(texture_set: String) -> Texture2D:
+	var painted := PAINTED % texture_set
+	return load(painted if ResourceLoader.exists(painted) else TEXTURE_DIR % [texture_set, "albedo"])
+
+
+## A picture from the set, tinted, tiling
 ## every `tile_metres`. Shared: the same arguments return the same material.
-static func textured(texture_set: String, tint := Color.WHITE, tile_metres := 1.0, rough := 1.0, bump := 1.0) -> StandardMaterial3D:
-	var key := "%s|%s|%s|%s|%s" % [texture_set, tint.to_html(), tile_metres, rough, bump]
+static func textured(texture_set: String, tint := Color.WHITE, tile_metres := 1.0, _rough := 1.0, _bump := 1.0) -> StandardMaterial3D:
+	var key := "%s|%s|%s" % [texture_set, tint.to_html(), tile_metres]
 	if _cache.has(key):
 		return _cache[key]
 	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = load(TEXTURE_DIR % [texture_set, "albedo"])
+	mat.albedo_texture = picture(texture_set)
 	mat.albedo_color = tint
-	mat.normal_enabled = true
-	mat.normal_texture = load(TEXTURE_DIR % [texture_set, "normal"])
-	mat.roughness_texture = load(TEXTURE_DIR % [texture_set, "roughness"])
-	mat.roughness = rough
-	mat.normal_scale = bump
-	var ao_path := TEXTURE_DIR % [texture_set, "ao"]
-	if ResourceLoader.exists(ao_path):  # crevices: mortar lines, plank gaps, weave
-		mat.ao_enabled = true
-		mat.ao_texture = load(ao_path)
-		mat.ao_light_affect = 0.6
 	mat.uv1_triplanar = true
 	mat.uv1_scale = Vector3.ONE / tile_metres
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	Drawn.flat(mat)
 	_cache[key] = mat
 	return mat
 

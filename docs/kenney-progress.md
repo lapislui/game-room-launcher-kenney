@@ -32,6 +32,16 @@ Scripts that already load imported models (Poly Haven CC0):
 Kenney packs are unzipped by hand into `assets_incoming/` (gitignored). Unpacked so far (zips checked CC0): Car Kit, Food Kit, Retro Urban Kit, Toy Car Kit, Train Kit, Blocky Characters, City Kit Commercial / Industrial / Roads / Suburban, Furniture Kit, Mini Characters, Nature Kit, Survival Kit. Industrial, Suburban, Train Kit and Blocky Characters are not used yet. Kenney Furniture pieces go in `assets/models/kenney_furniture/`. Copy only the models actually used into `assets/`, keep a fallback to the procedural mesh if a model is missing, and credit each pack in `CREDITS.md`.
 
 
+## The drawn world (December 2026)
+
+Design: `docs/superpowers/specs/2026-12-26-anime-world-design.md`. Kenney models stay as the fallback.
+
+1. Look of everything: **done** (`Drawn`, `InkPass`, `shaders/drawn_sky.gdshader`, painted textures). Checked in the Compatibility renderer only; Keval to check on his laptop (Forward+).
+2. People: **done** (`PersonLook`, `tools/hero/people.py`; `CAST` has everyone's looks).
+3. Buildings: shops, flats and houses **done** (`tools/town/buildings.py`). Next: industrial buildings, lamps, traffic lights, benches, power lines, forest trees.
+4. Vehicles: the ten street cars **done** (`tools/town/vehicles.py`). Next: ambulance, fire engine, bin lorry, bus, boats.
+5. Next: rooms, moon, items, menus, then the monsters.
+
 ## Planets, looks and pets (December 2026)
 
 Design: `docs/superpowers/specs/2026-12-25-planets-look-pets-design.md`. One step at a time, each shown to Keval before the next.

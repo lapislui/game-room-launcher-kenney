@@ -5,7 +5,7 @@ shader_type spatial;
 // Drawn both sides: from inside you see the walls' backs. With cull_disabled
 // Godot already flips NORMAL for back faces before fragment() runs, so they're
 // lit the right way without flipping it again here.
-render_mode cull_disabled, depth_prepass_alpha;
+render_mode cull_disabled, depth_prepass_alpha, diffuse_toon, specular_disabled;
 
 uniform sampler2D albedo_tex : source_color, filter_nearest;
 uniform vec4 glass_uv = vec4(0.5, 0.25, 0.75, 0.5); // u0, v0, u1, v1
@@ -21,14 +21,12 @@ void vertex() {
 void fragment() {
 	vec3 colour = texture(albedo_tex, UV).rgb;
 	bool glass = UV.x >= glass_uv.x && UV.x <= glass_uv.z && UV.y >= glass_uv.y && UV.y <= glass_uv.w && world_y < glass_top;
+	ROUGHNESS = 0.07;
 	if (glass) {
 		ALBEDO = mix(colour, tint, 0.45);
 		ALPHA = 0.14;
-		ROUGHNESS = 0.05;
-		SPECULAR = 0.9;
 	} else {
 		ALBEDO = colour;
 		ALPHA = 1.0;
-		ROUGHNESS = 0.8;
 	}
 }

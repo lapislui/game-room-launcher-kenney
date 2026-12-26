@@ -504,6 +504,7 @@ func ride_height() -> float:
 ## (so they spin and steer), and the car's size is measured from the body.
 ## Returns false, building nothing, if the model can't be loaded.
 func _build_model_body() -> bool:
+	model_path = Drawn.model_path(model_path)
 	if not ResourceLoader.exists(model_path):
 		push_warning("Car: %s is missing, using the built-in car." % model_path)
 		return false
@@ -567,7 +568,7 @@ func _build_cockpit_frame(belt: float) -> void:
 	_cockpit_frame.name = "CockpitFrame"
 	_cockpit_frame.visible = false
 	add_child(_cockpit_frame)
-	var paint := Build.material(Color(0.86, 0.3, 0.2), 0.45)  # the model's red
+	var paint := Build.material(Color(0.12, 0.11, 0.16) if model_path.ends_with("sedan-sports.glb") else Color(0.86, 0.3, 0.2), 0.45)  # yours is black
 	var trim := Build.material(Color(0.05, 0.05, 0.06), 0.6)
 	var half := _width / 2.0
 	var roof := _roof - 0.06

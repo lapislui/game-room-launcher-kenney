@@ -33,8 +33,19 @@ static func wear(outfit: String, skeleton: Skeleton3D, layers := 1) -> Outfit:
 	if not exists(outfit):
 		push_warning("Outfit: %s is missing." % outfit)
 		return null
+	return _put_on(outfit, skeleton, layers)
+
+
+## A townsperson's, from its own file: no second ink line, as the ink pass
+## draws them (a street full of people costs half as much).
+static func wear_file(file: String, skeleton: Skeleton3D, layers := 1) -> Outfit:
+	return _put_on(file, skeleton, layers)
+
+
+static func _put_on(outfit: String, skeleton: Skeleton3D, layers: int) -> Outfit:
+	var own_file := outfit.begins_with("res://")
 	if not _kept.has(outfit):
-		var path := FOLDER % outfit
+		var path := outfit if own_file else FOLDER % outfit
 		var waiting := ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
 		_kept[outfit] = ResourceLoader.load_threaded_get(path) if waiting else load(path)
 	var scene := _kept[outfit] as PackedScene
@@ -46,7 +57,7 @@ static func wear(outfit: String, skeleton: Skeleton3D, layers := 1) -> Outfit:
 			model.free()
 		return null
 	var out := Outfit.new()
-	out.name = outfit
+	out.name = outfit.get_file().get_basename() if own_file else outfit
 	out._skeleton = skeleton
 	var chains := {}
 	for bone in from.get_bone_count():
@@ -70,7 +81,7 @@ static func wear(outfit: String, skeleton: Skeleton3D, layers := 1) -> Outfit:
 		mesh.skeleton = NodePath("..")
 		mesh.layers = layers
 		mesh.extra_cull_margin = 0.6
-		var made := out._material(mesh)
+		var made := out._material(mesh, not own_file)
 		for i in mesh.mesh.get_surface_count():
 			mesh.set_surface_override_material(i, made)
 		out.parts.append(mesh)
@@ -79,12 +90,13 @@ static func wear(outfit: String, skeleton: Skeleton3D, layers := 1) -> Outfit:
 	return out
 
 
-func _material(mesh: MeshInstance3D) -> ShaderMaterial:
+func _material(mesh: MeshInstance3D, inked := true) -> ShaderMaterial:
 	var toon := ShaderMaterial.new()
 	toon.shader = load("res://shaders/toon.gdshader")
-	var ink := ShaderMaterial.new()
-	ink.shader = load("res://shaders/toon_ink.gdshader")
-	toon.next_pass = ink
+	if inked:
+		var ink := ShaderMaterial.new()
+		ink.shader = load("res://shaders/toon_ink.gdshader")
+		toon.next_pass = ink
 	var source := mesh.mesh.surface_get_material(0) as BaseMaterial3D
 	var picture := source.albedo_texture if source else null
 	if mesh.name == "Face":

@@ -2,6 +2,24 @@
 
 Every update to the Game Room Launcher, newest first. Screenshots are renders from the project, kept in [docs/changelog/](docs/changelog/). The player's guide is [README.md](README.md); the project overview is [PROJECT.md](PROJECT.md).
 
+## A drawn town, part 1 — December 2026
+
+![You, Synvy and people from town outside the Game Shop, with your car](docs/changelog/anime-street.jpg)
+
+- **The whole game is drawn like you and Synvy:** flat colours, hard shadows and ink lines round everything, painted grass and roads, a blue sky with drawn clouds and purple nights. Turn the ink lines off in Settings (Ink lines round everything).
+
+![Main Street, the suburbs, the park and the night](docs/changelog/anime-town.jpg)
+
+- **Shops, flats and houses are new:** striped awnings, lanterns, balconies with washing, tiled roofs, vending machines, cherry trees.
+
+![All 40 people from town](docs/changelog/anime-people.jpg)
+
+- **All 40 people in town have their own face, hair and clothes for their job.**
+- **Ten new cars,** small and rounded. Yours is black and red with gold lines.
+- **It's lighter:** 178 MB of graphics memory in the game room instead of 576, and 250 MB in town instead of 696.
+- Reflections, bounce light and corner shading are gone from High graphics, as drawn things don't shine.
+- Still in the old shapes: the bus, ambulance, fire engine, bin lorry and boats, the industrial zone, street lamps and benches, forest trees, furniture, menus and monsters.
+
 ## Your look, Synvy's look, two new heroes and pets — December 2026
 
 ![You and Synvy, drawn like the pictures, on the moon](docs/changelog/looks.jpg)

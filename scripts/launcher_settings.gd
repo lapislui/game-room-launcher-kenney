@@ -26,6 +26,8 @@ var third_person := false
 ## Your look: glasses and headphones on, and a costume while you use a hero power.
 var glasses := true
 var headphones := true
+## Ink lines drawn round everything.
+var ink_lines := true
 var costumes := true
 ## "battery" (lightest, the default), "balanced" or "high"
 var graphics := "battery"
@@ -93,6 +95,7 @@ func load_settings() -> bool:
 	third_person = false
 	glasses = true
 	headphones = true
+	ink_lines = true
 	costumes = true
 	graphics = "battery"
 	close_action = "ask"
@@ -127,6 +130,7 @@ func load_settings() -> bool:
 	third_person = bool(data.get("third_person", false))
 	glasses = bool(data.get("glasses", true))
 	headphones = bool(data.get("headphones", true))
+	ink_lines = bool(data.get("ink_lines", true))
 	costumes = bool(data.get("costumes", true))
 	graphics = str(data.get("graphics", "battery"))
 	if not GRAPHICS_MODES.has(graphics):
@@ -177,6 +181,7 @@ func save_settings() -> bool:
 		"third_person": third_person,
 		"glasses": glasses,
 		"headphones": headphones,
+		"ink_lines": ink_lines,
 		"costumes": costumes,
 		"graphics": graphics,
 		"close_action": close_action,

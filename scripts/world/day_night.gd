@@ -18,8 +18,10 @@ var paused := false
 var is_night := false
 var sun: DirectionalLight3D
 var moon: DirectionalLight3D
-var sky_material := ProceduralSkyMaterial.new()
+var sky_material := ShaderMaterial.new()
 var env: Environment
+## The sea of the planet you are on, if it has one (Planets sets it).
+var sea_material: ShaderMaterial
 ## Daylight 0 (night) .. 1 (midday), for the outdoor ambient light.
 var daylight := 1.0
 ## From the weather (0..1): grey skies and a weaker sun; fog pulls the view in.
@@ -42,7 +44,8 @@ func setup(environment: Environment) -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 60.0
-	sun.shadow_blur = 1.5
+	sun.shadow_normal_bias = 3.0  # long walls seen edge-on to the sun stay clean
+	sun.shadow_blur = 0.4  # a clean edge, as if drawn
 	add_child(sun)
 	moon = DirectionalLight3D.new()
 	moon.name = "Moon"
@@ -51,8 +54,9 @@ func setup(environment: Environment) -> void:
 	moon.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	add_child(moon)
 
-	sky_material.sun_angle_max = 8.0
-	sky_material.sun_curve = 0.08
+	sky_material.shader = preload("res://shaders/drawn_sky.gdshader")
+	sky_material.set_shader_parameter("clouds", preload("res://assets/sky/clouds.png"))
+	_sky.radiance_size = Sky.RADIANCE_SIZE_32  # nothing is lit by it
 	_sky.sky_material = sky_material
 	_sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL  # cheap: the sky changes slowly
 	env.background_mode = Environment.BG_SKY
@@ -107,40 +111,42 @@ func _update() -> void:
 	var height := sun_height()
 	daylight = smoothstep(-0.12, 0.35, height)
 	var golden := 1.0 - smoothstep(0.0, 0.35, absf(height))  # near the horizon
-	sun.light_energy = smoothstep(-0.05, 0.15, height) * 1.25 * (1.0 - overcast * 0.65)
+	sun.light_energy = smoothstep(-0.05, 0.15, height) * 0.62 * (1.0 - overcast * 0.65)
 	sun.light_color = Color(1.0, 0.96, 0.9).lerp(Color(1.0, 0.55, 0.28), golden)
 	sun.visible = height > -0.08
-	moon.light_energy = (1.0 - smoothstep(-0.2, 0.05, height)) * 0.32
+	moon.light_energy = (1.0 - smoothstep(-0.2, 0.05, height)) * 0.22
 	moon.visible = height < 0.08
 
 	if _space:
 		sun.rotation = Vector3(-0.75, 0.7, 0.0)
-		sun.light_energy = 1.15
+		sun.light_energy = 0.6
 		sun.light_color = Color(1.0, 0.97, 0.92)
 		sun.visible = true
 		moon.visible = false
 		_tell_night(height)
 		return
 
-	var day_top := Color(0.22, 0.42, 0.82)
-	var day_horizon := Color(0.62, 0.74, 0.9)
-	var dusk_top := Color(0.2, 0.2, 0.45)
-	var dusk_horizon := Color(1.0, 0.5, 0.28)
-	var night_top := Color(0.01, 0.015, 0.05)
-	var night_horizon := Color(0.05, 0.07, 0.15)
-	var top := night_top.lerp(day_top, daylight).lerp(dusk_top, golden * 0.6)
-	var horizon := night_horizon.lerp(day_horizon, daylight).lerp(dusk_horizon, golden * 0.75)
-	var grey := Color(0.5, 0.53, 0.58) * lerpf(0.12, 1.0, daylight)
+	var top := Color(0.03, 0.04, 0.16).lerp(Color(0.10, 0.40, 0.88), daylight).lerp(Color(0.36, 0.22, 0.56), golden * 0.75)
+	var horizon := Color(0.16, 0.13, 0.36).lerp(Color(0.62, 0.86, 0.98), daylight).lerp(Color(1.0, 0.56, 0.32), golden * 0.85)
+	var light := Color(0.26, 0.26, 0.50).lerp(Color.WHITE, daylight).lerp(Color(1.0, 0.80, 0.62), golden * 0.9)
+	var shade := Color(0.15, 0.14, 0.36).lerp(Color(0.66, 0.79, 0.95), daylight).lerp(Color(0.80, 0.42, 0.52), golden * 0.85)
+	var grey := Color(0.56, 0.60, 0.68) * lerpf(0.2, 1.0, daylight)
 	top = top.lerp(grey * 0.85, overcast * 0.8)
 	horizon = horizon.lerp(grey, overcast * 0.7)
-	sky_material.sky_top_color = top
-	sky_material.sky_horizon_color = horizon
+	light = light.lerp(grey * 1.15, overcast * 0.8)
+	shade = shade.lerp(grey * 0.8, overcast * 0.8)
 	# Below the horizon you're looking at far-off sea (high up on a hill or a
 	# paraglider), so the sky's lower half is sea-coloured, not a grey band.
-	var sea := Color(0.16, 0.36, 0.52).lerp(Color(0.03, 0.06, 0.12), 1.0 - daylight)
-	sky_material.ground_horizon_color = horizon.lerp(sea, 0.5)
-	sky_material.ground_bottom_color = sea
-	sky_material.sky_energy_multiplier = lerpf(0.25, 1.0, daylight)
+	var sea := Color(0.14, 0.50, 0.72).lerp(Color(0.05, 0.08, 0.22), 1.0 - daylight).lerp(horizon, 0.25)
+	for pair: Array in [["top", top], ["horizon", horizon], ["sea", sea], ["cloud_light", light], ["cloud_shade", shade],
+			["sun_colour", Color(1.0, 0.97, 0.80).lerp(Color(1.0, 0.70, 0.42), golden) if height > -0.08 else Color(0.92, 0.95, 1.0)],
+			["night", 1.0 - daylight], ["turn", hour / 24.0]]:
+		sky_material.set_shader_parameter(pair[0], pair[1])
+	if sea_material:
+		sea_material.set_shader_parameter("light", Color(0.22, 0.24, 0.48).lerp(Color.WHITE, daylight).lerp(Color(1.0, 0.72, 0.66), golden * 0.7))
+		sea_material.set_shader_parameter("far_colour", sea)
+		sea_material.set_shader_parameter("far_from", fog_begin)
+		sea_material.set_shader_parameter("far_to", lerpf(fog_end, 70.0, fog_amount) * 0.95)
 	env.fog_light_color = horizon
 	env.fog_light_energy = lerpf(0.3, 1.0, daylight)
 	env.fog_depth_begin = lerpf(fog_begin, 4.0, fog_amount)
@@ -159,6 +165,7 @@ func _tell_night(height: float) -> void:
 ## The light outside, for the outdoor half of the ambient blend.
 func outdoor_ambient() -> Array:
 	if _space:
-		return [Color(0.5, 0.56, 0.8), 0.75]
-	var color := Color(0.3, 0.36, 0.6).lerp(Color(0.62, 0.7, 0.85), daylight)
-	return [color.lerp(Color(0.55, 0.58, 0.64), overcast * 0.5), lerpf(0.28, 0.6, daylight) * (1.0 - overcast * 0.2)]  # moonlit nights, not pitch black
+		return [Color(0.66, 0.68, 1.0), 0.5]
+	# Shadows are a cool violet blue, as in the characters.
+	var color := Color(0.40, 0.42, 0.85).lerp(Color(0.80, 0.84, 1.0), daylight)
+	return [color.lerp(Color(0.55, 0.58, 0.64), overcast * 0.5), lerpf(0.36, 0.52, daylight) * (1.0 - overcast * 0.2)]  # moonlit nights, not pitch black

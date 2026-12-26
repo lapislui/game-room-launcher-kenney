@@ -188,7 +188,7 @@ func _build_lot(lot: Dictionary) -> void:
 		body.add_child(model)
 		if lot["kind"] == "house" or lot["kind"] == "industrial" and local.y < 6.0:
 			_draw_distance(model, HOUSE_DRAW_DISTANCE)
-		if String(lot["model"]).contains("commercial"):
+		if String(lot["model"]).contains("commercial") or Drawn.model_path(lot["model"]).begins_with(Drawn.MODELS):
 			_night_windows(body, lot["model"])
 	if not String(lot["sign"]).is_empty():
 		var colour: Color = lot["colour"]
@@ -208,14 +208,16 @@ func _build_lot(lot: Dictionary) -> void:
 
 ## A Kenney model scaled, centred over the origin and standing on it; null
 ## (with a warning) if the file is missing.
-func fitted_model(path: String, scale: float) -> Node3D:
+func fitted_model(kenney_path: String, scale: float) -> Node3D:
+	var path := Drawn.model_path(kenney_path)
 	if not ResourceLoader.exists(path):
 		push_warning("TownDistricts: %s is missing, using a box." % path)
 		return null
 	var scene := load(path) as PackedScene
 	var model := scene.instantiate() as Node3D
 	if not _model_bounds.has(path):
-		_model_bounds[path] = Materials.mesh_bounds(model)
+		# The drawn ones already stand in the middle; awnings reach out at the front.
+		_model_bounds[path] = AABB() if path.begins_with(Drawn.MODELS) else Materials.mesh_bounds(model)
 	var box: AABB = _model_bounds[path]
 	var centre := box.get_center()
 	model.scale = Vector3.ONE * scale
@@ -240,7 +242,7 @@ func _night_windows(body: Node3D, path: String) -> void:
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	glow.albedo_texture = load(NIGHT_WINDOWS)
+	glow.albedo_texture = load(Drawn.night_windows(Drawn.model_path(path), NIGHT_WINDOWS))
 	glow.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	for mesh: MeshInstance3D in lit.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = glow
@@ -376,13 +378,16 @@ func _bench() -> StaticBody3D:
 	return Build.model_body("ParkBench", Materials.model("painted_wooden_bench"), Vector3(1.16, 0.45, 0.5))
 
 
-func _tree(at: Vector3, variant: int) -> StaticBody3D:
+## `slim`: trimmed narrow, for between a street and the house fronts.
+func _tree(at: Vector3, variant: int, slim := false) -> StaticBody3D:
 	var tree := StaticBody3D.new()
 	tree.name = "Tree"
 	tree.position = at
 	tree.rotation.y = variant * 1.7
 	var model := fitted_model(TREE_MODELS[variant % 2], TownPlan.SCALE)
 	if model:
+		if slim and Drawn.model_path(TREE_MODELS[0]) != TREE_MODELS[0]:
+			model.scale *= Vector3(0.5, 0.82, 0.5) if variant % 2 == 0 else Vector3(0.66, 0.92, 0.66)
 		tree.add_child(model)
 		_draw_distance(model, HOUSE_DRAW_DISTANCE)
 	else:
@@ -595,7 +600,7 @@ func _clear_for_lamp(p: Vector2) -> bool:
 func _build_street_trees() -> void:
 	var k := 0
 	for p in street_tree_spots():
-		root.add_child(_tree(Vector3(p.x, Island.FLAT, p.y), k), true)
+		root.add_child(_tree(Vector3(p.x, Island.FLAT, p.y), k, true), true)
 		k += 1
 
 
