@@ -105,7 +105,7 @@ func _run() -> void:
 	_ui = _main.power_ui
 	_powers = _main.powers
 	_main.player.global_position = Vector3(-8, 0.1, 13)
-	_main.set_monsters(false)
+	_main.pause_menu.set_monsters(false)
 	await _frames(10)
 	_check_layout()
 	await _check_mouse()
@@ -185,7 +185,7 @@ func _check_keys() -> void:
 	_check(not _main.monsters.enabled and _ui.visible, "...and off, with the dial still up")
 	await _tap_key(KEY_ESCAPE)
 	_check(not _ui.visible and _powers.form_id() == "fire_blue", "Esc should close it and change nothing")
-	_check(not _main.is_menu_open(), "Esc opened the menu as well")
+	_check(not _main.pause_menu.is_menu_open(), "Esc opened the menu as well")
 
 
 ## The mouse can't be captured without a screen, so the keys that need it go to

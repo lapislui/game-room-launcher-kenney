@@ -76,7 +76,7 @@ func _start() -> void:
 	_main.set("scan_on_startup", false)
 	root.add_child(_main)
 	await _frames(20)
-	_tab = _main.keys_tab
+	_tab = _main.pause_menu.keys_tab
 
 
 func _run() -> void:
@@ -91,7 +91,7 @@ func _run() -> void:
 	await _start()
 	_check(str(_main._hint_label.text).begins_with("WASD move   Shift sprint   E use / pocket   hold E carry   1-9 / [ ] select   Tab backpack   LMB use / throw   RMB / U use carried"),
 		"the hint bar should read as before: %s" % _main._hint_label.text)
-	_check(not str(_main._hint_label.text).contains("{") and not str(_main.controls_text()).contains("{"), "every {name} in the hints should be filled in")
+	_check(not str(_main._hint_label.text).contains("{") and not str(_main.pause_menu.controls_text()).contains("{"), "every {name} in the hints should be filled in")
 	_check(not Glyphs.drive_hint(_main.DRIVE_HINT).contains("{"), "every {name} in the car hint should be filled in: %s" % Glyphs.drive_hint(_main.DRIVE_HINT))
 	for power: Dictionary in PowerBook.LIST:
 		for i in (power["forms"] as Array).size():
@@ -100,8 +100,8 @@ func _run() -> void:
 		_check(not Glyphs.translate(str(ItemDB.def(id)["desc"])).contains("{"), "a name isn't filled in: %s" % ItemDB.def(id)["desc"])
 
 	# In Settings: click a key, press another.
-	_main._open_menu()
-	_main.open_keys()
+	_main.pause_menu._open_menu()
+	_main.pause_menu.open_keys()
 	await _frames(2)
 	_check(_tab.is_visible_in_tree(), "open_keys should show the Keys tab")
 	(_tab._buttons["interact"][0] as Button).pressed.emit()
@@ -116,7 +116,7 @@ func _run() -> void:
 	# Esc leaves it alone, and so does a key that can't be used.
 	_tab.wait_for("jump", 0)
 	await _tap(KEY_ESCAPE)
-	_check(not _tab.is_waiting() and KeyBinds.codes("jump") == [KEY_SPACE, 0] and _main.is_menu_open() and _tab.is_visible_in_tree(), "Esc should only stop the waiting")
+	_check(not _tab.is_waiting() and KeyBinds.codes("jump") == [KEY_SPACE, 0] and _main.pause_menu.is_menu_open() and _tab.is_visible_in_tree(), "Esc should only stop the waiting")
 	_tab.wait_for("jump", 0)
 	await _tap(KEY_META)
 	_check(KeyBinds.codes("jump") == [KEY_SPACE, 0] and KeyBinds.refused, "the Windows key can't be used")
@@ -163,7 +163,7 @@ func _run() -> void:
 	_main.set_input_style(Glyphs.KEYBOARD)
 
 	# In the room: the new keys do the job.
-	_main._close_menu()
+	_main.pause_menu._close_menu()
 	await _frames(3)
 	var player: Node = _main.player
 	var lamp: bool = player.flashlight.visible
@@ -191,8 +191,8 @@ func _run() -> void:
 	_check(KeyBinds.custom == kept, "the keys should come back: %s, not %s" % [KeyBinds.custom, kept])
 	_check(_is("interact", KEY_KP_5) and str(_main._hint_label.text).contains("Num 5 use / pocket"), "the saved keys should work and show from the start")
 	_check(_tab._buttons.is_empty(), "the Keys tab should be empty until it's opened, to keep the room light")
-	_main._open_menu()
-	_main.open_keys()
+	_main.pause_menu._open_menu()
+	_main.pause_menu.open_keys()
 	await _frames(2)
 	_check((_tab._buttons["interact"][0] as Button).text == "Num 5", "the Keys tab should show the saved keys")
 

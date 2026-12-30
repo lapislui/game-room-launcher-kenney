@@ -13,8 +13,8 @@ func _init(owner_main: Node) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not main.is_menu_open():
+	if not main.pause_menu.is_menu_open():
 		return
 	if event.is_action_pressed("menu") or (event is InputEventJoypadButton and event.is_action_pressed("ui_cancel")):
 		get_viewport().set_input_as_handled()
-		main.menu_back()
+		main.pause_menu.menu_back()

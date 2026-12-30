@@ -430,16 +430,16 @@ func _check_switches() -> void:
 	_main.power_ui.close()
 	if not _monsters.enabled:
 		_fail("...and on again")
-	_main._open_menu()
+	_main.pause_menu._open_menu()
 	for key: String in ["monsters", "monster_waves", "monster_night"]:
-		_main._menu_controls[key].button_pressed = false
-	_main._menu_controls["monster_level"].value = 2.0
+		_main.pause_menu._menu_controls[key].button_pressed = false
+	_main.pause_menu._menu_controls["monster_level"].value = 2.0
 	if _monsters.enabled or _monsters.waves_on or _monsters.night_on or _monsters.level != 2.0:
 		_fail("The Monsters tab should change what it says")
 	for key: String in ["monsters", "monster_waves", "monster_night"]:
-		_main._menu_controls[key].button_pressed = true
-	_main._menu_controls["monster_level"].value = 1.0
-	_main._close_menu()
+		_main.pause_menu._menu_controls[key].button_pressed = true
+	_main.pause_menu._menu_controls["monster_level"].value = 1.0
+	_main.pause_menu._close_menu()
 
 
 func _check_waves() -> void:

@@ -1,20 +1,21 @@
 #!/usr/bin/env bash
-# Runs every test: the room play-through, the planets, the powers and their forms, the cover art test against the
+# Runs every test: the play-through by area, the planets, the powers and their forms, the cover art test against the
 # mock SteamGridDB server, and the Synvy test against the mock Synvy server. Usage (from the project folder):
 #   GODOT=/path/to/godot tests/run_tests.sh
+# Name tests to run only those: tests/run_tests.sh smoke_room pets big_moves:1
 # QUIET=1 prints only the results, and the errors if something fails; everything else goes to a log.
 set -euo pipefail
 
 if [ -n "${QUIET:-}" ]; then
   log="${TMPDIR:-/tmp}/grl_all.log"
   status=0
-  QUIET="" bash "$0" >"$log" 2>&1 || status=$?
-  grep -E '^== |PASSED' "$log" || true
+  QUIET="" bash "$0" "$@" >"$log" 2>&1 &
+  trap 'echo "Stopped before the end (tests still running end by themselves)"; kill $! 2>/dev/null || true' TERM
+  wait $! || status=$?
+  grep -E 'PASSED|passed$' "$log" || true
   if [ "$status" != 0 ]; then
     echo "-- errors"
-    grep -nE -A3 '^FAIL|SCRIPT ERROR|Parse Error|rrors in the|test failed' "$log" | head -60 || true
-    echo "-- last lines"
-    tail -n 15 "$log"
+    grep -E -A1 '^FAIL|SCRIPT ERROR|rrors in the|test failed' "$log" | awk '$0 != "--" && !seen[$0]++' | head -30 || true
   fi
   echo "Exit $status. Full log: $log"
   exit "$status"
@@ -27,14 +28,8 @@ cd "$(dirname "$0")/.."
 
 "$GODOT" --headless --path . --import >/dev/null 2>&1 || true
 
-echo "== smoke test (room play-through, library, scanner)"
-"$GODOT" --headless --path . --script res://tests/smoke_test.gd 2>&1 | tee /tmp/grl_smoke.log
-# A script error inside a check stops that check early without failing it, so
-# any script error at all fails the run.
-if grep -q "SCRIPT ERROR" /tmp/grl_smoke.log; then echo "Script errors in the smoke test"; exit 1; fi
-if ! grep -q "SMOKE TEST PASSED" /tmp/grl_smoke.log; then exit 1; fi
-
-# These don't need real time, so they run side by side, up to four at once.
+# These don't need real time, so they run side by side, up to four at once. A script error inside a
+# check stops that check early without failing it, so any script error at all fails the run.
 # Each entry is a test, or test:PART.
 side_by_side() {
   local entry name
@@ -52,7 +47,15 @@ side_by_side() {
   done
 }
 
-side_by_side planets powers forms effects  # the two planets; every power, form and look
+if [ $# -gt 0 ]; then  # only the tests named
+  while [ $# -gt 0 ]; do side_by_side "${@:1:4}"; shift $(($# < 4 ? $# : 4)); done
+  echo "== the chosen tests passed"
+  exit 0
+fi
+
+side_by_side smoke_room smoke_world smoke_moves smoke_town  # a play-through, by area
+side_by_side smoke_home planets powers forms  # building, Windows, saving; the planets; every power and form
+side_by_side effects  # how the powers look
 side_by_side big_moves:1 big_moves:2 big_moves:3 big_moves:4  # T, every power
 side_by_side moves dial pets keys  # how your body casts; the powers dial; the pets; changing the keys
 side_by_side dungeon company  # the Guild, the Crystal Mine and back; riding pets, and Synvy with you

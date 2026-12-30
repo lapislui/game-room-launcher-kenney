@@ -308,12 +308,12 @@ func _check_back() -> void:
 		await process_frame
 	_check(_main.planets.here == Planets.MOON and _have("scroll_home") == 0, "the scroll didn't take you home")
 	# With monsters off the mine is empty and nothing's locked.
-	_main.set_monsters(false)
+	_main.pause_menu.set_monsters(false)
 	await _main.planets.go(Planets.MINE, true)
 	await _frames(20)
 	_check(get_nodes_in_group("monster").is_empty() and _main.den.golem_down, "monsters off, but the mine isn't clear")
 	_check((_main.world.chests["hall"] as TreasureChest).shut.is_empty(), "monsters off, and the chest's locked")
-	_main.set_monsters(true)
+	_main.pause_menu.set_monsters(true)
 	await _main.planets.go(Planets.MOON, true)
 
 

@@ -70,7 +70,7 @@ Size: about 114 GDScript files, about 26,000 lines. 13 Kenney model folders and 
 
 ```
 scenes/main.tscn            Entry scene (root node + main.gd)
-scripts/main.gd             Wiring: rooms, shelves, HUD, menus, dialogs, scan and art flow
+scripts/main.gd             Wiring: rooms, shelves, HUD, launching and art flow (menus and dialogs: scripts/ui/pause_menu.gd, library_dialogs.gd)
 scripts/rooms/              game_room.gd, bedroom.gd, furniture.gd (shared furniture builders)
 scripts/world/              island, world (terrain/sea), day_night, house_exterior, town, nature,
                             weather, wildlife, collectibles, townspeople, post/mailbox, garage door;
@@ -96,7 +96,7 @@ scripts/game_*.gd, cover_art.gd, launcher_settings.gd    Library, launcher, moni
 scripts/save_game.gd, planner.gd, goals.gd, dream_tidy.gd, photo_mode.gd, sfx.gd, audio/
 scripts/fx/effects.gd       World audio bus (reverb/muffle), vignette, grading, fog, dust, sparkles
 shaders/                    terrain, sea, dream haze
-tests/                      smoke_test.gd, cover_art_test.gd, synvy_test.gd, mock_sgdb.py, mock_synvy.py,
+tests/                      smoke_*_test.gd, cover_art_test.gd, synvy_test.gd, mock_sgdb.py, mock_synvy.py,
                             run_tests.sh, strict_warnings.cfg
 tests/tools/                render_room.gd (screenshots), model_size.gd (model boxes)
 .claude/skills/kenney-swap/ The Kenney swap recipe for Claude sessions
@@ -152,7 +152,7 @@ GODOT=godot timeout 580 tests/run_tests.sh
 rm override.cfg
 ```
 
-- `smoke_test.gd` plays the whole thing headless: rooms, library, launching and closing (fake processes), the island, car, inventory, garden, power, building, moving about, sleep, controllers, map, weather, townspeople, planner, tidy-up, save and load, tray and notifications, scanner and launch scripts. Any script error fails it.
+- `smoke_room`, `smoke_world`, `smoke_moves`, `smoke_town` and `smoke_home` (on `smoke_base.gd`) play the whole thing headless: rooms, library, launching and closing (fake processes), the island, car, inventory, garden, power, building, moving about, sleep, controllers, map, weather, townspeople, planner, tidy-up, save and load, tray and notifications, scanner and launch scripts. Any script error fails it.
 - `cover_art_test.gd` runs against `mock_sgdb.py` (port 8765), and `synvy_test.gd` runs against `mock_synvy.py` (port 8766, via `MOCK_SYNVY`).
 - Tests never call the real SteamGridDB or Synvy.
 - Strict warnings turn every GDScript warning into an error, as CI does.

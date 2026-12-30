@@ -275,14 +275,14 @@ func _waves() -> void:
 	_look_at(rift + Vector3(0, 2.0, 0))
 	await _save("wave")
 	_main.show_toast("")
-	_main._open_menu()
-	for page: Node in _main._menu.find_children("SettingsTabs", "TabContainer", true, false):
+	_main.pause_menu._open_menu()
+	for page: Node in _main.pause_menu._menu.find_children("SettingsTabs", "TabContainer", true, false):
 		(page as TabContainer).current_tab = 2
-	_main._show_page(_main._menu)
+	_main.pause_menu._show_page(_main.pause_menu._menu)
 	for i in 5:
 		await process_frame
 	await _save("settings")
-	_main._close_menu()
+	_main.pause_menu._close_menu()
 
 
 func _look_at(at: Vector3) -> void:

@@ -251,7 +251,7 @@ func _open_pets() -> void:
 
 
 func _toggle_monsters() -> void:
-	powers.main.set_monsters(not powers.main.monsters.enabled)
+	powers.main.pause_menu.set_monsters(not powers.main.monsters.enabled)
 	refresh()
 
 

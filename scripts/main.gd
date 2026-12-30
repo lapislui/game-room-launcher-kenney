@@ -21,8 +21,9 @@ var save_path := SaveGame.DEFAULT_PATH
 ## Loads the last save on start (tests switch this off for the first run).
 var load_save_on_start := true
 var save_game: SaveGame
+var pause_menu: PauseMenu
+var library_dialogs: LibraryDialogs
 var _autosave_timer := AUTOSAVE_SECONDS
-var _reset_armed_until := 0.0
 const AUTOSAVE_SECONDS := 60.0
 var scan_on_startup := true
 var cover_cache_dir := CoverArt.CACHE_DIR
@@ -110,11 +111,6 @@ var _desktop_applied := ""
 var _played_from := 0.0
 ## Show the title screen at start (tests turn it off).
 var show_main_menu := true
-var _pause_page: PanelContainer
-var _controls_page: PanelContainer
-var _controls_label: Label
-var _pause_buttons: Array[Button] = []
-var _settings_from_title := false
 var _goal_poll := 0.0
 var _glide_from := Vector3.ZERO
 var _last_fuel := -1.0
@@ -141,29 +137,9 @@ var _games_root: Node3D
 var _prompt_label: Label
 var _raw_prompt := ""
 var _toast_label: Label
-var keys_tab: KeysTab
 var _toast_tween: Tween
 var _hint_label: Label
-var _menu: PanelContainer
-var _menu_controls := {}
-var _file_dialog: FileDialog
-var _name_dialog: ConfirmationDialog
-var _name_edit: LineEdit
-var _remove_dialog: ConfirmationDialog
-var _pending_exe := ""
 
-var _scan_dialog: AcceptDialog
-var _scan_folder_list: ItemList
-var _forget_button: Button
-var _key_edit: LineEdit
-var _art_status: Label
-var _folder_dialog: FileDialog
-var _results_dialog: ConfirmationDialog
-var _results_rows: VBoxContainer
-var _result_checks: Array[CheckBox] = []
-var _result_entries: Array[Dictionary] = []
-var _scan_thread: Thread
-var _scan_interactive := false
 ## A game the console just started that hasn't shown up as running yet.
 var _pending_launch := ""
 var _pending_deadline := 0.0
@@ -182,6 +158,8 @@ const LAUNCH_TIMEOUT := 45.0  # seconds to wait for a started game to show up
 
 
 func _ready() -> void:
+	pause_menu = PauseMenu.new(self)  # first: the rooms connect to these
+	library_dialogs = LibraryDialogs.new(self)
 	desktop = DesktopLink.new(desktop_folder)
 	if desktop.other_copy_running():
 		desktop.send("gameroom:open")  # show the copy in the tray instead
@@ -195,7 +173,8 @@ func _ready() -> void:
 	_build_rooms()
 	_spawn_player()
 	_build_hud()
-	_build_dialogs()
+	add_child(library_dialogs)
+	library_dialogs._build_dialogs()
 	_build_life()
 	effects = Effects.new(self)
 	add_child(effects)
@@ -206,7 +185,8 @@ func _ready() -> void:
 	settings = LauncherSettings.new(settings_path)
 	if not settings.load_settings():
 		show_toast(settings.last_error, true)
-	_build_menu()
+	add_child(pause_menu)
+	pause_menu._build_menu()
 	_apply_settings()
 
 	cover_art = CoverArt.new()
@@ -239,7 +219,7 @@ func _ready() -> void:
 		show_toast(save_game.last_error, true)
 
 	if scan_on_startup:
-		_start_scan(false)
+		library_dialogs._start_scan(false)
 	_build_synvy()
 	_build_desktop()
 	var start_in_tray := OS.get_cmdline_user_args().has("--tray")
@@ -255,9 +235,9 @@ func _exit_tree() -> void:
 		return
 	if get_tree():
 		get_tree().paused = false  # (a reload or quit from the pause screen)
-	if _scan_thread != null:
-		_scan_thread.wait_to_finish()
-		_scan_thread = null
+	if library_dialogs._scan_thread != null:
+		library_dialogs._scan_thread.wait_to_finish()
+		library_dialogs._scan_thread = null
 	if soundscape:
 		soundscape.stop_all()  # streams still playing at exit would leak
 		soundscape.set_process(false)
@@ -418,7 +398,7 @@ func _build_rooms() -> void:
 	)
 	tv.close_requested.connect(func() -> void: _close_game(game_monitor.current()))
 	tv.launch_requested.connect(_launch_from_remote)
-	game_room.pc_monitor.library_requested.connect(_open_scan_dialog)
+	game_room.pc_monitor.library_requested.connect(library_dialogs._open_scan_dialog)
 	game_room.arcade.random_game_requested.connect(_launch_random_game)
 	game_room.light_switch.toggled.connect(_on_switch_toggled)
 
@@ -563,8 +543,8 @@ func _spawn_player() -> void:
 		_raw_prompt = text
 		_prompt_label.text = Glyphs.translate(text))
 	player.interacted.connect(_on_player_interacted)
-	player.remove_requested.connect(_on_player_remove_requested)
-	player.menu_requested.connect(_open_menu)
+	player.remove_requested.connect(library_dialogs._on_player_remove_requested)
+	player.menu_requested.connect(pause_menu._open_menu)
 	player.island = world.island
 	player.water_level = Planets.NO_SEA
 	player.placed_root = placed_root
@@ -840,497 +820,12 @@ func show_toast(text: String, is_error := false) -> void:
 
 # ---------------------------------------------------------------- Esc menu
 
-func _build_menu() -> void:
-	var layer := CanvasLayer.new()
-	layer.name = "Menu"
-	layer.layer = 5
-	add_child(layer)
-
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.55)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_menu = PanelContainer.new()
-	_menu.custom_minimum_size = Vector2(440, 0)
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.09, 0.09, 0.12, 1.0)
-	panel_style.border_color = Color(1, 1, 1, 0.12)
-	panel_style.set_border_width_all(1)
-	panel_style.set_corner_radius_all(10)
-	_menu.add_theme_stylebox_override("panel", panel_style)
-	center.add_child(_menu)
-	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(dim)
-	root.add_child(center)
-	layer.add_child(root)
-	root.visible = false
-	_menu.set_meta("root", root)
-
-	var margin := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 22)
-	_menu.add_child(margin)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
-	margin.add_child(box)
-
-	var title := Label.new()
-	title.text = "Settings"
-	title.add_theme_font_size_override("font_size", 30)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
-
-	var tabs := TabContainer.new()
-	tabs.name = "SettingsTabs"
-	box.add_child(tabs)
-	_menu_controls["tabs"] = tabs
-	var general := VBoxContainer.new()
-	general.name = "General"
-	general.add_theme_constant_override("separation", 12)
-	tabs.add_child(general)
-	var world_scroll := ScrollContainer.new()  # a long tab: it scrolls on small windows
-	world_scroll.name = "World"
-	world_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	world_scroll.custom_minimum_size = Vector2(0, 360)
-	tabs.add_child(world_scroll)
-	var world_box := VBoxContainer.new()
-	world_box.add_theme_constant_override("separation", 10)
-	world_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	world_scroll.add_child(world_box)
-	var monsters_box := VBoxContainer.new()
-	monsters_box.name = "Monsters"
-	monsters_box.add_theme_constant_override("separation", 12)
-	tabs.add_child(monsters_box)
-	_build_monsters_tab(monsters_box)
-	keys_tab = KeysTab.new()
-	keys_tab.changed.connect(func() -> void:
-		settings.keys = KeyBinds.custom
-		apply_keys())
-	tabs.add_child(keys_tab)
-	_menu_controls["sensitivity"] = _menu_slider(general, "Mouse sensitivity", 0.2, 4.0, 0.05, "%.2fx")
-	_menu_controls["fov"] = _menu_slider(general, "Field of view", 50.0, 110.0, 1.0, "%d°")
-	_menu_controls["volume"] = _menu_slider(general, "Volume", 0.0, 1.0, 0.01, "%.0f%%", 100.0)
-	_menu_controls["music"] = _menu_slider(general, "Music", 0.0, 1.0, 0.01, "%.0f%%", 100.0)
-	_menu_controls["invert_y"] = _menu_check(general, "Invert mouse Y")
-	_menu_controls["show_hints"] = _menu_check(general, "Show controls")
-	_menu_controls["head_bob"] = _menu_check(general, "Head bob and landing dip")
-	_menu_controls["third_person"] = _menu_check(general, "Third-person view ({view_toggle})")
-	_menu_controls["glasses"] = _menu_check(general, "Your glasses")
-	_menu_controls["headphones"] = _menu_check(general, "Your headphones")
-	_menu_controls["costumes"] = _menu_check(general, "Costumes with hero powers")
-	_menu_controls["ink_lines"] = _menu_check(general, "Ink lines round everything")
-
-	var graphics_row := HBoxContainer.new()
-	general.add_child(graphics_row)
-	var graphics_label := Label.new()
-	graphics_label.text = "Graphics"
-	graphics_label.custom_minimum_size = Vector2(170, 0)
-	graphics_row.add_child(graphics_label)
-	var graphics := OptionButton.new()
-	graphics.add_item("Battery saver (lightest)")
-	graphics.add_item("Balanced")
-	graphics.add_item("High (furthest view, sharpest shadows)")
-	graphics.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	graphics.item_selected.connect(func(_index: int) -> void: _read_menu())
-	graphics_row.add_child(graphics)
-	_menu_controls["graphics"] = graphics
-
-	var close_row := HBoxContainer.new()
-	general.add_child(close_row)
-	var close_label := Label.new()
-	close_label.text = "Closing the window"
-	close_label.custom_minimum_size = Vector2(170, 0)
-	close_row.add_child(close_label)
-	var close_choice := OptionButton.new()
-	close_choice.add_item("Ask me")
-	close_choice.add_item("Hide to tray (keep reminding)")
-	close_choice.add_item("Quit")
-	close_choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	close_choice.item_selected.connect(func(_index: int) -> void: _read_menu())
-	close_row.add_child(close_choice)
-	_menu_controls["close_action"] = close_choice
-	_menu_controls["notifications"] = _menu_check(general, "Windows notifications (reminders, alarms, games)")
-	_menu_controls["start_with_windows"] = _menu_check(general, "Start with Windows, in the tray")
-
-	_build_world_tab(world_box)
-
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 16)
-	box.add_child(buttons)
-	var resume := Button.new()
-	resume.text = "Back"
-	resume.custom_minimum_size = Vector2(140, 40)
-	resume.pressed.connect(_settings_back)
-	buttons.add_child(resume)
-	var quit_button := Button.new()
-	quit_button.text = "Quit launcher"
-	quit_button.custom_minimum_size = Vector2(140, 40)
-	quit_button.pressed.connect(quit_launcher)
-	var reset_button := Button.new()
-	reset_button.text = "Start over (reset the moon and island)"
-	reset_button.pressed.connect(func() -> void:
-		if Time.get_ticks_msec() / 1000.0 < _reset_armed_until:
-			reset_world()
-		else:
-			_reset_armed_until = Time.get_ticks_msec() / 1000.0 + 4.0
-			reset_button.text = "Click again to really start over"
-			get_tree().create_timer(4.0).timeout.connect(func() -> void:
-				reset_button.text = "Start over (reset the moon and island)")
-	)
-	_menu_controls["reset"] = reset_button
-	buttons.add_child(quit_button)
-	box.add_child(reset_button)
-	_build_pause_page(center)
-	layer.process_mode = Node.PROCESS_MODE_ALWAYS  # works while the world is paused
-	var catcher := MenuKeys.new(self)
-	add_child(catcher)
-
-
-## The pause screen (Esc): resume, the game's windows and modes, settings,
-## the controls, saving, back to the title screen, quit.
-func _build_pause_page(center: CenterContainer) -> void:
-	_pause_page = PanelContainer.new()
-	_pause_page.custom_minimum_size = Vector2(380, 0)
-	_pause_page.add_theme_stylebox_override("panel", _menu.get_theme_stylebox("panel"))
-	center.add_child(_pause_page)
-	var margin := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 22)
-	_pause_page.add_child(margin)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
-	margin.add_child(box)
-	var title := Label.new()
-	title.text = "Paused"
-	title.add_theme_font_size_override("font_size", 32)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
-	_pause_buttons.clear()
-	for spec: Array in [
-			["Resume", _close_menu],
-			["Build mode ({build_mode})", func() -> void: _close_menu(); build_mode.set_active(true)],
-			["Journal ({journal})", func() -> void: _close_menu(); open_journal()],
-			["Planner ({planner})", func() -> void: _close_menu(); open_planner()],
-			["Photo mode ({photo_mode})", func() -> void: _close_menu(); open_photo_mode()],
-			["Settings", open_settings],
-			["Controls", func() -> void: _show_controls_page()],
-			["Save game", func() -> void:
-				save_now()
-				show_toast("Saved.")],
-			["Main menu", func() -> void:
-				save_now()
-				_menu.get_meta("root").visible = false
-				main_menu.open()],
-			["Quit launcher", quit_launcher]]:
-		var button := Button.new()
-		KeyBinds.label(button, spec[0])
-		button.custom_minimum_size = Vector2(300, 38)
-		button.pressed.connect(spec[1])
-		box.add_child(button)
-		_pause_buttons.append(button)
-	_controls_page = PanelContainer.new()
-	_controls_page.add_theme_stylebox_override("panel", _menu.get_theme_stylebox("panel"))
-	_controls_page.visible = false
-	center.add_child(_controls_page)
-	var cbox := VBoxContainer.new()
-	cbox.add_theme_constant_override("separation", 10)
-	_controls_page.add_child(cbox)
-	var ctitle := Label.new()
-	ctitle.text = "Controls"
-	ctitle.add_theme_font_size_override("font_size", 28)
-	cbox.add_child(ctitle)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(640, 460)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	cbox.add_child(scroll)
-	_controls_label = Label.new()
-	_controls_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_controls_label.custom_minimum_size = Vector2(620, 0)
-	scroll.add_child(_controls_label)
-	var change := Button.new()
-	change.text = "Change keys"
-	change.pressed.connect(open_keys)
-	cbox.add_child(change)
-	var back := Button.new()
-	back.text = "Back"
-	back.pressed.connect(func() -> void: _show_page(_pause_page))
-	cbox.add_child(back)
-	_controls_page.set_meta("back", back)
-
-
-## Which page of the menu shows: the pause screen, settings or controls.
-func _show_page(page: Control) -> void:
-	for p: Control in [_pause_page, _menu, _controls_page]:
-		p.visible = p == page
-	if page == _pause_page and not _pause_buttons.is_empty():
-		_pause_buttons[0].grab_focus()
-	elif page == _menu:
-		_menu_controls["sensitivity"].grab_focus()
-	elif page == _controls_page:
-		(_controls_page.get_meta("back") as Button).grab_focus()
-
-
-func open_settings() -> void:
-	_show_page(_menu)
-
-
-## Settings, on the Keys tab.
-func open_keys() -> void:
-	open_settings()
-	var tabs: TabContainer = _menu_controls["tabs"]
-	tabs.current_tab = tabs.get_tab_idx_from_control(keys_tab)
-	tabs.get_tab_bar().grab_focus()
-
-
-func _show_controls_page() -> void:
-	_controls_label.text = controls_text()
-	_show_page(_controls_page)
-
-
-## Back from settings: to the pause screen, or the title screen if it came from there.
-func _settings_back() -> void:
-	if _settings_from_title:
-		_settings_from_title = false
-		_menu.get_meta("root").visible = false
-		if not settings.save_settings():
-			show_toast(settings.last_error, true)
-		main_menu.open()
-		return
-	_show_page(_pause_page)
-
-
-func open_settings_from_main_menu() -> void:
-	_settings_from_title = true
-	main_menu.visible = false
-	_open_menu()
-	open_settings()
-
-
-## Esc / B while the menu is up: back a page, or close it.
-func menu_back() -> void:
-	if close_dialog and close_dialog.visible:
-		close_dialog.pick("cancel")
-		return
-	if not is_menu_open():
-		return
-	if _pause_page.visible:
-		_close_menu()
-	else:
-		_settings_back()
-
-
-func controls_text() -> String:
-	return KeyBinds.fill(CONTROLS_TEXT)
-
-
-const CONTROLS_TEXT := """Change any of these in Settings, Keys.
-
-WALKING
-{move} move    {sprint} sprint    {jump} jump (at a ledge: climb or vault; in the air with a paraglider: glide)
-{crouch_toggle} crouch / crawl / stand (sprinting: slide)    {crouch} hold to crouch    {lean} + {move_left}/{move_right} lean
-{interact} use / pocket    hold {interact} carry or pick up    {pocket} pocket what you carry    {drop_item} drop
-{slots}, wheel or {hotbar_prev} {hotbar_next} select    {inventory} backpack    {throw} use / throw    {use_held+} use what you carry
-{flashlight} flashlight    {view_toggle} first / third person    {zoom+} zoom    {tidy_up} tidy up (a dream)
-{remove_game} (looking at a game case) remove the game from the shelf
-
-BUILDING
-{build_mode} build mode    {inventory} Place / Build    {flashlight} material    {slots}, wheel or {hotbar_prev} {hotbar_next} pick    {rotate_item} rotate    {throw} or {place} place
-A placeable selected in the hotbar shows its ghost outside build mode too: {rotate_item} rotate, {throw} or {place} place
-hold {interact} on a placed thing: pick it up (building pieces give their materials back)
-
-POWERS
-{powers} pick a power (hero, bending, magic, otherworld) or none    {throw} and {use_held} use it    {power_big} its big move    {rotate_item} changes its form    {slots} put it away
-Go near the rift in the woods west of the house and monsters come in waves; some roam at night. Turn them off in Settings, Monsters
-
-TRAVEL
-Your house is on a small moon. {world_jump} takes you to the island and home again, from anywhere; so does Teleport's Worlds form
-The island house's front door leads home too. Starting a game always brings you home first
-
-COMPANY
-{interact} on your pet (outdoors) ride it    then: {move} go, {sprint} faster, {jump} jump or fly up, {crouch} down, {throw} attack, {interact} get off
-{synvy} Synvy: on your back, at your side, or on her bench    {synvy} twice on your back, or down again
-
-THE REST
-{map} map (on the island)    {phone} phone    {pets} pets    {journal} journal    {planner} planner    {photo_mode} photo mode    {sleep} (on the bed) sleep
-TV remote (hold it, {use_held+}): click its buttons, or {move_left}/{move_right} change channel, {jump} / Enter / {place} play, {remove_game} stop, {flashlight} power, {use_held+} / {interact} / Esc put it down
-Esc pause    In the car: {move_forward}/{move_back} drive, {move_left}/{move_right} steer, {jump} handbrake, {car_camera} camera, {car_headlights} lights, {car_radio} radio, {interact} get out
-
-CONTROLLER (its buttons can't be changed)
-L stick move, R stick look, L3 sprint, A jump, B crouch, X use (hold: carry), Y backpack
-RT use / throw, LT use held, LB/RB hotbar, D-pad: light, drop, pocket, rotate
-View map, Menu pause, R3 tidy up. In build mode: LB/RB pick, Y switch tab, D-pad up material, RT place, B done."""
-
-
-func _menu_slider(box: VBoxContainer, text: String, min_value: float, max_value: float, step: float, fmt: String, display_scale := 1.0) -> HSlider:
-	var row := HBoxContainer.new()
-	box.add_child(row)
-	var label := Label.new()
-	label.text = text
-	label.custom_minimum_size = Vector2(170, 0)
-	row.add_child(label)
-	var slider := HSlider.new()
-	slider.min_value = min_value
-	slider.max_value = max_value
-	slider.step = step
-	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(slider)
-	var value_label := Label.new()
-	value_label.custom_minimum_size = Vector2(60, 0)
-	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	row.add_child(value_label)
-	slider.value_changed.connect(func(value: float) -> void:
-		value_label.text = fmt % (value * display_scale)
-		_read_menu()
-	)
-	return slider
-
-
-const WORLD_SLIDERS := ["npc_density", "curfew", "day_minutes", "npc_range", "npc_cap", "traffic_cars", "parked_cars", "traffic_range", "town_sounds", "event_rate", "monster_level", "monster_cap"]
-const WORLD_CHECKS := ["schedules", "npc_shadows", "house_lights", "traffic_lights", "bus", "services", "boats", "events", "monsters", "monster_waves", "monster_night"]
-
-
-## The World tab: the town's people, their day, and how much of it is drawn.
-func _build_world_tab(box: VBoxContainer) -> void:
-	var note := Label.new()
-	note.text = "The town and its people. Everything here pauses while a game runs."
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
-	box.add_child(note)
-	_menu_controls["npc_density"] = _menu_slider(box, "People out and about", 0.25, 1.0, 0.05, "%.0f%%", 100.0)
-	_menu_controls["schedules"] = _menu_check(box, "Daily routines (work, lunch, home at night)")
-	_menu_controls["curfew"] = _menu_slider(box, "Most people home by", 20.0, 26.0, 0.5, "%s")
-	_menu_controls["day_minutes"] = _menu_slider(box, "Length of a day", 12.0, 120.0, 6.0, "%d min")
-	_menu_controls["npc_range"] = _menu_slider(box, "People drawn within", 40.0, 200.0, 10.0, "%d m")
-	_menu_controls["npc_cap"] = _menu_slider(box, "Most people drawn", 6.0, 40.0, 1.0, "%d")
-	_menu_controls["npc_shadows"] = _menu_check(box, "People cast shadows")
-	_menu_controls["house_lights"] = _menu_check(box, "Lit windows and porch lights at night")
-	_menu_controls["traffic_cars"] = _menu_slider(box, "Cars on the road (busiest)", 0.0, 20.0, 1.0, "%d")
-	_menu_controls["parked_cars"] = _menu_slider(box, "Parked cars to borrow", 0.0, 40.0, 1.0, "%d")
-	_menu_controls["traffic_range"] = _menu_slider(box, "Cars drawn within", 60.0, 300.0, 10.0, "%d m")
-	_menu_controls["traffic_lights"] = _menu_check(box, "Traffic lights (off: cars take turns)")
-	_menu_controls["bus"] = _menu_check(box, "Town bus ({interact} at a stop to ride)")
-	_menu_controls["services"] = _menu_check(box, "Police, ambulance, fire, bins and deliveries")
-	_menu_controls["boats"] = _menu_check(box, "Boats and the island ferry")
-	_menu_controls["town_sounds"] = _menu_slider(box, "Town sounds", 0.0, 1.0, 0.05, "%d%%", 100.0)
-	_menu_controls["events"] = _menu_check(box, "Little events around town")
-	_menu_controls["event_rate"] = _menu_slider(box, "How often", 0.25, 2.0, 0.25, "%.2fx")
-	# The curfew reads as a clock time, not a number.
-	var curfew: HSlider = _menu_controls["curfew"]
-	var curfew_label := curfew.get_parent().get_child(2) as Label
-	curfew.value_changed.connect(func(value: float) -> void: curfew_label.text = HouseLights._clock(value))
-
-
-## The Monsters tab.
-func _build_monsters_tab(box: VBoxContainer) -> void:
-	_menu_controls["monsters"] = _menu_check(box, "Monsters (off: none anywhere)")
-	_menu_controls["monster_waves"] = _menu_check(box, "Waves at the rift (off: just a few hang about it)")
-	_menu_controls["monster_night"] = _menu_check(box, "Some roam the woods at night")
-	_menu_controls["monster_level"] = _menu_slider(box, "How hard", 0.5, 2.0, 0.25, "%.2fx")
-	_menu_controls["monster_cap"] = _menu_slider(box, "Most out at once", 3.0, 16.0, 1.0, "%d")
-	var note := Label.new()
-	note.text = "The rift is in the woods west of the house, marked on the map. Go near it and the waves begin; walk away and they stop. Every fifth wave is the Rift King. Your yard, the roads and the town are always safe."
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
-	box.add_child(note)
-
-
-## Monsters on or off from outside the pause menu (the powers window).
-func set_monsters(on: bool) -> void:
-	settings.world["monsters"] = on
-	apply_world()
-	if not settings.save_settings():
-		show_toast(settings.last_error, true)
-
-
-func _menu_check(box: VBoxContainer, text: String) -> CheckButton:
-	var check := CheckButton.new()
-	KeyBinds.label(check, text)
-	check.toggled.connect(func(_on: bool) -> void: _read_menu())
-	box.add_child(check)
-	return check
-
-
-func is_menu_open() -> bool:
-	return _menu.get_meta("root").visible
-
-
-func _open_menu() -> void:
-	_menu_controls["sensitivity"].set_value_no_signal(settings.mouse_sensitivity)
-	_menu_controls["fov"].set_value_no_signal(settings.fov)
-	_menu_controls["volume"].set_value_no_signal(settings.volume)
-	_menu_controls["music"].set_value_no_signal(settings.music_volume)
-	for key in ["sensitivity", "fov", "volume", "music"]:
-		_menu_controls[key].value_changed.emit(_menu_controls[key].value)  # refresh the number labels
-	_menu_controls["invert_y"].set_pressed_no_signal(settings.invert_y)
-	_menu_controls["show_hints"].set_pressed_no_signal(settings.show_hints)
-	_menu_controls["head_bob"].set_pressed_no_signal(settings.head_bob)
-	_menu_controls["third_person"].set_pressed_no_signal(settings.third_person)
-	_menu_controls["glasses"].set_pressed_no_signal(settings.glasses)
-	_menu_controls["headphones"].set_pressed_no_signal(settings.headphones)
-	_menu_controls["ink_lines"].set_pressed_no_signal(settings.ink_lines)
-	_menu_controls["costumes"].set_pressed_no_signal(settings.costumes)
-	_menu_controls["graphics"].select(LauncherSettings.GRAPHICS_MODES.find(settings.graphics))
-	_menu_controls["close_action"].select(LauncherSettings.CLOSE_ACTIONS.find(settings.close_action))
-	_menu_controls["notifications"].set_pressed_no_signal(settings.notifications)
-	_menu_controls["start_with_windows"].set_pressed_no_signal(settings.start_with_windows)
-	for key: String in WORLD_SLIDERS:
-		_menu_controls[key].set_value_no_signal(float(settings.world[key]))
-		_menu_controls[key].value_changed.emit(_menu_controls[key].value)
-	for key: String in WORLD_CHECKS:
-		_menu_controls[key].set_pressed_no_signal(bool(settings.world[key]))
-	_menu.get_meta("root").visible = true
-	_show_page(_pause_page)
-	get_tree().paused = true
-	_lock_input()
-
-
-func _close_menu() -> void:
-	_menu.get_meta("root").visible = false
-	get_tree().paused = false
-	if not settings.save_settings():
-		show_toast(settings.last_error, true)
-	if notifier:
-		apply_desktop_settings()
-	_unlock_input()
-
-
-# Live preview: every change applies immediately, saved when the menu closes.
-func _read_menu() -> void:
-	if not is_menu_open():
-		return
-	settings.mouse_sensitivity = _menu_controls["sensitivity"].value
-	settings.fov = _menu_controls["fov"].value
-	settings.volume = _menu_controls["volume"].value
-	settings.invert_y = _menu_controls["invert_y"].button_pressed
-	settings.show_hints = _menu_controls["show_hints"].button_pressed
-	settings.head_bob = _menu_controls["head_bob"].button_pressed
-	settings.third_person = _menu_controls["third_person"].button_pressed
-	settings.glasses = _menu_controls["glasses"].button_pressed
-	settings.headphones = _menu_controls["headphones"].button_pressed
-	settings.ink_lines = _menu_controls["ink_lines"].button_pressed
-	settings.costumes = _menu_controls["costumes"].button_pressed
-	settings.music_volume = _menu_controls["music"].value
-	settings.graphics = LauncherSettings.GRAPHICS_MODES[maxi(0, _menu_controls["graphics"].selected)]
-	settings.close_action = LauncherSettings.CLOSE_ACTIONS[maxi(0, _menu_controls["close_action"].selected)]
-	settings.notifications = _menu_controls["notifications"].button_pressed
-	settings.start_with_windows = _menu_controls["start_with_windows"].button_pressed
-	for key: String in WORLD_SLIDERS:
-		settings.world[key] = LauncherSettings._world_value(key, _menu_controls[key].value)
-	for key: String in WORLD_CHECKS:
-		settings.world[key] = _menu_controls[key].button_pressed
-	_apply_settings()
-
-
 func _apply_settings() -> void:
 	if KeyBinds.custom != settings.keys:
 		KeyBinds.read(settings.keys)
 		settings.keys = KeyBinds.custom
 		apply_keys()
-		keys_tab.refresh()
+		pause_menu.keys_tab.refresh()
 	player.sensitivity_scale = settings.mouse_sensitivity
 	player.invert_y = settings.invert_y
 	player.base_fov = settings.fov
@@ -1703,7 +1198,7 @@ func open_photo_mode() -> void:
 
 
 func _any_window_open() -> bool:
-	return is_menu_open() or planets.travelling or inventory_ui.is_open() or map_hud.is_full_map_open() or sleeping \
+	return pause_menu.is_menu_open() or planets.travelling or inventory_ui.is_open() or map_hud.is_full_map_open() or sleeping \
 		or (phone != null and phone.is_open()) or journal_ui.visible or planner_ui.visible or power_ui.visible or pet_ui.visible or letter_ui.visible or (guild_ui != null and guild_ui.visible) or (synvy_ui != null and synvy_ui.visible) or (synvy_menu != null and synvy_menu.visible) or photo_mode.active
 
 
@@ -1864,7 +1359,7 @@ func toggle_phone() -> void:
 
 
 func toggle_map() -> void:
-	if map_hud == null or is_menu_open() or inventory_ui.is_open() or sleeping or planets.travelling:
+	if map_hud == null or pause_menu.is_menu_open() or inventory_ui.is_open() or sleeping or planets.travelling:
 		return
 	if planets.here == Planets.MOON:
 		show_toast("There's only the one house up here. The map's for the island.")
@@ -1879,7 +1374,7 @@ func toggle_map() -> void:
 
 ## H: every loose thing floats back to where it started, like a dream.
 func tidy_up() -> void:
-	if dream_tidy and not sleeping and not is_menu_open():
+	if dream_tidy and not sleeping and not pause_menu.is_menu_open():
 		await dream_tidy.run()
 
 
@@ -1932,145 +1427,6 @@ func pass_time(hours: float) -> float:
 
 
 # ---------------------------------------------------------------- dialogs
-
-func _build_dialogs() -> void:
-	_file_dialog = FileDialog.new()
-	_file_dialog.title = "Pick the game's .exe"
-	_file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
-	_file_dialog.access = FileDialog.ACCESS_FILESYSTEM
-	_file_dialog.filters = PackedStringArray(["*.exe ; Programs", "*.lnk ; Shortcuts"])
-	_file_dialog.use_native_dialog = true
-	_file_dialog.file_selected.connect(_on_exe_selected)
-	_file_dialog.canceled.connect(_unlock_input)
-	add_child(_file_dialog)
-
-	_name_dialog = ConfirmationDialog.new()
-	_name_dialog.title = "Name this game"
-	_name_dialog.ok_button_text = "Add to room"
-	_name_edit = LineEdit.new()
-	_name_edit.custom_minimum_size = Vector2(420, 0)
-	_name_dialog.add_child(_name_edit)
-	_name_dialog.register_text_enter(_name_edit)
-	_name_dialog.confirmed.connect(_on_name_confirmed)
-	_name_dialog.canceled.connect(_unlock_input)
-	add_child(_name_dialog)
-
-	_remove_dialog = ConfirmationDialog.new()
-	_remove_dialog.title = "Remove game"
-	_remove_dialog.ok_button_text = "Remove"
-	_remove_dialog.confirmed.connect(_on_remove_confirmed)
-	_remove_dialog.canceled.connect(_unlock_input)
-	add_child(_remove_dialog)
-
-	_build_scan_dialog()
-	_build_results_dialog()
-
-
-func _build_scan_dialog() -> void:
-	_scan_dialog = AcceptDialog.new()
-	_scan_dialog.title = "Game library"
-	_scan_dialog.ok_button_text = "Scan now"
-	_scan_dialog.add_cancel_button("Close")
-	_scan_dialog.confirmed.connect(_on_scan_now)
-	_scan_dialog.canceled.connect(_unlock_input)
-	add_child(_scan_dialog)
-
-	var box := VBoxContainer.new()
-	box.custom_minimum_size = Vector2(560, 0)
-	_scan_dialog.add_child(box)
-
-	var info := Label.new()
-	var add_one := Button.new()
-	add_one.text = "Add one game (pick its .exe)..."
-	add_one.pressed.connect(_on_add_one_game)
-	box.add_child(add_one)
-	box.add_child(HSeparator.new())
-	info.text = "Scan: each subfolder of these folders counts as one game.\nWindows' installed-programs list is always checked too."
-	box.add_child(info)
-
-	_scan_folder_list = ItemList.new()
-	_scan_folder_list.custom_minimum_size = Vector2(0, 160)
-	box.add_child(_scan_folder_list)
-
-	var buttons := HBoxContainer.new()
-	box.add_child(buttons)
-	var add_button := Button.new()
-	add_button.text = "Add folder..."
-	add_button.pressed.connect(func() -> void: _folder_dialog.popup_centered_ratio(0.6))
-	buttons.add_child(add_button)
-	var remove_button := Button.new()
-	remove_button.text = "Remove selected"
-	remove_button.pressed.connect(_on_remove_scan_folder)
-	buttons.add_child(remove_button)
-	_forget_button = Button.new()
-	_forget_button.pressed.connect(_on_forget_ignored)
-	buttons.add_child(_forget_button)
-
-	box.add_child(HSeparator.new())
-	var art_title := Label.new()
-	art_title.text = "Cover art from SteamGridDB (free key: steamgriddb.com > Preferences > API)"
-	box.add_child(art_title)
-	var key_row := HBoxContainer.new()
-	box.add_child(key_row)
-	_key_edit = LineEdit.new()
-	_key_edit.secret = true
-	_key_edit.placeholder_text = "Paste your SteamGridDB API key"
-	_key_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	key_row.add_child(_key_edit)
-	var save_key := Button.new()
-	save_key.text = "Save key"
-	save_key.pressed.connect(_on_save_key)
-	key_row.add_child(save_key)
-	var refresh_art := Button.new()
-	refresh_art.text = "Re-download all art"
-	refresh_art.pressed.connect(_on_refresh_art)
-	key_row.add_child(refresh_art)
-	_art_status = Label.new()
-	_art_status.modulate = Color(1, 1, 1, 0.75)
-	box.add_child(_art_status)
-
-	_folder_dialog = FileDialog.new()
-	_folder_dialog.title = "Pick a folder that holds your games"
-	_folder_dialog.file_mode = FileDialog.FILE_MODE_OPEN_DIR
-	_folder_dialog.access = FileDialog.ACCESS_FILESYSTEM
-	_folder_dialog.use_native_dialog = true
-	_folder_dialog.dir_selected.connect(_on_scan_folder_selected)
-	_scan_dialog.add_child(_folder_dialog)
-
-
-func _build_results_dialog() -> void:
-	_results_dialog = ConfirmationDialog.new()
-	_results_dialog.ok_button_text = "Add selected"
-	_results_dialog.confirmed.connect(_on_results_confirmed)
-	_results_dialog.canceled.connect(_unlock_input)
-	add_child(_results_dialog)
-
-	var box := VBoxContainer.new()
-	_results_dialog.add_child(box)
-
-	var info := Label.new()
-	info.text = "Tick the games to put in the room. Unticked ones won't be suggested again."
-	box.add_child(info)
-
-	var buttons := HBoxContainer.new()
-	box.add_child(buttons)
-	var all_button := Button.new()
-	all_button.text = "Select all"
-	all_button.pressed.connect(func() -> void: _set_all_results(true))
-	buttons.add_child(all_button)
-	var none_button := Button.new()
-	none_button.text = "Select none"
-	none_button.pressed.connect(func() -> void: _set_all_results(false))
-	buttons.add_child(none_button)
-
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(720, 380)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	box.add_child(scroll)
-	_results_rows = VBoxContainer.new()
-	_results_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_results_rows)
-
 
 func _lock_input() -> void:
 	player.input_locked = true
@@ -2230,54 +1586,7 @@ func _process(delta: float) -> void:
 		_pending_launch = ""
 
 
-func _on_player_remove_requested(target: Node) -> void:
-	if target.get("kind") != GameCaseScript.KIND_GAME:
-		return
-	_pending_exe = target.exe_path
-	_remove_dialog.dialog_text = (
-		"Remove %s from the room?\nThe game itself stays installed, and scans won't suggest it again."
-		% target.game_name
-	)
-	_lock_input()
-	_remove_dialog.popup_centered()
-
-
-func _on_exe_selected(path: String) -> void:
-	if library.has_exe(path):
-		show_toast("That game is already in the room", true)
-		_unlock_input()
-		return
-	_pending_exe = path
-	_name_edit.text = GameLibrary.suggest_name(path)
-	_name_dialog.popup_centered()
-	_name_edit.grab_focus()
-	_name_edit.select_all()
-
-
-func _on_name_confirmed() -> void:
-	if library.add_game(_name_edit.text, _pending_exe):
-		show_toast("Added %s" % _name_edit.text.strip_edges())
-		rebuild_games()
-		cover_art.fetch_missing(library.games)
-	else:
-		show_toast(library.last_error, true)
-	_pending_exe = ""
-	_unlock_input()
-
-
-func _on_remove_confirmed() -> void:
-	if library.remove_game(_pending_exe):
-		settings.ignore([_pending_exe])
-		show_toast("Removed from the room")
-		rebuild_games()
-	else:
-		show_toast(library.last_error, true)
-	_pending_exe = ""
-	_unlock_input()
-
-
 # ---------------------------------------------------------------- cover art
-
 func _on_art_ready(exe_path: String, texture: Texture2D) -> void:
 	var case_body := _case_for_exe(exe_path)
 	if case_body == null:
@@ -2301,177 +1610,11 @@ func _on_art_finished(found: int, missing: int, failed: int) -> void:
 		if missing > 0:
 			text += ", %d not on SteamGridDB" % missing
 		show_toast(text)
-	if _scan_dialog.visible:
-		_update_art_status()
+	if library_dialogs._scan_dialog.visible:
+		library_dialogs._update_art_status()
 
 
 # ---------------------------------------------------------------- scanning
-
-func _open_scan_dialog() -> void:
-	_refresh_scan_dialog()
-	_lock_input()
-	_scan_dialog.popup_centered()
-
-
-## From the library window: close it and pick a single game's exe instead.
-## Input stays locked; the file picker and name dialog unlock it when done.
-func _on_add_one_game() -> void:
-	_scan_dialog.hide()
-	_file_dialog.popup_centered_ratio(0.6)
-
-
-func _refresh_scan_dialog() -> void:
-	_scan_folder_list.clear()
-	for folder in settings.scan_folders:
-		_scan_folder_list.add_item(folder)
-	if settings.scan_folders.is_empty():
-		_scan_folder_list.add_item("(no folders yet, add D:/Games or wherever your games live)")
-		_scan_folder_list.set_item_disabled(0, true)
-	_forget_button.text = "Forget ignored (%d)" % settings.ignored_exes.size()
-	_forget_button.disabled = settings.ignored_exes.is_empty()
-	_key_edit.text = settings.steamgriddb_api_key
-	_update_art_status()
-
-
-func _update_art_status() -> void:
-	if not cover_art.has_key():
-		_art_status.text = "No key yet: cases show their titles instead of art."
-	elif cover_art.is_busy():
-		_art_status.text = "Downloading cover art..."
-	else:
-		var with_art := 0
-		for game in library.games:
-			if cover_art.cached_texture(game["exe"]) != null:
-				with_art += 1
-		_art_status.text = "%d of %d games have cover art." % [with_art, library.games.size()]
-
-
-func _on_save_key() -> void:
-	settings.set_api_key(_key_edit.text)
-	cover_art.api_key = settings.get_api_key()
-	var queued := cover_art.fetch_missing(library.games)
-	show_toast("Key saved, fetching art for %d game(s)..." % queued if queued > 0 else "Key saved")
-	_update_art_status()
-
-
-func _on_refresh_art() -> void:
-	if not cover_art.has_key():
-		show_toast("Paste your SteamGridDB API key first", true)
-		return
-	cover_art.refetch(library.games)
-	_update_art_status()
-
-
-func _on_scan_folder_selected(folder: String) -> void:
-	if not settings.add_folder(folder):
-		show_toast(settings.last_error, true)
-	_refresh_scan_dialog()
-
-
-func _on_remove_scan_folder() -> void:
-	for index in _scan_folder_list.get_selected_items():
-		if not _scan_folder_list.is_item_disabled(index):
-			settings.remove_folder(_scan_folder_list.get_item_text(index))
-	_refresh_scan_dialog()
-
-
-func _on_forget_ignored() -> void:
-	settings.clear_ignored()
-	_refresh_scan_dialog()
-
-
-func _on_scan_now() -> void:
-	_unlock_input()
-	_start_scan(true)
-
-
-## Runs the scan on a background thread so the room never freezes.
-## interactive: show progress and the checklist. Otherwise (startup check)
-## only mention it when something new turns up.
-func _start_scan(interactive: bool) -> void:
-	if _scan_thread != null:
-		if interactive:
-			show_toast("Already scanning, hang on...")
-		return
-	_scan_interactive = interactive
-	if interactive:
-		show_toast("Scanning for games...")
-	var folders: Array[String] = settings.scan_folders.duplicate()
-	_scan_thread = Thread.new()
-	_scan_thread.start(_scan_worker.bind(folders, OS.get_name() == "Windows"))
-
-
-func _scan_worker(folders: Array[String], include_registry: bool) -> void:
-	var results := GameScanner.scan(folders, include_registry)
-	_on_scan_finished.call_deferred(results)
-
-
-func _on_scan_finished(results: Array[Dictionary]) -> void:
-	if _scan_thread != null:
-		_scan_thread.wait_to_finish()
-		_scan_thread = null
-
-	var fresh: Array[Dictionary] = []
-	for entry in results:
-		if not library.has_exe(entry["exe"]) and not settings.is_ignored(entry["exe"]):
-			fresh.append(entry)
-
-	if not _scan_interactive:
-		if not fresh.is_empty():
-			show_toast("Found %d new game(s). Press {interact} on the blue SCAN stand to add them." % fresh.size())
-		return
-	if fresh.is_empty():
-		show_toast("No new games found")
-		return
-	_show_results(fresh)
-
-
-func _show_results(entries: Array[Dictionary]) -> void:
-	for child in _results_rows.get_children():
-		_results_rows.remove_child(child)
-		child.queue_free()
-	_result_checks.clear()
-	_result_entries = entries
-
-	for entry in entries:
-		var check := CheckBox.new()
-		var origin := "folder" if entry["source"] == "folder" else "installed programs"
-		check.text = "%s   (%s, %s)" % [entry["name"], entry["exe"], origin]
-		check.button_pressed = entry["suggested"]
-		check.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		check.tooltip_text = entry["exe"]
-		check.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_results_rows.add_child(check)
-		_result_checks.append(check)
-
-	_results_dialog.title = "Found %d game(s)" % entries.size()
-	_lock_input()
-	_results_dialog.popup_centered()
-
-
-func _set_all_results(ticked: bool) -> void:
-	for check in _result_checks:
-		check.button_pressed = ticked
-
-
-func _on_results_confirmed() -> void:
-	var added := 0
-	var skipped: Array[String] = []
-	for i in _result_checks.size():
-		var entry := _result_entries[i]
-		if _result_checks[i].button_pressed:
-			if library.add_game(entry["name"], entry["exe"]):
-				added += 1
-		else:
-			skipped.append(entry["exe"])
-	if not skipped.is_empty():
-		settings.ignore(skipped)
-	if added > 0:
-		rebuild_games()
-		cover_art.fetch_missing(library.games)
-	show_toast("Added %d game(s) to the room" % added)
-	_unlock_input()
-
 
 ## Saves the house and island now (also every minute, when a game starts,
 ## and on quitting).

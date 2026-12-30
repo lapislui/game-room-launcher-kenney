@@ -20,13 +20,13 @@ rm override.cfg
 
 - `tests/mock_sgdb.py` serves fake SteamGridDB on port 8765 (`cover_art_test.gd`).
 - `tests/mock_synvy.py` serves fake Synvy on port 8766, enabled with `MOCK_SYNVY` (`synvy_test.gd`).
-- `smoke_test.gd` loads every scene and script. `powers_test.gd` uses every power and fights each monster.
+- Only some tests: add their names, e.g. `tests/run_tests.sh smoke_room pets big_moves:1`. The smoke test is five areas on `tests/smoke_base.gd`: `smoke_room` (library, PC, menu), `smoke_world` (town, car), `smoke_moves` (inventory, body, goals), `smoke_town` (people, traffic), `smoke_home` (building, Windows, Synvy, saving). `powers_test.gd` uses every power and fights each monster.
 - Tests never call the real SteamGridDB or Synvy servers.
 
 ## Saving tokens
 - Mostly used in cloud sessions (Linux, bash). Keep replies short; no subagents unless Keval asks.
 - Don't use the Superpowers skills unless the task really needs one or Keval asks.
-- Search first, then read line ranges. Never read a file over 30 KB whole (`scripts/main.gd`, `scripts/player.gd`, the smoke test, `README.md`, `PROJECT.md`).
+- Search first, then read line ranges. Never read a file over 30 KB whole (`scripts/main.gd`, `scripts/player.gd`, `README.md`, `PROJECT.md`).
 
 ## Workflow
 1. Make the change, run the tests above. Add the update to `CHANGELOG.md` only (the README just links to it), with any screenshots shown to Keval saved as JPEG in `docs/changelog/` (it has a `.gdignore`, so Godot doesn't import them).
@@ -43,7 +43,7 @@ Swapping procedural / Poly Haven models for Kenney kits (CC0). Status, what's do
 Before working on one of these, read its section of `docs/code-map.md` (classes, tests, screenshot commands): model tools, the drawn look, town, planets, powers, the Guild and mine, your body, pets, riding and Synvy.
 Easy to break: shaders must work in Forward+ and Compatibility; the island (`main.world.town`, `main.town_people`, `main.traffic`...) only exists while you're there, so null-check it; use `main.foes`, not `main.monsters`, for whoever's near you.
 Town layout: `scripts/world/town_plan.gd` (data) and `scripts/world/town_districts.gd` (build). Add buildings as lots there; `TownPlan.lot_problem` and the smoke test reject lots on streets, the shore or each other.
-Keys: `KeyBinds` (`scripts/key_binds.gd`: every keyboard/mouse control, defaults, what's shared, names) and `KeysTab` (Settings, Keys); controller buttons are in `main.gd`. Never check a raw `KEY_` or write a key's name in text: use an action, and `{action}` in the text (`Glyphs.translate` fills in the user's key or the controller's button; `KeyBinds.label` for a fixed label). A new control goes in `KeyBinds.GROUPS` on a free key. Test: `tests/keys_test.gd`.
+Keys: `KeyBinds` (`scripts/key_binds.gd`: every keyboard/mouse control, defaults, what's shared, names) and `KeysTab` (Settings, Keys); controller buttons are in `main.gd` (pause screen and Settings: `scripts/ui/pause_menu.gd`; adding and scanning games: `library_dialogs.gd`). Never check a raw `KEY_` or write a key's name in text: use an action, and `{action}` in the text (`Glyphs.translate` fills in the user's key or the controller's button; `KeyBinds.label` for a fixed label). A new control goes in `KeyBinds.GROUPS` on a free key. Test: `tests/keys_test.gd`.
 Quaternius: only the CC0 copies on OpenGameArt, not newer downloads from his site (their licence bans redistribution).
 Rules: copy only used models into `assets/`, keep the old build as the fallback, credit each kit in `CREDITS.md`.
 
