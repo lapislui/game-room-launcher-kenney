@@ -72,7 +72,7 @@ func _run() -> void:
 			if OS.has_environment("NO_SDFGI"):  # heavy without a graphics card
 				main._env.sdfgi_enabled = false
 			RenderingServer.render_loop_enabled = true
-			for i in (14 if mode == "high" else 8):  # bounce light and TAA need a while
+			for i in (int(OS.get_environment("FRAMES")) if OS.has_environment("FRAMES") else 45 if mode == "high" else 8):  # bounce light and TAA need a while
 				await process_frame
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("%s/real_%s_%s.png" % [OS.get_environment("OUT"), view, mode])

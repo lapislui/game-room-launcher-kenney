@@ -537,6 +537,7 @@ func _blend_ambient() -> void:
 	# On High the sky itself lights the island; the rooms have their own.
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY if Realism.on else Environment.AMBIENT_SOURCE_COLOR
 	_env.ambient_light_sky_contribution = _outdoors if planets and planets.here == Planets.ISLAND else 0.0
+	_env.sdfgi_energy = lerpf(1.0, 2.4, _env.ambient_light_sky_contribution)  # or the shaded side of a street is too dark
 
 
 func _spawn_player() -> void:

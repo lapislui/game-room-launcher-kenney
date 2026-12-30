@@ -39,7 +39,6 @@ static func light_up(env: Environment, viewport: Viewport, day_night: DayNight) 
 	env.sdfgi_use_occlusion = true  # or the sun would leak in through the walls
 	env.sdfgi_min_cell_size = 0.2
 	env.sdfgi_cascades = 5
-	env.sdfgi_energy = 1.0
 	viewport.use_taa = on
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if on else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 	RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if on else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
