@@ -534,6 +534,9 @@ func _blend_ambient() -> void:
 	var outdoor: Array = day_night.outdoor_ambient()
 	_env.ambient_light_color = indoor_color.lerp(outdoor[0], _outdoors)
 	_env.ambient_light_energy = lerpf(_indoor_ambient, outdoor[1], _outdoors)
+	# On High the sky itself lights the island; the rooms have their own.
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY if Realism.on else Environment.AMBIENT_SOURCE_COLOR
+	_env.ambient_light_sky_contribution = _outdoors if planets and planets.here == Planets.ISLAND else 0.0
 
 
 func _spawn_player() -> void:
@@ -881,7 +884,12 @@ func apply_graphics() -> void:
 	var battery := mode == "battery"
 	for level in 7:  # fewer glow passes on battery
 		_env.set_glow_level(level, level >= 2 and level <= (3 if battery else 5))
-	ink_pass.visible = settings == null or settings.ink_lines
+	var real := mode == "high"
+	if real != Realism.on:
+		Realism.on = real
+		Drawn.redo_all()
+	Realism.light_up(_env, get_viewport(), day_night)
+	ink_pass.visible = not real and (settings == null or settings.ink_lines)
 	var viewport := get_viewport()
 	viewport.msaa_3d = Viewport.MSAA_DISABLED if battery else Viewport.MSAA_2X
 	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if battery else Viewport.SCALING_3D_MODE_BILINEAR

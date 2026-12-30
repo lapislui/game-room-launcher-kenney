@@ -10,6 +10,10 @@ Tools: `tests/tools/model_size.gd` (model boxes), `tests/tools/render_room.gd` (
 
 The drawn look: `Drawn` (`scripts/drawn.gd`: flattens every material as it enters the tree; `Drawn.model_path()` picks `assets/models/drawn/<kit>/<name>.glb` over the Kenney one), `InkPass` (ink lines), `tools/paint/paint.py` (ground, walls, clouds), `tools/town/buildings.py`, `props.py`, `works.py` (industrial, harbour, fuel), `boats.py`, `wild.py` (trees, rocks) and `vehicles.py` (models in code, on `kit.py`; fantasy style), `tools/hero/people.py` + `PersonLook` (townspeople; `CAST`). Pictures: `tests/tools/render_drawn.gd` (`VIEWS=main,park`), `render_people.gd`, `render_cars.gd`. Shaders must work in Forward+ (the game) and Compatibility (renders here).
 
+## The realistic look (High)
+
+`Realism` (`scripts/fx/realism.gd`; `Realism.on`): `light_up` (environment), `dress` (a drawn material's lifelike self), `swap` (each drawn shader's `*_real` twin takes the same uniforms: change both). `Drawn` keeps every material it meets and what it came with (meta `drawn_was`), and `redo_all` switches them. A new custom shader needs a twin in `Realism.SHADERS`, or it stays drawn. The mine's rock (`cave.gdshader`) and the power effects have none yet. Test: `tests/realism_test.gd`; pictures: `tests/tools/render_real.gd` (use `MODES=high`, one at a time: it takes 6 GB without a graphics card).
+
 ## Town
 
 Town life: `Residents` (people, jobs, schedules), `TownPeople` (routines, level of detail, freeze while a game runs), `TownRoutes` (street graph), `TownPlaces` (doors, areas), `StaffServices`, `HouseLights`; traffic: `TrafficLanes` (lanes, crossings, parking spots), `TownTraffic` (AI cars, traffic lights, borrowing, routing to goals), `ParkedCar`, `ServiceFleet` (bus, police, ambulance, fire, bins, deliveries), `TownBus`, `TownBoats` (ferry, fishing boats, sailboat); `Interiors` (walk-in rooms, see-through shop glass via `shaders/shop_glass.gdshader`), `Curtains` (game room windows), `AmbientEvents` (busker, breakdown, dropped shopping, picnic), `TownSounds`, `PhoneUI` (K: map, transit, events, people); settings in the pause menu's World tab (`LauncherSettings.world`).

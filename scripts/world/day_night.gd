@@ -74,6 +74,16 @@ func setup(environment: Environment) -> void:
 	_update()
 
 
+## Lifelike (High): the sky lights things, so it's sharper, and the sun's
+## shadows soften with distance.
+func look_real(real: bool) -> void:
+	Realism.swap(sky_material)
+	_sky.radiance_size = Sky.RADIANCE_SIZE_256 if real else Sky.RADIANCE_SIZE_32
+	sun.light_angular_distance = 0.5 if real else 0.0
+	sun.shadow_blur = 1.0 if real else 0.4
+	sun.shadow_normal_bias = 1.5 if real else 3.0
+
+
 ## On the moon the sky is black and full of stars, whatever the hour. The
 ## clock keeps going, so you still know when it's bedtime.
 func set_space(on: bool) -> void:

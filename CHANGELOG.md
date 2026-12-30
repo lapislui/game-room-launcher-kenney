@@ -2,6 +2,17 @@
 
 Every update to the Game Room Launcher, newest first. Screenshots are renders from the project, kept in [docs/changelog/](docs/changelog/). The player's guide is [README.md](README.md); the project overview is [PROJECT.md](PROJECT.md).
 
+## A realistic look on High — December 2026
+
+![Balanced on the left, High on the right](docs/changelog/realistic_high.jpg)
+
+**Settings, Graphics, High** now looks lifelike instead of drawn. Battery saver and Balanced stay drawn, and you can switch while you play.
+
+- **Real surfaces:** photographed brick, wood, asphalt, grass, sand and rock (Poly Haven, CC0) with their relief and shine. Plain colours get fine grain and wear.
+- **Real light:** it bounces, corners and feet have soft shadows, floors reflect, and the sun's shadows soften with distance. Film colours, no ink lines.
+- **A lifelike sky and sea,** and skin, cloth, hair and metal on the characters.
+- It needs a strong graphics card. The models are the same simple shapes, so it's still not a match for a big Unreal game up close.
+
 ## Extra polish (experimental) — December 2026
 
 ![Off on the left, on on the right: feet, a golem burning away, marks on the ground, puddles](docs/changelog/polish_off_on.jpg)

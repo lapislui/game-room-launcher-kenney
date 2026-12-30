@@ -112,7 +112,7 @@ func _build_menu() -> void:
 	var graphics := OptionButton.new()
 	graphics.add_item("Battery saver (lightest)")
 	graphics.add_item("Balanced")
-	graphics.add_item("High (furthest view, sharpest shadows)")
+	graphics.add_item("High (realistic: needs a strong graphics card)")
 	graphics.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	graphics.item_selected.connect(func(_index: int) -> void: _read_menu())
 	graphics_row.add_child(graphics)

@@ -861,13 +861,8 @@ func _check_graphics_and_power() -> void:
 	_main.apply_graphics()
 	var strip_light: Light3D = _main.get_tree().get_nodes_in_group("fx_lights")[0]
 	var ceiling: Light3D = _main.get_node("GameRoom/CeilingLight")
-	if not strip_light.visible or not ceiling.shadow_enabled or not _main.ink_pass.visible:
-		_fail("High graphics should have wall-wash lights, shadows and ink lines")
-	_main.settings.ink_lines = false
-	_main.apply_graphics()
-	if _main.ink_pass.visible:
-		_fail("Turning ink lines off should take them away")
-	_main.settings.ink_lines = true
+	if not strip_light.visible or not ceiling.shadow_enabled or _main.ink_pass.visible:
+		_fail("High graphics should have wall-wash lights and shadows, and no ink lines")
 	if Engine.max_fps != 0:
 		_fail("High graphics should run at the monitor's refresh rate, max_fps=%d" % Engine.max_fps)
 
@@ -875,6 +870,12 @@ func _check_graphics_and_power() -> void:
 	_main.apply_graphics()
 	if Engine.max_fps != 60 or not _main.ink_pass.visible:
 		_fail("Balanced should run at 60 fps, with ink lines")
+	_main.settings.ink_lines = false
+	_main.apply_graphics()
+	if _main.ink_pass.visible:
+		_fail("Turning ink lines off should take them away")
+	_main.settings.ink_lines = true
+	_main.apply_graphics()
 
 	_main.settings.graphics = "battery"
 	_main.apply_graphics()

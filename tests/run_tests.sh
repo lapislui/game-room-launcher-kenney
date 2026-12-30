@@ -15,7 +15,7 @@ if [ -n "${QUIET:-}" ]; then
   grep -E 'PASSED|passed$' "$log" || true
   if [ "$status" != 0 ]; then
     echo "-- errors"
-    grep -E -A1 '^FAIL|SCRIPT ERROR|rrors in the|test failed' "$log" | awk '$0 != "--" && !seen[$0]++' | head -30 || true
+    grep -E -A1 '^FAIL|SCRIPT ERROR|SHADER ERROR|rrors in the|test failed' "$log" | awk '$0 != "--" && !seen[$0]++' | head -30 || true
   fi
   echo "Exit $status. Full log: $log"
   exit "$status"
@@ -42,7 +42,7 @@ side_by_side() {
     name="${entry%%:*}"
     echo "== $entry test"
     cat "/tmp/grl_$entry.log"
-    if grep -q "SCRIPT ERROR" "/tmp/grl_$entry.log"; then echo "Script errors in the $entry test"; exit 1; fi
+    if grep -qE "SCRIPT ERROR|SHADER ERROR" "/tmp/grl_$entry.log"; then echo "Script or shader errors in the $entry test"; exit 1; fi
     if ! grep -q "$(echo "$name" | tr 'a-z_' 'A-Z ') TEST PASSED" "/tmp/grl_$entry.log"; then echo "The $entry test failed"; exit 1; fi
   done
 }
@@ -58,7 +58,7 @@ side_by_side smoke_home planets powers forms  # building, Windows, saving; the p
 side_by_side effects  # how the powers look
 side_by_side big_moves:1 big_moves:2 big_moves:3 big_moves:4  # T, every power
 side_by_side moves dial pets keys  # how your body casts; the powers dial; the pets; changing the keys
-side_by_side dungeon company polish  # the Guild, the Crystal Mine and back; riding pets, and Synvy with you; the extra polish, on and off
+side_by_side dungeon company polish realism  # the Guild, the Crystal Mine and back; riding pets, and Synvy with you; the extra polish, on and off; the realistic look
 
 echo "== cover art test (real HTTP against tests/mock_sgdb.py)"
 python3 tests/mock_sgdb.py "$PORT" >/dev/null 2>&1 &

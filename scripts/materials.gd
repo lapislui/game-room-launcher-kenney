@@ -51,6 +51,7 @@ static var _cache := {}
 
 ## Lets go of the materials nothing uses any more (the island's, once it's gone).
 static func drop_unused() -> void:
+	Drawn.drop_unused()
 	for key: String in _cache.keys():
 		var mat: Variant = _cache[key]
 		if mat is RefCounted and (mat as RefCounted).get_reference_count() <= 2:  # the cache, and mat here
@@ -75,7 +76,7 @@ static func picture(texture_set: String) -> Texture2D:
 
 ## A picture from the set, tinted, tiling
 ## every `tile_metres`. Shared: the same arguments return the same material.
-static func textured(texture_set: String, tint := Color.WHITE, tile_metres := 1.0, _rough := 1.0, _bump := 1.0) -> StandardMaterial3D:
+static func textured(texture_set: String, tint := Color.WHITE, tile_metres := 1.0, rough := 1.0, bump := 1.0) -> StandardMaterial3D:
 	var key := "%s|%s|%s" % [texture_set, tint.to_html(), tile_metres]
 	if _cache.has(key):
 		return _cache[key]
@@ -86,6 +87,9 @@ static func textured(texture_set: String, tint := Color.WHITE, tile_metres := 1.
 	mat.uv1_scale = Vector3.ONE / tile_metres
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	Drawn.flat(mat)
+	(mat.get_meta("drawn_was") as Dictionary)["photo"] = [texture_set, rough, bump]
+	if Realism.on:
+		Realism.dress(mat, mat.get_meta("drawn_was"))
 	_cache[key] = mat
 	return mat
 

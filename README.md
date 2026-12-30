@@ -376,7 +376,7 @@ Games start directly (CreateProcess), the way Steam and Playnite start them. Sta
 
 ## Graphics and power
 
-The Esc menu has three graphics modes. **Battery saver** is the default: no reflections, bounce light, ambient occlusion, shadows or wall-wash lights, the 3D drawn at 75% and upscaled with FSR, no MSAA, capped at 30 fps. **Balanced** brings back the lights, shadows and ambient occlusion at 60 fps. **High** adds reflections in the floor and coloured bounce light, at the monitor's refresh rate.
+The Esc menu has three graphics modes. **Battery saver** is the default: no reflections, bounce light, ambient occlusion, shadows or wall-wash lights, the 3D drawn at 75% and upscaled with FSR, no MSAA, capped at 30 fps. **Balanced** brings back the lights, shadows and ambient occlusion at 60 fps. **High** turns the whole game realistic instead of drawn: photographed surfaces with relief, light that bounces, reflections, soft shadows, a lifelike sky and sea, and no ink lines, at the monitor's refresh rate. It needs a strong graphics card.
 
 Outside, the modes also set how far you can see (170 m, 300 m, 500 m, with fog before the edge), how much of the woods is drawn (55%, 85%, all), and how far the sun's shadows reach (35 m with two cascades on battery, up to 120 m with four on High). Trees cast shadows on Balanced and High only.
 
