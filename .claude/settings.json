@@ -1,0 +1,21 @@
+{
+  "enabledPlugins": {
+    "canva@synced": false,
+    "figma@synced": false,
+    "design@synced": false,
+    "productivity@synced": false,
+    "cowork-plugin-management@synced": false,
+    "keval-hiring-team@synced": false
+  },
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/synvy_session.cfg)",
+      "Read(./.godot/**)",
+      "Read(**/*.import)"
+    ]
+  }
+}

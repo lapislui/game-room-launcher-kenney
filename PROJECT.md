@@ -187,7 +187,7 @@ rm override.cfg
 
 1. Make the change on a branch.
 2. Run the strict tests. For visual changes, render before and after with `render_room.gd`.
-3. Credit any new asset and update `docs/kenney-progress.md` if models changed. Add the update, with its screenshots (JPEG in `docs/changelog/`), to `CHANGELOG.md` and the README's "What's new".
+3. Credit any new asset and update `docs/kenney-progress.md` if models changed. Add the update, with its screenshots (JPEG in `docs/changelog/`), to `CHANGELOG.md`.
 4. Run the secret grep, commit and push.
 5. Merge to `main` when Keval approves, then check GitHub Actions is green and grab the artifact.
 

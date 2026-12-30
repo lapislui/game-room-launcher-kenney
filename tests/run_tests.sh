@@ -2,7 +2,23 @@
 # Runs every test: the room play-through, the planets, the powers and their forms, the cover art test against the
 # mock SteamGridDB server, and the Synvy test against the mock Synvy server. Usage (from the project folder):
 #   GODOT=/path/to/godot tests/run_tests.sh
+# QUIET=1 prints only the results, and the errors if something fails; everything else goes to a log.
 set -euo pipefail
+
+if [ -n "${QUIET:-}" ]; then
+  log="${TMPDIR:-/tmp}/grl_all.log"
+  status=0
+  QUIET="" bash "$0" >"$log" 2>&1 || status=$?
+  grep -E '^== |PASSED' "$log" || true
+  if [ "$status" != 0 ]; then
+    echo "-- errors"
+    grep -nE -A3 '^FAIL|SCRIPT ERROR|Parse Error|rrors in the|test failed' "$log" | head -60 || true
+    echo "-- last lines"
+    tail -n 15 "$log"
+  fi
+  echo "Exit $status. Full log: $log"
+  exit "$status"
+fi
 
 GODOT="${GODOT:-godot}"
 PORT="${MOCK_PORT:-8765}"
