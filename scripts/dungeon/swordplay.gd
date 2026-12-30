@@ -51,6 +51,7 @@ func swing(id: String) -> bool:
 	var sword: Dictionary = ItemDB.SWORDS[id]
 	player.body_look.act(blow[0])
 	_turn_in_hand(blow)
+	_step_in(powers)
 	Sfx.play_at(player, "swing", -6.0, [1.0, 1.12, 0.85][_step])
 	var damage := float(sword["damage"]) * float(blow[3]) * (1.5 if is_strong() else 1.0)
 	var push := 7.0 if _step == 2 else 3.5
@@ -64,16 +65,43 @@ func _land(damage: float, push: float, sword: Dictionary) -> void:
 	var from: Vector3 = player.head.global_position
 	var dir := powers.look()
 	_draw_arc(from, dir, sword["colour"])
-	var hit := powers.targets_near(from, REACH).any(func(thing: Node3D) -> bool: return thing.has_method("hurt") and _ahead(from, dir, thing.call("centre")))
+	var struck := powers.targets_near(from, REACH).filter(func(thing: Node3D) -> bool: return thing.has_method("hurt") and _ahead(from, dir, thing.call("centre")))
 	powers.cone(REACH, 0.35, damage, push, "")
 	for vein: OreVein in get_tree().get_nodes_in_group("vein"):
 		var at := vein.global_position + Vector3(0, 0.6, 0)
 		if at.distance_to(from) < REACH + 0.4 and _ahead(from, dir, at):
 			vein.chip(player)
 			break
-	if hit:
+	if not struck.is_empty():
+		_stop_on(struck, damage)
 		Sfx.play_at(player, "clang", -10.0, randf_range(0.9, 1.1))
 		powers.shake(0.15)
+
+
+## A swing that would just miss carries you a step closer.
+func _step_in(powers: Powers) -> void:
+	if not Polish.on or not player.is_on_floor():
+		return
+	var at := Polish.step_to(player.global_position, powers.look(), powers.targets_near(player.head.global_position, REACH + 1.6))
+	if at.is_finite():
+		player.step_towards(at)
+
+
+## The blade, your body and what it hit all stop for a moment.
+func _stop_on(struck: Array, damage: float) -> void:
+	if not Polish.on:
+		return
+	var alive := struck.filter(func(thing: Variant) -> bool: return is_instance_valid(thing) and not (thing as Node).is_queued_for_deletion())
+	var heavy := _step == 0  # the overhead one was just swung
+	Polish.hit_stop(alive, player.body_look, heavy)
+	if _tween and _tween.is_running():
+		var held := _tween
+		held.pause()
+		get_tree().create_timer(Polish.HIT_STOP * (1.7 if heavy else 1.0), false, true).timeout.connect(func() -> void:
+			if held.is_valid():
+				held.play())
+	if damage > 0.0 and heavy:
+		player.powers.shake(0.15)
 
 
 static func _ahead(from: Vector3, dir: Vector3, at: Vector3) -> bool:

@@ -101,6 +101,7 @@ func _build_menu() -> void:
 	_menu_controls["headphones"] = _menu_check(general, "Your headphones")
 	_menu_controls["costumes"] = _menu_check(general, "Costumes with hero powers")
 	_menu_controls["ink_lines"] = _menu_check(general, "Ink lines round everything")
+	_menu_controls["polish"] = _menu_check(general, "Extra polish (experimental)")
 
 	var graphics_row := HBoxContainer.new()
 	general.add_child(graphics_row)
@@ -452,6 +453,7 @@ func _open_menu() -> void:
 	_menu_controls["glasses"].set_pressed_no_signal(main.settings.glasses)
 	_menu_controls["headphones"].set_pressed_no_signal(main.settings.headphones)
 	_menu_controls["ink_lines"].set_pressed_no_signal(main.settings.ink_lines)
+	_menu_controls["polish"].set_pressed_no_signal(main.settings.polish)
 	_menu_controls["costumes"].set_pressed_no_signal(main.settings.costumes)
 	_menu_controls["graphics"].select(LauncherSettings.GRAPHICS_MODES.find(main.settings.graphics))
 	_menu_controls["close_action"].select(LauncherSettings.CLOSE_ACTIONS.find(main.settings.close_action))
@@ -492,6 +494,7 @@ func _read_menu() -> void:
 	main.settings.glasses = _menu_controls["glasses"].button_pressed
 	main.settings.headphones = _menu_controls["headphones"].button_pressed
 	main.settings.ink_lines = _menu_controls["ink_lines"].button_pressed
+	main.settings.polish = _menu_controls["polish"].button_pressed
 	main.settings.costumes = _menu_controls["costumes"].button_pressed
 	main.settings.music_volume = _menu_controls["music"].value
 	main.settings.graphics = LauncherSettings.GRAPHICS_MODES[maxi(0, _menu_controls["graphics"].selected)]

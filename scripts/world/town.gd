@@ -111,6 +111,7 @@ func _build_road() -> void:
 	mesh.surface_set_material(0, Materials.surface("asphalt"))
 	var road := MeshInstance3D.new()
 	road.name = "Road"
+	road.add_to_group("gets_wet")
 	road.mesh = mesh
 	road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(road)

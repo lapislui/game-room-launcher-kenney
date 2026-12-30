@@ -12,6 +12,7 @@ const TRACKS := {
 	"day": ["day_1", "day_2"],
 	"evening": ["evening"],
 	"night": ["night"],
+	"mine": ["mine"],
 }
 const GAP_MIN := 20.0  # seconds of quiet between tracks
 const GAP_MAX := 50.0
@@ -23,6 +24,15 @@ var _levels := {}  # name -> current linear volume
 var _wait := 4.0  # until the next track starts
 var _last_track := ""
 var _tick := 0.0
+## The fight's own music, always ready to come in over whatever's playing: both
+## pieces are from one adaptive set, so they fit. 0 calm, 1 fighting.
+var heat := 0.0
+var _battle: AudioStreamPlayer
+var _fight_left := 0.0
+var _down_there := false
+var _last_health := 100.0
+const FIGHT_NEAR := 16.0
+const FIGHT_LASTS := 5.0  # seconds after the last monster before it calms down
 
 
 func _init(owner_main: Node) -> void:
@@ -40,6 +50,13 @@ func _ready() -> void:
 	_music.bus = MUSIC_BUS
 	_music.finished.connect(func() -> void: _wait = randf_range(GAP_MIN, GAP_MAX))
 	add_child(_music)
+	_battle = AudioStreamPlayer.new()
+	_battle.name = "Battle"
+	_battle.bus = MUSIC_BUS
+	var fight: AudioStreamOggVorbis = (load("res://assets/music/battle.ogg") as AudioStreamOggVorbis).duplicate()
+	fight.loop = true
+	_battle.stream = fight
+	add_child(_battle)
 	for sound: String in AMBIENT:
 		var player := AudioStreamPlayer.new()
 		player.name = sound.to_pascal_case()
@@ -77,6 +94,14 @@ func _process(delta: float) -> void:
 	if _tick <= 0.0:
 		_tick = 0.2
 		_mix(0.2)
+	_update_heat(delta)
+	var down_there: bool = Polish.on and main.planets != null and main.planets.here == Planets.MINE
+	if down_there != _down_there:
+		_down_there = down_there
+		_music.stop()
+		_wait = 1.0 if down_there else GAP_MIN  # the mine has its own, and starts with it
+	elif down_there and not _music.playing:
+		_wait = minf(_wait, 2.0)
 	if not _music.playing:
 		_wait -= delta
 		if _wait <= 0.0:
@@ -84,13 +109,42 @@ func _process(delta: float) -> void:
 
 
 func play_next() -> void:
-	var options: Array = TRACKS[music_part_of_day(main.day_night.hour if main.day_night else 12.0)]
+	var part := music_part_of_day(main.day_night.hour if main.day_night else 12.0)
+	if Polish.on and main.planets and main.planets.here == Planets.MINE:
+		part = "mine"
+	var options: Array = TRACKS[part]
 	var pick: String = options[randi() % options.size()]
 	if options.size() > 1 and pick == _last_track:
 		pick = options[(options.find(pick) + 1) % options.size()]
 	_last_track = pick
 	_music.stream = load("res://assets/music/%s.ogg" % pick)
 	_music.play()
+
+
+## In a fight, or just out of one?
+func is_fight() -> bool:
+	return _fight_left > 0.0
+
+
+func _update_heat(delta: float) -> void:
+	var player: Node3D = main.player
+	_fight_left = maxf(0.0, _fight_left - delta)
+	if Polish.on and player and main.powers:
+		var health: float = main.powers.vitals.health
+		if health < _last_health - 0.5:
+			_fight_left = FIGHT_LASTS
+		_last_health = health
+		var foe: Monster = main.foes.nearest(player.global_position, FIGHT_NEAR) if main.foes else null
+		if foe and not foe.asleep and (foe.hunter or foe.health < foe.full or foe.global_position.distance_to(player.global_position) < 8.0):
+			_fight_left = FIGHT_LASTS
+	heat = move_toward(heat, 1.0 if is_fight() and Polish.on else 0.0, delta / (0.8 if is_fight() else 3.0))
+	_music.volume_db = linear_to_db(maxf(1.0 - heat, 0.0001))
+	if heat > 0.0:
+		_battle.volume_db = linear_to_db(maxf(heat, 0.0001))
+		if not _battle.playing:
+			_battle.play()
+	elif _battle.playing:
+		_battle.stop()
 
 
 ## How loud each ambient bed should be right now (0..1).
@@ -157,5 +211,6 @@ func level(sound: String) -> float:
 
 func stop_all() -> void:
 	_music.stop()
+	_battle.stop()
 	for sound: String in AMBIENT:
 		_ambient[sound].stop()

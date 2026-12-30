@@ -31,6 +31,7 @@ var slowed_for := 0.0
 var burning := 0.0
 var frozen_for := 0.0
 var stunned := 0.0
+var _still := 0.0  # stopped for a moment by a hit (Polish)
 var _carried := 0.0
 var _carry_speed := Vector3.ZERO
 var _cool := 1.0
@@ -224,7 +225,13 @@ func carry(speed: Vector3, seconds: float) -> void:
 	_carried = seconds
 
 
+func hold_still(seconds: float) -> void:
+	_still = maxf(_still, seconds)
+
+
 func _die() -> void:
+	Polish.mark(get_parent(), global_position, "crack" if like(kind) == "golem" else "splat", Color(KINDS[kind]["colour"], 0.85).darkened(0.25), size() * 3.2 + 0.6)
+	Polish.burn_away(_look, get_parent(), KINDS[kind]["colour"])
 	PowerFx.burst(get_parent(), centre(), KINDS[kind]["colour"], 50, 7.0, 0.18, 0.9)
 	Sfx.play_at(get_parent() as Node3D, "pickup", -4.0, 0.6)
 	monsters.call("beaten", self)
@@ -235,6 +242,10 @@ func _die() -> void:
 
 func _physics_process(delta: float) -> void:
 	if monsters.call("is_still"):
+		return
+	if _still > 0.0:
+		_still -= delta
+		_look.position.x = sin(_still * 140.0) * 0.04 if _still > 0.0 else 0.0
 		return
 	_age += delta
 	_cool -= delta
@@ -367,6 +378,7 @@ func _slam() -> void:
 	if health <= 0.0 or monsters.call("is_still") or stunned > 0.0 or held_for > 0.0 or frozen_for > 0.0:
 		return
 	PowerFx.burst(get_parent(), global_position, Color(0.5, 0.3, 0.6), 40, 9.0, 0.2, 0.8, "rock")
+	Polish.mark(get_parent(), global_position, "crack", Color(0.10, 0.08, 0.13), 7.0)
 	var prey: Vector3 = monsters.call("prey")
 	if prey.is_finite() and Vector2(prey.x - global_position.x, prey.z - global_position.z).length() < 7.5 and prey.y < global_position.y + 0.8:
 		monsters.call("bite", 30.0)

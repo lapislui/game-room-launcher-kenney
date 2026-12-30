@@ -143,4 +143,5 @@ func _check_powers() -> void:
 	powers.set_current("")
 	for i in 420:
 		await physics_frame
-	_check(powers.root.get_child_count() == 0, "%d effects never went away" % powers.root.get_child_count())
+	var left := powers.root.get_children().filter(func(node: Node) -> bool: return not node is Decal)  # marks on the ground stay a while (polish_test)
+	_check(left.is_empty(), "%d effects never went away" % left.size())

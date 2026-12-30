@@ -38,6 +38,7 @@ func build(town: Town, island: Island) -> void:
 	_build_harbour()
 	_build_street_lamps()
 	_build_street_trees()
+	Polish.hide_behind(root)
 
 
 # ---------------------------------------------------------------- streets
@@ -122,12 +123,14 @@ func _build_streets() -> void:
 		_quad(road, c + Vector2(-hw, -hw), c + Vector2(hw, -hw), c + Vector2(hw, hw), c + Vector2(-hw, hw), ROAD_LIFT)
 	var road_node := MeshInstance3D.new()
 	road_node.name = "Streets"
+	road_node.add_to_group("gets_wet")
 	road_node.mesh = road.commit()
 	road_node.material_override = Materials.surface("asphalt")
 	road_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(road_node)
 	var walk_node := MeshInstance3D.new()
 	walk_node.name = "StreetPavements"
+	walk_node.add_to_group("gets_wet")
 	walk_node.mesh = walk.commit()
 	walk_node.material_override = Materials.surface("concrete")
 	walk_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

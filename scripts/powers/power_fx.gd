@@ -316,6 +316,7 @@ static func slash(parent: Node, from: Vector3, to: Vector3, side: Vector3, colou
 ## An explosion. Fire rolls out in flames and smoke, stone in dust and lumps,
 ## anything else as a shell of energy.
 static func blast(parent: Node, at: Vector3, colour: Color, radius: float, life := 0.4, style := "spark") -> void:
+	Polish.blast_mark(parent, at, style, radius)
 	var light := OmniLight3D.new()
 	light.light_color = colour
 	light.light_energy = 4.0

@@ -58,7 +58,7 @@ side_by_side smoke_home planets powers forms  # building, Windows, saving; the p
 side_by_side effects  # how the powers look
 side_by_side big_moves:1 big_moves:2 big_moves:3 big_moves:4  # T, every power
 side_by_side moves dial pets keys  # how your body casts; the powers dial; the pets; changing the keys
-side_by_side dungeon company  # the Guild, the Crystal Mine and back; riding pets, and Synvy with you
+side_by_side dungeon company polish  # the Guild, the Crystal Mine and back; riding pets, and Synvy with you; the extra polish, on and off
 
 echo "== cover art test (real HTTP against tests/mock_sgdb.py)"
 python3 tests/mock_sgdb.py "$PORT" >/dev/null 2>&1 &

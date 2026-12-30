@@ -2,6 +2,8 @@
 
 The music in `assets/music/` and the ambient sounds in `assets/ambient/` (birds, crickets, waves, wind, rain) were generated for this project from scratch, in code: no samples and no existing tunes. So are the town sounds made at run time in `scripts/sfx.gd` (gulls, the town hall bell, the ferry horn, the bus's air brakes, café chatter and the busker's guitar). They're released under CC0 like the rest.
 
+Two pieces are not ours: `mine.ogg` (Exploration) and `battle.ogg` (Battle 2) are from [Interactive JRPG music in FMOD Studio](https://opengameart.org/content/interactive-jrpg-music-in-fmod-studio) by Juhani Junkala (SubspaceAudio), CC0, made quieter to match the rest.
+
 The item icons in `assets/icons/` were drawn for this project (in code, with cairo) and are released under CC0 like the rest. All items, names and art are original.
 
 Every texture and model in `assets/` comes from [Poly Haven](https://polyhaven.com) and is released under [CC0](https://polyhaven.com/license) (public domain). No attribution is required; they're listed here anyway, with thanks.

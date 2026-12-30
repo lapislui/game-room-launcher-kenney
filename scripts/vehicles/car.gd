@@ -801,6 +801,7 @@ func _build_sound() -> void:
 	_engine.stream = Sfx.stream("engine")
 	_engine.unit_size = 6.0
 	_engine.bus = Effects.world_bus()
+	_engine.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_IDLE_STEP
 	add_child(_engine)
 	_radio = AudioStreamPlayer3D.new()
 	_radio.stream = preload("res://scripts/props/radio.gd").make_tune()

@@ -2,6 +2,22 @@
 
 Every update to the Game Room Launcher, newest first. Screenshots are renders from the project, kept in [docs/changelog/](docs/changelog/). The player's guide is [README.md](README.md); the project overview is [PROJECT.md](PROJECT.md).
 
+## Extra polish (experimental) — December 2026
+
+![Off on the left, on on the right: feet, a golem burning away, marks on the ground, puddles](docs/changelog/polish_off_on.jpg)
+
+Finishing touches, all behind one switch: Settings, General, **Extra polish (experimental)**. Turn it off and on to compare.
+
+- **Hits land.** The blade, your body and the monster stop for a moment, a swing that would just miss carries you a step closer, and what you beat burns away.
+- **Marks on the ground:** slime splats, scorch marks and cracks, which fade. (They need the normal renderer, not the Compatibility one.)
+- **Feet and hands that reach:** your feet stand on steps and slopes, both hands take the hilt overhead, and Synvy's hands hold her tablet.
+- **Light bounces round your rooms** instead of one flat tint.
+- **Music that follows the fight:** the mine has its own piece, and the battle music comes in over it and leaves again (Juhani Junkala, CC0).
+- **Puddles** spread on the streets in the rain and dry afterwards. The sun flares when you look at it.
+- **Kinder jumps:** one just after an edge, or just before landing, still counts.
+- The picture blurs behind menus, and its colours split when you're hurt. Cars change pitch as they pass.
+- Buildings hide what's behind them, so there's about 20% less to draw in town.
+
 ## Riding, and Synvy with you — December 2026
 
 ![Riding the dragon with Synvy](docs/changelog/ride-dragon.jpg)

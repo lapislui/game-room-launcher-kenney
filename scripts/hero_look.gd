@@ -69,6 +69,9 @@ var _held_thing: BoneAttachment3D
 var _shadow_only := false
 var _armed := ""
 var _sword: BoneAttachment3D
+var stands_on: CollisionObject3D  # whose body this is, for feet that fit the ground (null: they don't)
+var reach: LimbReach
+var _hitch := 0.0
 
 
 ## Tilts the neck and head to where you look, on top of the animation.
@@ -171,6 +174,9 @@ func _set_up(model: Node3D, player: AnimationPlayer, skeleton: Skeleton3D) -> vo
 		if skeleton.find_bone(bone) >= 0:
 			_turner.chest.append(skeleton.find_bone(bone))
 	skeleton.add_child(_turner)
+	reach = LimbReach.new()
+	reach.find_bones(skeleton)
+	skeleton.add_child(reach)
 	_tree = AnimationTree.new()
 	_tree.name = "AnimationTree"
 	_tree.tree_root = _blend_tree(player, skeleton)
@@ -327,6 +333,8 @@ func clip_name() -> String:
 func animate(delta: float, pose: String, speed: float, look_pitch := 0.0, lean := 0.0) -> void:
 	if outfit:
 		outfit.animate(delta)
+	_update_hitch(delta)
+	_reach_out(delta, pose, speed)
 	if pose == "fall":
 		_air += delta
 	else:
@@ -374,6 +382,63 @@ func animate(delta: float, pose: String, speed: float, look_pitch := 0.0, lean :
 	_turner.aim = lerpf(_turner.aim, clampf(look_pitch * 0.75, -0.6, 0.8) * aiming, minf(1.0, delta * 16.0))
 	_turner.pitch = lerpf(_turner.pitch, 0.0 if lying else clampf(look_pitch * 0.6, -0.7, 0.7) * (1.0 - 0.7 * aiming), k)
 	hips.position.y = (_skeleton.get_bone_global_pose(_pelvis).origin.y * SCALE + _model.position.y) if _pelvis >= 0 else 0.92
+
+
+## Stops mid-move for a moment, as a blade does in what it hits.
+func hitch(seconds: float) -> void:
+	_hitch = seconds
+	_tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+
+
+func _update_hitch(delta: float) -> void:
+	if _hitch > 0.0:
+		_hitch -= delta
+		if _hitch <= 0.0:
+			_tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+
+
+## Feet onto the ground under each of them, and hands onto what's in them.
+func _reach_out(delta: float, pose: String, speed: float) -> void:
+	var k := minf(1.0, delta * 12.0)
+	var planted: bool = Polish.on and stands_on != null and not _shadow_only and (pose == "stand" or pose == "walk" and speed < SPRINT_FROM) and is_inside_tree()
+	reach.feet = lerpf(reach.feet, 1.0 if planted else 0.0, k)
+	if planted:
+		var space := get_world_3d().direct_space_state
+		for side in 2:
+			var foot := reach.foot_at(side)
+			var ray := PhysicsRayQueryParameters3D.create(Vector3(foot.x, global_position.y + 0.5, foot.z), Vector3(foot.x, global_position.y - 0.5, foot.z))
+			ray.exclude = [stands_on.get_rid()]
+			var hit := space.intersect_ray(ray)
+			var off := 0.0
+			var facing := Vector3.UP
+			if not hit.is_empty() and not hit["collider"] is RigidBody3D and (hit["normal"] as Vector3).y > 0.6:
+				off = clampf(hit["position"].y - global_position.y, -LimbReach.REACH_DOWN, LimbReach.REACH_UP)
+				facing = (_skeleton.global_basis.inverse() * (hit["normal"] as Vector3)).normalized()
+			reach.ground[side] = lerpf(reach.ground[side], off / SCALE, k)
+			reach.normals[side] = (reach.normals[side] as Vector3).slerp(facing, k).normalized()
+	var both := Polish.on and _move == "slash_down" and _sword != null
+	for side in 2:
+		var on_tablet := Polish.on and held == "tablet" and _held_thing != null
+		if on_tablet:
+			reach.hands[side] = _tablet_edge.bind(side)
+		elif both and side == 0:
+			reach.hands[side] = _by_right_hand
+		reach.hands_in[side] = lerpf(reach.hands_in[side], 1.0 if on_tablet or both and side == 0 else 0.0, k)
+
+
+func _tablet_edge(side: int) -> Vector3:
+	if _held_thing == null or _held_thing.get_child_count() == 0:
+		return _skeleton.get_bone_global_pose(_skeleton.find_bone("hand_l" if side == 0 else "hand_r")).origin
+	var tablet := _held_thing.get_child(0) as Node3D
+	return _skeleton.get_bone_global_pose(_skeleton.find_bone("spine_03")) * (tablet.transform * Vector3(0.155 if side == 0 else -0.155, -0.02, 0.05))
+
+
+## On the hilt, under the right one.
+func _by_right_hand() -> Vector3:
+	var right := _skeleton.get_bone_global_pose(_skeleton.find_bone("hand_r"))
+	var index := _skeleton.get_bone_global_pose(_skeleton.find_bone("index_01_r")).origin
+	var little := _skeleton.get_bone_global_pose(_skeleton.find_bone("pinky_01_r")).origin
+	return right.origin + (little - index).normalized() * 0.1
 
 
 ## Only Synvy's tablet: you hold real items in first person.

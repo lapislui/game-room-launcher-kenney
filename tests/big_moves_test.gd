@@ -141,11 +141,13 @@ func _check_every(third: int) -> void:
 		if is_instance_valid(_powers.familiar):
 			_powers.familiar.leave()
 		for i in 660:  # everything it made goes away by itself
-			if _powers.root.get_child_count() == 0:
+			if _powers.root.get_children().all(func(node: Node) -> bool: return node is Decal):
 				break
 			await physics_frame
 		var over: Array[String] = []
 		for node in _powers.root.get_children():
+			if node is Decal:
+				continue  # a mark on the ground: those stay a while (polish_test)
 			if not str(node.name).contains("Particles") or not (node as CPUParticles3D).one_shot:
 				over.append("%s %s" % [node.get_class(), node.name])
 		if id != "shadow":  # the fallen leave a mark there

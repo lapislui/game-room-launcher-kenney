@@ -43,6 +43,7 @@ var inventory_ui: InventoryUI
 var map_hud: MapHUD
 var phone: PhoneUI
 var powers: Powers
+var polish: Polish  # being tried out (Settings, "Extra polish")
 var monsters: Monsters
 var power_hud: PowerHud
 var den: MineMonsters  # who lives in the mine, while you're down there
@@ -178,6 +179,8 @@ func _ready() -> void:
 	_build_life()
 	effects = Effects.new(self)
 	add_child(effects)
+	polish = Polish.new(self)
+	add_child(polish)
 
 	library = GameLibrary.new(library_path)
 	if not library.load_games():
@@ -838,6 +841,7 @@ func _apply_settings() -> void:
 		soundscape.set_music_volume(settings.music_volume)
 	if player.third_person != settings.third_person:
 		player.set_third_person(settings.third_person)
+	polish.apply(settings.polish)
 	apply_graphics()
 	apply_world()
 

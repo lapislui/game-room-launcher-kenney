@@ -37,3 +37,7 @@ Pets (`,`, `scripts/pets/`): `Pets` (data, which is out), `Pet` (follow, fight, 
 ## Riding and Synvy
 
 Riding: `player.riding`, `get_on` / `get_off`, `_ride` (you're the body that collides), `Pet.carry` / `seat` / `attack`, `ride_size` and `saddle` in `Pets.LIST`. Synvy (`scripts/synvy/`): `SynvyHelper.mode` (`WITH`, `BACK`, `BENCH`; saved) and `doing`, `SynvyMenu` (the . key); `HeroLook.resting` is the move a body falls back to, `on_back()` where someone on it is. Test: `tests/company_test.gd`; pictures: `tests/tools/render_company.gd`.
+
+## Extra polish
+
+Extra polish (`settings.polish`, experimental): `Polish` (`scripts/fx/polish.gd`; `Polish.on` is the switch everything checks): hit stops, `burn_away`, `mark` (decals, Forward+ only), room probes, `hide_behind` (occluders in town), puddles (group `gets_wet`), blur and colour split (`lens.gdshader`). `LimbReach`: foot and hand IK on `HeroLook`. `SunFlare`. Battle music: `Soundscape.heat`. Coyote time, early jumps and `step_towards`: `player.gd`. Test: `tests/polish_test.gd`; pictures off and on: `tests/tools/render_polish.gd`; after changing town buildings, `tests/tools/check_hiding.gd` (nothing visible may go missing).

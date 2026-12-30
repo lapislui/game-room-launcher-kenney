@@ -131,6 +131,10 @@ var island: Island
 ## Your own body: seen in third person, only its shadow in first person.
 var body_look: CharacterLook
 var third_person := false
+var _off_floor := 0.0  # seconds since your feet left the ground
+var _jump_wish := 0.0  # a jump pressed just before landing
+var _step_left := 0.0
+var _step_way := Vector3.ZERO
 var pets: Pets
 var _costumes := true
 var base_fov := 75.0
@@ -222,6 +226,8 @@ func _ready() -> void:
 		body_look = CharacterLook.new().build(Color(0.86, 0.66, 0.5), Color(0.33, 0.42, 0.92), Color(0.2, 0.22, 0.3), Color(0.12, 0.08, 0.06))
 	body_look.name = "Body"
 	add_child(body_look)
+	if body_look is HeroLook:
+		(body_look as HeroLook).stands_on = self
 	body_look.set_layers(1 | 2 | DayNight.OUTSIDE)
 	body_look.set_shadow_only(true)
 	inventory.changed.connect(_on_inventory_changed)
@@ -875,7 +881,12 @@ func _move(delta: float) -> void:
 		return
 
 	var jump := not input_locked and Input.is_action_just_pressed("jump")
-	if not is_on_floor():
+	_off_floor = 0.0 if is_on_floor() else _off_floor + delta
+	_jump_wish = maxf(0.0, _jump_wish - delta)
+	if jump and Polish.on and not is_on_floor() and _off_floor < Polish.COYOTE and velocity.y <= 0.0 and not crouching and not sliding:
+		velocity.y = JUMP_VELOCITY  # just off an edge: near enough
+		_off_floor = 9.0
+	elif not is_on_floor():
 		velocity.y -= gravity * delta
 		if powers:
 			powers.soften_fall()
@@ -884,12 +895,16 @@ func _move(delta: float) -> void:
 			if not try_ledge() and not (powers and powers.air_jump()):
 				if velocity.y < 1.0 and can_glide():
 					set_gliding(true)
-	elif jump:
+				elif Polish.on:
+					_jump_wish = Polish.EARLY_JUMP
+	elif jump or _jump_wish > 0.0:
+		_jump_wish = 0.0
 		if crouching:
 			_crouch_toggled = false  # jump stands you up
 			_crawl_toggled = false
 		elif not try_ledge():
 			velocity.y = JUMP_VELOCITY
+			_off_floor = 9.0
 	if traversing:
 		return
 	if not input_locked and Input.is_action_just_pressed("crouch") and can_slide():
@@ -928,6 +943,10 @@ func _move(delta: float) -> void:
 			weight *= powers.air_grip()
 		velocity.x = lerpf(velocity.x, direction.x * speed, weight)
 		velocity.z = lerpf(velocity.z, direction.z * speed, weight)
+	if _step_left > 0.0:
+		_step_left -= delta
+		velocity.x = _step_way.x
+		velocity.z = _step_way.z
 
 	_was_on_floor = is_on_floor()
 	move_and_slide()
@@ -938,6 +957,14 @@ func _move(delta: float) -> void:
 		_fall_speed = 0.0
 	_footsteps()
 	_update_view(delta)
+
+
+## A quick step that ends just within a sword's reach of `at`.
+func step_towards(at: Vector3) -> void:
+	var way := at - global_position
+	way.y = 0.0
+	_step_left = 0.12
+	_step_way = way.normalized() * clampf((way.length() - 1.6) / _step_left, 0.0, 12.0)
 
 
 ## The right stick turns your head like the mouse does.

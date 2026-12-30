@@ -28,6 +28,8 @@ var glasses := true
 var headphones := true
 ## Ink lines drawn round everything.
 var ink_lines := true
+## Being tried out: hit stops, feet that fit the ground, marks, puddles... (Polish).
+var polish := true
 var costumes := true
 ## "battery" (lightest, the default), "balanced" or "high"
 var graphics := "battery"
@@ -98,6 +100,7 @@ func load_settings() -> bool:
 	glasses = true
 	headphones = true
 	ink_lines = true
+	polish = true
 	costumes = true
 	graphics = "battery"
 	close_action = "ask"
@@ -134,6 +137,7 @@ func load_settings() -> bool:
 	glasses = bool(data.get("glasses", true))
 	headphones = bool(data.get("headphones", true))
 	ink_lines = bool(data.get("ink_lines", true))
+	polish = bool(data.get("polish", true))
 	costumes = bool(data.get("costumes", true))
 	graphics = str(data.get("graphics", "battery"))
 	if not GRAPHICS_MODES.has(graphics):
@@ -188,6 +192,7 @@ func save_settings() -> bool:
 		"glasses": glasses,
 		"headphones": headphones,
 		"ink_lines": ink_lines,
+		"polish": polish,
 		"costumes": costumes,
 		"graphics": graphics,
 		"close_action": close_action,

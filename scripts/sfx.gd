@@ -23,6 +23,7 @@ static func play_at(node: Node3D, sound: String, volume_db := 0.0, pitch := 1.0)
 	player.unit_size = 3.0
 	player.max_distance = 25.0
 	player.bus = Effects.world_bus()
+	player.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_IDLE_STEP  # heard only with Polish on
 	node.add_child(player)
 	player.finished.connect(player.queue_free)
 	player.play()
