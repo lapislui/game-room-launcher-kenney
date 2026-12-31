@@ -2,6 +2,17 @@
 
 Every update to the Game Room Launcher, newest first. Screenshots are renders from the project, kept in [docs/changelog/](docs/changelog/). The player's guide is [README.md](README.md); the project overview is [PROJECT.md](PROJECT.md).
 
+## Friends beam up to the moon with your reminders — December 2026
+
+![Asha with a reminder, in the game room and in the yard](docs/changelog/moon_friends.jpg)
+
+When you're on the moon and something on your planner is coming up, a friend from the island beams up beside you to tell you: 10 minutes before, and again when it's due.
+
+- It's the friend you picked for that item, or whoever is free. Two reminders at once bring two friends.
+- They also go through what else is on your planner today, including to-dos without a time and Synvy tasks with a due time.
+- Walk off and they appear next to you again. If an alarm is ringing they stay until you dismiss it (E) or snooze it (Z).
+- They never land in furniture or behind a wall, and they wait while you're in a menu, asleep or playing a PC game.
+
 ## Better models on High, far trees, and looking after you — December 2026
 
 ![High: the woods, and the game room](docs/changelog/better_models.jpg)

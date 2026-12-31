@@ -30,7 +30,7 @@ func _run() -> void:
 	await _check_trip()
 	await _check_yours_stays()
 	await _check_nothing_left()
-	_check_reminder()
+	await _check_reminder()
 	await _check_crossing()
 	await _check_save()
 	await _check_game_brings_you_home()
@@ -207,6 +207,88 @@ func _check_reminder() -> void:
 	_main._on_reminder({"id": 3, "text": "Water the plants", "time": "10:00", "alarm": false}, true)
 	_expect(_main._reminder_panel.visible and _main.synvy_helper._bubble.text.contains("Water the plants"), "Synvy doesn't pass on reminders")
 	_expect(_main.planner.travel_seconds.call({}) < 0.0, "Someone from town sets off for the moon")
+	# A friend beams up next to you, in your room, and tells you.
+	var visitors: MoonVisitors = _main.moon_visitors
+	var plans: Planner = _main.planner
+	var now := {"year": 2026, "month": 12, "day": 7, "weekday": 1, "hour": 14, "minute": 0, "second": 0}
+	plans.clock = func() -> Dictionary: return now
+	visitors.waiting.clear()
+	_main.dismiss_alarm()
+	_player.global_position = _main.PLAYER_SPAWN
+	_player.velocity = Vector3.ZERO
+	var call_mum := plans.add("Call mum", "14:10", "once", true, "Meera")
+	plans.add("Gym", "18:00")
+	plans.add("Buy milk")
+	plans.check()
+	await _frames(120)
+	var friends := visitors.here()
+	_expect(friends.size() == 1, "%d friends came for one reminder" % friends.size())
+	if friends.is_empty():
+		return
+	var meera := friends[0]
+	var gap := meera.global_position.distance_to(_player.global_position)
+	_expect(meera.person_name == "Meera" and gap > 1.2 and gap < 4.0 and _main.is_indoors(meera.global_position), "%s came, %.1f m away" % [meera.person_name, gap])
+	_expect(meera._bubble.visible and meera._bubble.text.contains("Call mum in 10 minutes"), "She says '%s'" % meera._bubble.text)
+	_expect(_player.is_on_floor(), "She pushed you off the floor")
+	await _frames(520)
+	_expect(meera._bubble.text.contains("Gym at 18:00, Buy milk"), "Not the rest of your day: '%s'" % meera._bubble.text)
+	# Go out into the yard: she's there too, not in a wall or a tree.
+	_player.global_position = Planets.ARRIVE_AT
+	_player.velocity = Vector3.ZERO
+	await _frames(90)
+	_expect(meera.global_position.distance_to(_player.global_position) < 4.0 and meera._bubble.text.begins_with("Don't forget"), "She doesn't come after you")
+	_expect(absf(meera.global_position.y) < 0.3, "She stands at %.2f m" % meera.global_position.y)
+	meera.use(_player)
+	await _frames(200)
+	_expect(visitors.here().is_empty(), "She doesn't go home")
+	# Due: she's back, with someone else for the other one, until the alarm's off.
+	var stretch := plans.add("Stretch", "14:15")
+	now["minute"] = 10
+	plans.check()
+	await _frames(240)
+	friends = visitors.here()
+	_expect(friends.size() == 2 and friends[0].person_name == "Meera" and friends[1].job == stretch, "%d friends came for two reminders" % friends.size())
+	if friends.size() == 2:
+		_expect(friends[0].global_position.distance_to(friends[1].global_position) > 0.6, "They stand in each other")
+	await _frames(1500)
+	friends = visitors.here()
+	_expect(_main.is_alarm_ringing() and friends.size() == 1 and friends[0].job == call_mum, "She doesn't stay while the alarm rings")
+	_main.dismiss_alarm(5)
+	await _frames(200)
+	_expect(visitors.here().is_empty(), "She stays after a snooze")
+	# In a window: they wait. Ticked off meanwhile: nobody comes.
+	_main.open_planner()
+	now["minute"] = 15
+	plans.check()
+	await _frames(120)
+	_expect(visitors.here().is_empty() and visitors.waiting.size() == 2, "They came while a window was open (%d waiting)" % visitors.waiting.size())
+	plans.set_done(int(stretch["id"]), true)
+	_main.planner_ui.close()
+	await _frames(240)
+	friends = visitors.here()
+	_expect(friends.size() == 1 and friends[0].job == call_mum, "Not just the one that's still to do")
+	_main.dismiss_alarm()
+	# Nobody lands in the furniture, wherever you stand.
+	await _frames(200)
+	var none := 0
+	for x in range(-4, 5, 2):
+		for z in range(-3, 4, 2):
+			_player.global_position = Vector3(x, 0.05, z)
+			var spot: Variant = visitors.spot_by_you()
+			none += int(spot == null)
+			_expect(spot == null or absf((spot as Vector3).y) < 0.25 and _main.is_indoors(spot), "A bad place to land: %s" % str(spot))
+	_expect(none < 4, "No room in %d places" % none)
+	# Off to the island with someone here: they don't stay behind.
+	visitors.bring(plans.add("Water the plants", "14:20"))
+	_player.global_position = _main.PLAYER_SPAWN
+	await _frames(100)
+	_expect(visitors.here().size() == 1, "Nobody came for the plants")
+	plans.items.clear()
+	plans.save()
+	plans.clock = func() -> Dictionary: return Time.get_datetime_dict_from_system()
+	await _go(Planets.ISLAND)
+	_expect(visitors.here().is_empty(), "A friend is left on the moon")
+	await _go(Planets.MOON, true)
 
 
 ## No gates: the power, or its own key, takes you straight there.

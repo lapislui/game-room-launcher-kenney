@@ -207,7 +207,8 @@ N opens your planner: a to-do list and alarms on your real computer clock. Add w
 - They set off early enough to reach you on time (from the bench that's a few seconds), wherever you are on the island, walking along the road and in through the yard gate instead of through walls. At night they come out specially, even if they'd normally be home.
 - When they spot you they whistle, wave and call out; when they reach you they tell you ("There you are! It's time: Call mum!").
 - If you walk off, they follow and say it again. Press E to tell them you've got it, and they head back to town.
-- Synvy calls it out too when she's with you, and on the moon she's the only one who does.
+- On the moon they beam up right beside you, indoors or out: at the 10-minute heads-up and again when it's due, one friend for each reminder. They tell you, go through what else is on your planner today, and beam home. Walk off and they appear next to you again; if an alarm is ringing they stay until you dismiss or snooze it.
+- Synvy calls it out too when she's with you.
 - If you're swimming, they shout it from the beach. If you drive off, they give up after a few minutes and leave you a note on screen.
 
 When you chat to them they mention what's next.

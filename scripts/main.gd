@@ -89,6 +89,7 @@ var synvy_ui: SynvyUI
 var synvy_helper: SynvyHelper
 var synvy_session_path := "user://synvy_session.cfg"
 var letter_ui: LetterUI
+var moon_visitors: MoonVisitors
 var _reminder_panel: PanelContainer
 var _reminder_label: Label
 var _alarm_item := {}  # the alarm ringing now, if any
@@ -960,6 +961,8 @@ func _update_power() -> void:
 		monsters.frozen = hidden
 	if den:
 		den.frozen = hidden
+	if moon_visitors:
+		moon_visitors.frozen = hidden
 	if hidden:
 		Engine.max_fps = HIDDEN_FPS
 	elif not _focused:
@@ -1038,8 +1041,10 @@ func _build_life() -> void:
 	planner.reminder.connect(_on_reminder)
 	add_child(planner)
 	_build_powers()
-	# Someone from town brings your reminders on the island; Synvy calls them
-	# out on the moon (_on_reminder).
+	# Someone from town brings your reminders on the island; on the moon they
+	# beam up to you (_on_reminder).
+	moon_visitors = MoonVisitors.new(self)
+	planets.moon.add_child(moon_visitors)
 	planner.travel_seconds = func(item: Dictionary) -> float: return town_people.travel_seconds(item) if town_people else -1.0
 	planner.send_messenger.connect(func(item: Dictionary) -> void:
 		if town_people:
@@ -1223,8 +1228,8 @@ func _any_window_open() -> bool:
 
 
 ## A reminder from the planner: a banner (an alarm keeps ringing until
-## dismissed). On the island someone from town also comes in person; on the
-## moon Synvy calls it out.
+## dismissed). Someone from town also tells you in person: on the island they
+## walk over, on the moon they beam up. Synvy calls it out if she's with you.
 func _on_reminder(item: Dictionary, soon: bool) -> void:
 	var text := Planner.describe(item)
 	if notifier:
@@ -1234,6 +1239,8 @@ func _on_reminder(item: Dictionary, soon: bool) -> void:
 			notifier.alarm("Alarm", text, int(item["id"]))
 		else:
 			notifier.notify("It's time", text, "plan%d" % int(item["id"]))
+	if planets.here == Planets.MOON:
+		moon_visitors.bring(item)
 	if soon:
 		if town_people:
 			town_people.wait_for(item)  # someone comes to wait in the garden
