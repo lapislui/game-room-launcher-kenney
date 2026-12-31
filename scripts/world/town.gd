@@ -232,7 +232,7 @@ func _build_pavements() -> void:
 			if bench_look:
 				# The Kenney bench sits from x 0 to its width, z -1 to 0: centre it. It faces +z.
 				bench_look.position = Vector3(-0.58, 0, 0.24)
-				bench = Build.model_body("TownBench", bench_look, Vector3(1.16, 0.45, 0.48))
+				bench = Build.model_body("TownBench", TwoLooks.scanned(bench_look, "painted_wooden_bench"), Vector3(1.16, 0.45, 0.48))
 				bench.rotation.y = 0.0 if side < 0 else PI
 			else:
 				bench = Build.model_body("TownBench", Materials.model("painted_wooden_bench"), Vector3(1.16, 0.45, 0.5))
@@ -330,7 +330,7 @@ func _build_fuel_station() -> void:
 	for k in 2:
 		var barrel := kenney_model(BARREL_MODEL, Vector3.ONE * BARREL_SCALE)
 		if barrel:
-			var body := Build.model_body("Barrel", barrel, Vector3(0.6, 0.9, 0.6))
+			var body := Build.model_body("Barrel", TwoLooks.scanned(barrel, "Barrel_01"), Vector3(0.6, 0.9, 0.6))
 			body.position = Vector3(r.get_center().x - 3.6 - k * 0.75, y, r.end.y + 0.6 + k * 0.3)
 			station.add_child(body)
 

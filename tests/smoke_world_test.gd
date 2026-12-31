@@ -51,8 +51,11 @@ func _check_town(island: Island) -> void:
 		_fail("The piers should end over the sea (%.2f there)" % island.height_at(pier_end.x, pier_end.y))
 	var bad := 0
 	for mm: MultiMeshInstance3D in _main.nature.find_children("*", "MultiMeshInstance3D", true, false):
-		for k in mm.multimesh.instance_count:
-			var p := mm.multimesh.get_instance_transform(k).origin
+		var places: Array = mm.get_meta("places")
+		if places.size() != mm.multimesh.instance_count:
+			_fail("%s has %d places for %d things" % [mm.name, places.size(), mm.multimesh.instance_count])
+		for place: Transform3D in places:
+			var p := place.origin
 			var flat := Vector2(p.x, p.z)
 			if Island.road_distance(flat) < TownPlan.STREET_HALF_WIDTH + 0.5:
 				bad += 1

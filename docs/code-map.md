@@ -14,6 +14,12 @@ The drawn look: `Drawn` (`scripts/drawn.gd`: flattens every material as it enter
 
 `Realism` (`scripts/fx/realism.gd`; `Realism.on`): `light_up` (environment), `dress` (a drawn material's lifelike self), `swap` (each drawn shader's `*_real` twin takes the same uniforms: change both). `Drawn` keeps every material it meets and what it came with (meta `drawn_was`), and `redo_all` switches them. A new custom shader needs a twin in `Realism.SHADERS`, or it stays drawn. The mine's rock (`cave.gdshader`) and the power effects have none yet. Test: `tests/realism_test.gd`; pictures: `tests/tools/render_real.gd` (use `MODES=high`, one at a time: it takes 6 GB without a graphics card).
 
+Models: `TwoLooks` (`scripts/fx/two_looks.gd`, group `two_looks`) holds a drawn model and makes the lifelike one only while High is on; `TwoLooks.scanned(drawn, "poly_haven_name", turn)` fits a scanned model into its box, and `Materials.model` does it for every `KENNEY_SWAPS` entry. Trees: `tools/nature/trees.py` (meshes, leaf pictures), `Nature.mesh_for`, `shaders/leaves_real.gdshader`. After changing any tree run `tests/tools/bake_far_trees.gd` (the far flat pictures, `far_tree*.gdshader`). Quick look: `tests/tools/look_at_trees.gd`.
+
+## Looking after you
+
+Saves: raise `SaveGame.VERSION` and add a step to `SaveGame.STEPS` when the shape of what's saved changes. `CrashReport` (`scripts/desktop/crash_report.gd`; `main.watch_crashes`, off under `--script`): `clean` takes private things out. Aim assist: `Powers.nearly_aimed_at`, `aim(reach, true)`. Test: `tests/care_test.gd`.
+
 ## Town
 
 Town life: `Residents` (people, jobs, schedules), `TownPeople` (routines, level of detail, freeze while a game runs), `TownRoutes` (street graph), `TownPlaces` (doors, areas), `StaffServices`, `HouseLights`; traffic: `TrafficLanes` (lanes, crossings, parking spots), `TownTraffic` (AI cars, traffic lights, borrowing, routing to goals), `ParkedCar`, `ServiceFleet` (bus, police, ambulance, fire, bins, deliveries), `TownBus`, `TownBoats` (ferry, fishing boats, sailboat); `Interiors` (walk-in rooms, see-through shop glass via `shaders/shop_glass.gdshader`), `Curtains` (game room windows), `AmbientEvents` (busker, breakdown, dropped shopping, picnic), `TownSounds`, `PhoneUI` (K: map, transit, events, people); settings in the pause menu's World tab (`LauncherSettings.world`).

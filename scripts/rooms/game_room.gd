@@ -482,7 +482,7 @@ func _build_pc_corner() -> void:
 	if desk_look:
 		desk_look.name = "Desk"
 		Materials.kenney_colours(desk_look, {"wood": DESK_WOOD})
-		desk.add_child(desk_look)
+		desk.add_child(TwoLooks.scanned(desk_look, "metal_office_desk"))
 	var solid_parts := [[Vector3(1.5, 0.04, 0.7), Vector3(0, 0.74, 0), top_mat],
 		[Vector3(0.05, 0.72, 0.65), Vector3(-0.72, 0.36, 0), legs], [Vector3(0.05, 0.72, 0.65), Vector3(0.72, 0.36, 0), legs]]
 	for part: Array in solid_parts:

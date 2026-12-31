@@ -3,6 +3,9 @@ extends Placeable
 ## bench (sit on it) and a table. The last four are Kenney Furniture Kit
 ## pieces, with the built looks below as their fallback.
 
+## The scanned models (Poly Haven, CC0) that stand in on High.
+const SCANNED := {"table": "wooden_table_02", "bench": "painted_wooden_bench"}
+
 const POSTER_COLOURS := [
 	[Color(0.17, 0.12, 0.36), Color(1.0, 0.6, 0.24), Color(1.0, 0.31, 0.85)],
 	[Color(0.05, 0.25, 0.3), Color(0.3, 0.95, 0.8), Color(1.0, 0.85, 0.3)],
@@ -85,7 +88,8 @@ func _kenney(piece: String, size: Vector3, colours := {}) -> bool:
 		return false
 	look.name = piece.to_pascal_case()
 	Materials.kenney_colours(look, colours)
-	add_child(look)
+	var scanned: String = SCANNED.get(piece, "")
+	add_child(TwoLooks.scanned(look, scanned) if scanned != "" else look)
 	return true
 
 

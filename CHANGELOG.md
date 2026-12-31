@@ -2,6 +2,17 @@
 
 Every update to the Game Room Launcher, newest first. Screenshots are renders from the project, kept in [docs/changelog/](docs/changelog/). The player's guide is [README.md](README.md); the project overview is [PROJECT.md](PROJECT.md).
 
+## Better models on High, far trees, and looking after you — December 2026
+
+![High: the woods, and the game room](docs/changelog/better_models.jpg)
+
+- **Real trees on High:** six new trees with bark, branches and thousands of leaves that stir in the wind and let the light through, all made for this game (`tools/nature/trees.py`). Bushes, ferns and rocks are photo-scanned ones.
+- **Photo-scanned furniture on High:** sofa, coffee table, desk, tables, plants, benches, radio, fan, boxes and barrels (Poly Haven, CC0). The bed and drawers get real wood grain and woven cloth.
+- **The woods reach the horizon** in every graphics mode: far trees are flat pictures that turn to face you, instead of fading away.
+- **Aim assist on a controller:** powers bend towards a target you just missed (within 5 degrees, never through walls), and looking slows a little as you pass over one. Settings, General. Mouse aiming is untouched.
+- **Saves are never lost:** a save from an older version is brought up to date as it loads. One that's too new or broken is kept as a copy, not written over.
+- **Problem reports:** if the game stops without closing properly, it writes a report with your PC's details and the end of the log, and tells you next time. Settings, Save a problem report, makes one any time. Nothing is sent; your name, keys and tokens are taken out.
+
 ## A realistic look on High — December 2026
 
 ![Balanced on the left, High on the right](docs/changelog/realistic_high.jpg)

@@ -356,7 +356,7 @@ func _bench() -> StaticBody3D:
 	var look := Town.kenney_model(Town.BENCH_MODEL, Town.BENCH_SCALE)
 	if look:
 		look.position = Vector3(-0.58, 0, 0.24)
-		return Build.model_body("ParkBench", look, Vector3(1.16, 0.45, 0.48))
+		return Build.model_body("ParkBench", TwoLooks.scanned(look, "painted_wooden_bench"), Vector3(1.16, 0.45, 0.48))
 	return Build.model_body("ParkBench", Materials.model("painted_wooden_bench"), Vector3(1.16, 0.45, 0.5))
 
 

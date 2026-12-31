@@ -40,6 +40,7 @@ Every texture and model in `assets/` comes from [Poly Haven](https://polyhaven.c
 
 ## Models (1k glTF)
 
+- [Barrel_01](https://polyhaven.com/a/Barrel_01)
 - [alarm_clock_01](https://polyhaven.com/a/alarm_clock_01)
 - [boombox](https://polyhaven.com/a/boombox)
 - [cardboard_box_01](https://polyhaven.com/a/cardboard_box_01)
@@ -48,6 +49,7 @@ Every texture and model in `assets/` comes from [Poly Haven](https://polyhaven.c
 - [desk_lamp_arm_01](https://polyhaven.com/a/desk_lamp_arm_01)
 - [fern_02](https://polyhaven.com/a/fern_02)
 - [gaming_console](https://polyhaven.com/a/gaming_console)
+- [metal_office_desk](https://polyhaven.com/a/metal_office_desk)
 - [metal_trash_can](https://polyhaven.com/a/metal_trash_can)
 - [modern_ceiling_lamp_01](https://polyhaven.com/a/modern_ceiling_lamp_01)
 - [modern_coffee_table_01](https://polyhaven.com/a/modern_coffee_table_01)
@@ -57,6 +59,7 @@ Every texture and model in `assets/` comes from [Poly Haven](https://polyhaven.c
 - [potted_plant_04](https://polyhaven.com/a/potted_plant_04)
 - [rock_07](https://polyhaven.com/a/rock_07)
 - [rollershutter_door](https://polyhaven.com/a/rollershutter_door)
+- [wooden_table_02](https://polyhaven.com/a/wooden_table_02)
 - [rubber_duck_toy](https://polyhaven.com/a/rubber_duck_toy)
 - [shrub_03](https://polyhaven.com/a/shrub_03)
 - [sofa_02](https://polyhaven.com/a/sofa_02)

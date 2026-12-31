@@ -192,18 +192,23 @@ func _add_multimeshes(kind: String, variant: int, mesh: Mesh, bucket: Dictionary
 		node.set_meta("kind", kind)
 		_chunk(key).add_child(node)
 		node.set_meta("variant", variant)
+		node.set_meta("places", list)  # (a MultiMesh forgets them with no screen: tests)
 		_multimeshes.append(node)
 		_instance_totals[node] = list.size()
 		if kind in TREES:
-			_add_far(node, kind, variant)
+			_add_far(node, kind, variant, list)
 
 
 ## The same trees again, flat, for beyond where the real ones stop.
-func _add_far(near: MultiMeshInstance3D, kind: String, variant: int) -> void:
+func _add_far(near: MultiMeshInstance3D, kind: String, variant: int, places: Array) -> void:
 	if not ResourceLoader.exists(FAR_PICTURE % "drawn"):
 		return
-	var flat := near.multimesh.duplicate() as MultiMesh
+	var flat := MultiMesh.new()  # (a duplicate loses its places)
+	flat.transform_format = MultiMesh.TRANSFORM_3D
 	flat.mesh = _far_quad()
+	flat.instance_count = places.size()
+	for k in places.size():
+		flat.set_instance_transform(k, places[k])
 	var node := MultiMeshInstance3D.new()
 	node.name = "Far" + near.name
 	node.multimesh = flat
@@ -211,6 +216,7 @@ func _add_far(near: MultiMeshInstance3D, kind: String, variant: int) -> void:
 	node.custom_aabb = near.get_aabb().grow(1.0)
 	node.set_meta("kind", "far")
 	node.set_meta("near", near)
+	node.set_meta("places", places)
 	node.set_meta("look", [kind, variant])
 	near.get_parent().add_child(node)
 	_far.append(node)
@@ -258,12 +264,39 @@ func mesh_for(kind: String, variant: int) -> Mesh:
 ## scanned (Poly Haven, CC0). Empty if they're missing.
 static func real_meshes(kind: String) -> Array:
 	if kind not in TREES:
-		return [_model_mesh({"rock": "rock_07", "shrub": "shrub_03", "fern": "fern_02"}[kind])]
+		var scanned := _model_mesh({"rock": "rock_07", "shrub": "shrub_03", "fern": "fern_02"}[kind])
+		return [_lighter(scanned, 2600)]
 	var out := []
 	for spec: Array in MODELS[kind]:
 		var mesh := real_tree(spec[0])
 		if mesh:
 			out.append(mesh)
+	return out
+
+
+## The mesh with its simpler self (made on import, for far off) as its nearest
+## one, where it has more than `most` triangles: there are hundreds of each.
+static func _lighter(mesh: Mesh, most: int) -> Mesh:
+	var out := ArrayMesh.new()
+	for i in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(i)
+		var lods := {}
+		var info := RenderingServer.mesh_get_surface(mesh.get_rid(), i)
+		var wide := (info["vertex_count"] as int) > 65536
+		for lod: Dictionary in info.get("lods", []):  # finest first
+			var data: PackedByteArray = lod["index_data"]
+			var index := PackedInt32Array()
+			if wide:
+				index = data.to_int32_array()
+			else:
+				for k in range(0, data.size(), 2):
+					index.append(data.decode_u16(k))
+			if (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3.0 > most:
+				arrays[Mesh.ARRAY_INDEX] = index
+			else:
+				lods[float(lod["edge_length"])] = index
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods)
+		out.surface_set_material(i, mesh.surface_get_material(i))
 	return out
 
 

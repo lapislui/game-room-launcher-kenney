@@ -50,12 +50,26 @@ func _match(node: Node3D) -> void:
 		mesh.visibility_range_end_margin = like.visibility_range_end_margin
 
 
+## A drawn model, already sized and placed, and the scanned one (Poly Haven)
+## that fills its box on High, turned by `turn` first.
+static func scanned(drawn_look: Node3D, model_name: String, turn := 0.0) -> TwoLooks:
+	return TwoLooks.new(drawn_look, func() -> Node3D:
+		var turned := Node3D.new()
+		var model := Materials.poly_haven_model(model_name)
+		model.rotation.y = turn
+		turned.add_child(model)
+		return fit(turned, drawn_look.transform * Materials.mesh_bounds(drawn_look)))
+
+
 ## A model stretched to fill `box`.
 static func fit(node: Node3D, box: AABB) -> Node3D:
-	var own := Materials.mesh_bounds(node)
 	var holder := Node3D.new()
-	var by := box.size / own.size
-	node.scale *= by
-	node.position = box.position - own.position * by + node.position * by
 	holder.add_child(node)
+	var own := Materials.mesh_bounds(holder)
+	if own.size.x <= 0.0 or own.size.y <= 0.0 or own.size.z <= 0.0:
+		push_warning("TwoLooks: %s has no size to fit." % node.name)
+		return holder
+	var by := box.size / own.size
+	holder.scale = by
+	holder.position = box.position - own.position * by
 	return holder

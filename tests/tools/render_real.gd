@@ -11,7 +11,7 @@ const VIEWS := {
 	"street": [Planets.ISLAND, Vector3(50.0, 1.9, 40.0), Vector3(57.0, 3.2, 8.0), 9.5],
 	"shore": [Planets.ISLAND, Vector3(168.0, 3.4, 44.0), Vector3(196.0, 0.0, 74.0), 16.5],
 	"house": [Planets.ISLAND, Vector3(104.0, 2.0, 66.0), Vector3(80.0, 3.0, 52.0), 17.6],
-	"woods": [Planets.ISLAND, Vector3(-6.0, 3.0, 62.0), Vector3(-40.0, 4.0, 92.0), 10.5],
+	"woods": [Planets.ISLAND, Vector3(-11.93, 2.0, -30.19), Vector3(15.2, 3.4, -42.9), 10.5],
 	"hills": [Planets.ISLAND, Vector3(20.0, 9.0, 50.0), Vector3(-60.0, 6.0, 110.0), 10.5],
 	"moon": [Planets.MOON, Vector3(-4.0, 2.0, 19.0), Vector3(-16.0, 2.0, 6.0), 12.0],
 	"you": [Planets.ISLAND, Vector3(141.2, 1.6, 22.6), Vector3(140.0, 1.1, 20.0), 10.0],
@@ -80,5 +80,9 @@ func _run() -> void:
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("%s/real_%s_%s.png" % [OS.get_environment("OUT"), view, mode])
 			print("%s %s: %d ms" % [view, mode, Time.get_ticks_msec()])
+			var used := func(what: RenderingServer.RenderingInfo) -> float: return RenderingServer.get_rendering_info(what) / 1048576.0
+			print("   video memory %.0f MB (pictures %.0f, shapes %.0f), %.2f million triangles, %d draws" % [used.call(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED),
+				used.call(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED), used.call(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED),
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 			RenderingServer.render_loop_enabled = false
 	quit()

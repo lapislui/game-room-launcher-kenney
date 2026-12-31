@@ -14,6 +14,9 @@ const SHADERS := {
 const INK := "res://shaders/toon_ink.gdshader"
 const GROUND := {"grass": "leafy_grass", "sand": "coast_sand_01", "rock": "aerial_rocks_02"}
 
+## Material names in the kits, and the photographed set their grain comes from.
+const GRAINS := {"wood": "smoked_walnut_veneer", "carpet": "knitted_fleece"}
+
 static var on := false
 static var _grain: Texture2D
 static var _smooth := {}  # path -> Texture2D
@@ -95,8 +98,33 @@ static func _roughen(mat: BaseMaterial3D, scale: float) -> void:
 	mat.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
 	mat.detail_albedo = _wear()
 	mat.detail_normal = load(Materials.TEXTURE_DIR % ["plastered_wall_04", "normal"])
+	for made_of: String in GRAINS:  # a kit's plain "wood" gets a real wood's grain, its cloth a weave
+		if mat.resource_name.containsn(made_of):
+			mat.detail_albedo = _grain_of(GRAINS[made_of])
+			mat.detail_normal = load(Materials.TEXTURE_DIR % [GRAINS[made_of], "normal"])
 	mat.uv2_triplanar = true
 	mat.uv2_scale = Vector3.ONE * scale / 1.8
+
+
+## A photographed surface's light and dark, without its colour, to go over any colour.
+static func _grain_of(texture_set: String) -> Texture2D:
+	if not _smooth.has(texture_set):
+		var image := (load(Materials.TEXTURE_DIR % [texture_set, "albedo"]) as Texture2D).get_image()
+		if image.is_compressed():
+			image.decompress()
+		image.convert(Image.FORMAT_L8)
+		image.resize(256, 256, Image.INTERPOLATE_LANCZOS)
+		var middle := 0.0
+		for y in 16:
+			for x in 16:
+				middle += image.get_pixel(x * 16, y * 16).r / 256.0
+		for y in 256:
+			for x in 256:
+				image.set_pixel(x, y, Color(clampf(image.get_pixel(x, y).r / maxf(middle, 0.02) * 0.82, 0.35, 1.0), 0, 0))
+		image.convert(Image.FORMAT_RGB8)
+		image.generate_mipmaps()
+		_smooth[texture_set] = ImageTexture.create_from_image(image)
+	return _smooth[texture_set]
 
 
 ## Back to drawn: the parts Drawn doesn't put right itself.

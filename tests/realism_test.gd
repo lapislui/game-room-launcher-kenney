@@ -102,7 +102,8 @@ func _check_models(real: bool) -> void:
 		if real:
 			var shown := node.real.transform * Materials.mesh_bounds(node.real)
 			var stood_in := node.drawn.transform * Materials.mesh_bounds(node.drawn)
-			if (shown.get_center() - stood_in.get_center()).length() > 0.25 * maxf(1.0, stood_in.size.length()):
+			# (written so that broken numbers fail too)
+			if not (shown.size.length() > 0.05 and (shown.get_center() - stood_in.get_center()).length() < 0.25 * maxf(1.0, stood_in.size.length())):
 				_check(false, "%s isn't where its drawn one is: %s, %s" % [node.get_path(), shown, stood_in])
 	var nature: Nature = _main.nature
 	var leafy := 0
@@ -116,7 +117,7 @@ func _check_models(real: bool) -> void:
 	for far in nature._far:
 		var near: MultiMeshInstance3D = far.get_meta("near")
 		if far.multimesh.instance_count != near.multimesh.instance_count or far.multimesh.visible_instance_count != near.multimesh.visible_instance_count \
-				or not far.multimesh.get_instance_transform(0).is_equal_approx(near.multimesh.get_instance_transform(0)) \
+				or far.get_meta("places") != near.get_meta("places") or (near.get_meta("places") as Array).is_empty() \
 				or not is_equal_approx(far.visibility_range_begin, near.visibility_range_end):
 			_check(false, "%s doesn't take over from its near trees" % far.name)
 			break
