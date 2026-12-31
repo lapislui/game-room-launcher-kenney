@@ -30,6 +30,8 @@ var headphones := true
 var ink_lines := true
 ## Being tried out: hit stops, feet that fit the ground, marks, puddles... (Polish).
 var polish := true
+## On a controller, powers bend towards what you nearly aimed at.
+var aim_assist := true
 var costumes := true
 ## "battery" (lightest, the default), "balanced" or "high"
 var graphics := "battery"
@@ -101,6 +103,7 @@ func load_settings() -> bool:
 	headphones = true
 	ink_lines = true
 	polish = true
+	aim_assist = true
 	costumes = true
 	graphics = "battery"
 	close_action = "ask"
@@ -138,6 +141,7 @@ func load_settings() -> bool:
 	headphones = bool(data.get("headphones", true))
 	ink_lines = bool(data.get("ink_lines", true))
 	polish = bool(data.get("polish", true))
+	aim_assist = bool(data.get("aim_assist", true))
 	costumes = bool(data.get("costumes", true))
 	graphics = str(data.get("graphics", "battery"))
 	if not GRAPHICS_MODES.has(graphics):
@@ -193,6 +197,7 @@ func save_settings() -> bool:
 		"headphones": headphones,
 		"ink_lines": ink_lines,
 		"polish": polish,
+		"aim_assist": aim_assist,
 		"costumes": costumes,
 		"graphics": graphics,
 		"close_action": close_action,

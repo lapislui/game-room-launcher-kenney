@@ -101,6 +101,9 @@ var main_menu: MainMenu
 var notifier: Notifier
 var desktop: DesktopLink
 var desktop_folder := "user://"
+## Notices when the game stopped badly (not while a test or tool runs it).
+var watch_crashes := not OS.get_cmdline_args().has("--script")
+var crash_report: CrashReport
 var tray: Tray
 var close_dialog: CloseDialog
 ## Hidden in the tray: paused, nothing drawn, reminders still running.
@@ -225,6 +228,7 @@ func _ready() -> void:
 		library_dialogs._start_scan(false)
 	_build_synvy()
 	_build_desktop()
+	_watch_for_crashes()
 	var start_in_tray := OS.get_cmdline_user_args().has("--tray")
 	if start_in_tray:
 		hide_to_tray.call_deferred()
@@ -236,6 +240,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _handed_off:
 		return
+	if crash_report and watch_crashes:
+		crash_report.end()
 	if get_tree():
 		get_tree().paused = false  # (a reload or quit from the pause screen)
 	if library_dialogs._scan_thread != null:
@@ -1713,6 +1719,45 @@ func _on_close_chosen(choice: String, remember: bool) -> void:
 			hide_to_tray()
 		"quit":
 			quit_launcher()
+
+
+func _watch_for_crashes() -> void:
+	crash_report = CrashReport.new(desktop_folder)
+	if not watch_crashes:
+		return
+	crash_report.secrets = _secrets()
+	var report := crash_report.begin(_about_now())
+	if not report.is_empty():
+		show_toast("The game didn't close properly last time. A report was saved (Settings, Save a problem report, opens the folder).", true)
+
+
+## What a problem report says about the game itself.
+func _about_now() -> Dictionary:
+	return {
+		"Graphics setting": settings.graphics, "Extra polish": settings.polish,
+		"Renderer": RenderingServer.get_current_rendering_method(), "Window": "%s" % get_window().size,
+		"Planet": planets.here if planets else "", "Games": library.games.size(),
+		"Started": Time.get_datetime_string_from_system(false, true),
+	}
+
+
+func _secrets() -> Array[String]:
+	var out: Array[String] = [settings.get_api_key()]
+	return out
+
+
+func save_problem_report() -> void:
+	crash_report.secrets = _secrets()
+	var about := _about_now()
+	about.erase("Started")
+	about["Frames a second"] = Engine.get_frames_per_second()
+	var path := crash_report.write_now(about)
+	if path.is_empty():
+		show_toast("Couldn't save the report.", true)
+		return
+	show_toast("Report saved. Nothing was sent.")
+	if DisplayServer.get_name() != "headless":
+		OS.shell_show_in_file_manager(ProjectSettings.globalize_path(path))
 
 
 func quit_launcher() -> void:

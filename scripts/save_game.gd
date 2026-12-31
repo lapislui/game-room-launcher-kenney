@@ -9,9 +9,16 @@ extends RefCounted
 ##
 ## Saved as JSON at user://save.json, written to a temporary file first and
 ## then moved over the old one, so a crash mid-write can't leave a half file.
+##
+## When what's saved changes shape: raise VERSION and add a step to STEPS that
+## turns the version before into it. Old saves are brought up to date as they're
+## loaded, and a copy of the old file is kept next to it. A save that can't be
+## read, or from a newer game, is put aside too, never written over.
 
 const DEFAULT_PATH := "user://save.json"
 const VERSION := 1
+## version -> what turns a save of that version into the next one (Dictionary -> Dictionary).
+static var STEPS: Dictionary[int, Callable] = {}
 ## The jerrycan's name in saves, from when the garage was always there.
 const JERRYCAN := "World/HouseExterior/Garage/Jerrycan"
 
@@ -79,11 +86,42 @@ func load_into(main: Node) -> bool:
 	if not FileAccess.file_exists(path):
 		return false
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not parsed is Dictionary or int(parsed.get("version", 0)) != VERSION:
-		last_error = "The saved game couldn't be read, so the house starts fresh."
+	if not parsed is Dictionary:
+		var kept := put_aside("unreadable")
+		last_error = "The saved game couldn't be read, so the house starts fresh. It's kept as %s." % kept
 		return false
-	apply(main, parsed)
+	var data: Dictionary = parsed
+	var version := int(data.get("version", 0))
+	if version != VERSION:
+		var kept := put_aside("v%d" % version)
+		data = upgrade(data, STEPS, VERSION)
+		if data.is_empty():
+			last_error = ("The saved game is from a newer version, so the house starts fresh. It's kept as %s." if version > VERSION \
+				else "The saved game is too old to read, so the house starts fresh. It's kept as %s.") % kept
+			return false
+	apply(main, data)
 	return true
+
+
+## `data` brought up to version `to`, a step at a time; {} if there's no way there.
+static func upgrade(data: Dictionary, steps: Dictionary[int, Callable], to: int) -> Dictionary:
+	var out := data.duplicate(true)
+	var version := int(out.get("version", 0))
+	while version < to:
+		if not steps.has(version):
+			return {}
+		out = steps[version].call(out)
+		version += 1
+		out["version"] = version
+	return out if version == to else {}
+
+
+## Copies the save as it is, so nothing written later can lose it. Returns the copy's name.
+func put_aside(why: String) -> String:
+	var copy := "%s_%s_%s.json" % [path.get_basename(), why, Time.get_datetime_string_from_system().replace(":", "-")]
+	if DirAccess.copy_absolute(path, copy) != OK:
+		push_warning("SaveGame: couldn't keep a copy of %s." % path)
+	return copy.get_file()
 
 
 func delete() -> void:

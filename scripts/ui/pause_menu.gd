@@ -102,6 +102,7 @@ func _build_menu() -> void:
 	_menu_controls["costumes"] = _menu_check(general, "Costumes with hero powers")
 	_menu_controls["ink_lines"] = _menu_check(general, "Ink lines round everything")
 	_menu_controls["polish"] = _menu_check(general, "Extra polish (experimental)")
+	_menu_controls["aim_assist"] = _menu_check(general, "Aim assist for powers (controller)")
 
 	var graphics_row := HBoxContainer.new()
 	general.add_child(graphics_row)
@@ -134,6 +135,12 @@ func _build_menu() -> void:
 	_menu_controls["close_action"] = close_choice
 	_menu_controls["notifications"] = _menu_check(general, "Windows notifications (reminders, alarms, games)")
 	_menu_controls["start_with_windows"] = _menu_check(general, "Start with Windows, in the tray")
+
+	var report := Button.new()
+	report.text = "Save a problem report"
+	report.tooltip_text = "Your PC's details and the end of the log, in a file on this PC. Nothing is sent, and keys and names are taken out."
+	report.pressed.connect(func() -> void: main.save_problem_report())
+	general.add_child(report)
 
 	_build_world_tab(world_box)
 
@@ -454,6 +461,7 @@ func _open_menu() -> void:
 	_menu_controls["headphones"].set_pressed_no_signal(main.settings.headphones)
 	_menu_controls["ink_lines"].set_pressed_no_signal(main.settings.ink_lines)
 	_menu_controls["polish"].set_pressed_no_signal(main.settings.polish)
+	_menu_controls["aim_assist"].set_pressed_no_signal(main.settings.aim_assist)
 	_menu_controls["costumes"].set_pressed_no_signal(main.settings.costumes)
 	_menu_controls["graphics"].select(LauncherSettings.GRAPHICS_MODES.find(main.settings.graphics))
 	_menu_controls["close_action"].select(LauncherSettings.CLOSE_ACTIONS.find(main.settings.close_action))
@@ -495,6 +503,7 @@ func _read_menu() -> void:
 	main.settings.headphones = _menu_controls["headphones"].button_pressed
 	main.settings.ink_lines = _menu_controls["ink_lines"].button_pressed
 	main.settings.polish = _menu_controls["polish"].button_pressed
+	main.settings.aim_assist = _menu_controls["aim_assist"].button_pressed
 	main.settings.costumes = _menu_controls["costumes"].button_pressed
 	main.settings.music_volume = _menu_controls["music"].value
 	main.settings.graphics = LauncherSettings.GRAPHICS_MODES[maxi(0, _menu_controls["graphics"].selected)]

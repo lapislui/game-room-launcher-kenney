@@ -55,7 +55,7 @@ fi
 
 side_by_side smoke_room smoke_world smoke_moves smoke_town  # a play-through, by area
 side_by_side smoke_home planets powers forms  # building, Windows, saving; the planets; every power and form
-side_by_side effects  # how the powers look
+side_by_side effects care  # how the powers look; old saves, crash reports, aim assist
 side_by_side big_moves:1 big_moves:2 big_moves:3 big_moves:4  # T, every power
 side_by_side moves dial pets keys  # how your body casts; the powers dial; the pets; changing the keys
 side_by_side dungeon company polish realism  # the Guild, the Crystal Mine and back; riding pets, and Synvy with you; the extra polish, on and off; the realistic look

@@ -18,6 +18,7 @@ const GROUPS := PowerBook.GROUPS
 
 const WEB_COLOUR := Color(0.5, 0.58, 0.72)  # greyer than the power: it has to show against white walls and sky
 const REACH := 60.0
+const HELP_DEGREES := 5.0  # aim assist: how far off you may be
 const SWING_PUSH := 9.0
 const SWING_MAX := 26.0
 const ZIP_SPEED := 26.0
@@ -223,13 +224,13 @@ func primary() -> void:
 		forms.hidden_left = 0.0  # attacking gives you away
 	var from := hand()
 	# From your hand to the spot under the crosshair.
-	var spot: Vector3 = aim(REACH)["point"]
+	var spot: Vector3 = aim(REACH, true)["point"]
 	var dir := (spot - from).normalized() if spot.distance_to(from) > 1.0 else look()
 	match form_id():
 		"web":
 			_start_swing()
 		"suit":
-			var hit := aim(REACH)
+			var hit := aim(REACH, true)
 			PowerFx.beam(root, from, hit["point"], colour(), 0.05)
 			burst(hit["point"], colour(), 14, 4.0)
 			strike(hit["point"], 1.3, 14.0, 7.0, "")
@@ -373,9 +374,39 @@ func hand() -> Vector3:
 
 
 ## What you're looking at: point, normal, collider (null if nothing).
-func aim(reach: float) -> Dictionary:
+## `helped`: on a controller, bent towards what you nearly aimed at.
+func aim(reach: float, helped := false) -> Dictionary:
 	var from: Vector3 = player.head.global_position
-	return _ray(from, from + look() * reach)
+	return _ray(from, from + (helped_look(reach) if helped else look()) * reach)
+
+
+## Where you look, or the middle of the target you're only just missing.
+func helped_look(reach: float) -> Vector3:
+	var target := nearly_aimed_at(reach)
+	if target == null:
+		return look()
+	return ((target.call("centre") as Vector3) - player.head.global_position).normalized()
+
+
+## The target closest to your crosshair, within a few degrees and in plain
+## sight; null on mouse and keyboard, or with aim assist off.
+func nearly_aimed_at(reach: float) -> Node3D:
+	if Glyphs.style == Glyphs.KEYBOARD or main.settings == null or not main.settings.aim_assist:
+		return null
+	var from: Vector3 = player.head.global_position
+	var way := look()
+	var best: Node3D = null
+	var closest := deg_to_rad(HELP_DEGREES)
+	for node: Node3D in get_tree().get_nodes_in_group("power_target"):
+		var to := (node.call("centre") as Vector3) - from
+		var away := to.length()
+		if away < 1.0 or away > reach or (node is Monster and (node as Monster).health <= 0.0):
+			continue
+		var off := maxf(0.0, way.angle_to(to) - atan(float(node.call("size")) / away))  # from its edge
+		if off < closest and _ray(from, from + to)["collider"] in [node, null]:
+			closest = off
+			best = node
+	return best
 
 
 func _ray(from: Vector3, to: Vector3, past_targets := false) -> Dictionary:
@@ -394,7 +425,7 @@ func _ray(from: Vector3, to: Vector3, past_targets := false) -> Dictionary:
 ## Where you look, brought down to the ground (or the sea), not onto the
 ## head of a monster that's there.
 func _ground_aim(reach: float) -> Vector3:
-	var at: Vector3 = aim(reach)["point"]
+	var at: Vector3 = aim(reach, true)["point"]
 	var down := _ray(at + Vector3(0, 0.5, 0), at + Vector3(0, -80, 0), true)
 	var y: float = (down["point"] as Vector3).y if down["collider"] != null else at.y
 	return Vector3(at.x, maxf(y, Island.SEA_LEVEL), at.z)
@@ -494,7 +525,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_tick -= delta
 	if current == "suit":
-		var hit := aim(REACH)
+		var hit := aim(REACH, true)
 		PowerFx.beam(root, hand(), hit["point"], colour(), 0.09, 0.06)
 		if _tick <= 0.0:
 			_tick = 0.12

@@ -974,6 +974,8 @@ func _stick_look(delta: float) -> void:
 		return
 	look = look * look.length()  # gentle near the middle, fast at the edge
 	var speed := STICK_LOOK_SPEED * sensitivity_scale * delta / zoom
+	if powers and powers.current != "" and powers.nearly_aimed_at(Powers.REACH):
+		speed *= 0.6  # steadier as you pass over a target
 	rotate_y(-look.x * speed)
 	head.rotate_x(look.y * speed * (1.0 if invert_y else -1.0))
 	var limit := deg_to_rad(MAX_PITCH_DEG)
