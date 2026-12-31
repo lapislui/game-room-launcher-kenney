@@ -67,6 +67,9 @@ func _unlit(material: Material) -> Material:
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	if material is ShaderMaterial:
 		mat.albedo_texture = (material as ShaderMaterial).get_shader_parameter("picture")
+		var tint: Variant = (material as ShaderMaterial).get_shader_parameter("tint")
+		if tint is Color:
+			mat.albedo_color = tint
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		mat.alpha_scissor_threshold = 0.35
 	elif material is BaseMaterial3D:

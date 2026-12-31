@@ -45,6 +45,11 @@ func _run() -> void:
 			far.custom_aabb = mesh.get_aabb()
 			root.add_child(far)
 			x += 3.6
+	var bush := MeshInstance3D.new()
+	bush.mesh = Nature.real_tree("bush")
+	bush.position = Vector3(1.0, 0, 8.5)
+	bush.scale = Vector3.ONE * 2.6
+	root.add_child(bush)
 	var cam := Camera3D.new()
 	cam.fov = 60.0
 	root.add_child(cam)

@@ -14,6 +14,7 @@ const VIEWS := {
 	"woods": [Planets.ISLAND, Vector3(-11.93, 2.0, -30.19), Vector3(15.2, 3.4, -42.9), 10.5],
 	"hills": [Planets.ISLAND, Vector3(20.0, 9.0, 50.0), Vector3(-60.0, 6.0, 110.0), 10.5],
 	"moon": [Planets.MOON, Vector3(-4.0, 2.0, 19.0), Vector3(-16.0, 2.0, 6.0), 12.0],
+	"bush": [Planets.MOON, Vector3(-7.0, 1.3, 16.6), Vector3(-9.2, 0.4, 19.0), 12.0],
 	"you": [Planets.ISLAND, Vector3(141.2, 1.6, 22.6), Vector3(140.0, 1.1, 20.0), 10.0],
 }
 

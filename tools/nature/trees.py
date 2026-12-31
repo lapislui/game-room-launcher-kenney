@@ -273,6 +273,24 @@ def pine(tall, wide, seed, start, rows, tip=0.12):
     return bark, needles
 
 
+def bush(tall, wide, seed):
+    """Stems from one foot, leaves all the way down."""
+    rng = np.random.default_rng(seed)
+    bark, leaves = Part(), Part()
+    middle = np.array([0, tall * 0.25, 0])
+    for b in range(15):
+        turn, lean = b * 2.4, 0.15 + 1.25 * (b / 14)
+        way = np.array([np.sin(turn) * lean, 1.0, np.cos(turn) * lean])
+        points, radii = limb((0, -0.02, 0), way, tall * rng.uniform(0.75, 0.95) * (1 + lean * 0.12), tall * 0.02, rng, 0.12, 0.02, 4)
+        bark.tube(points, radii, 4)
+        for k in range(1, 5):
+            for _ in range(5):
+                v = unit(unit(way) * 0.5 + rng.normal(size=3) * 0.7 + np.array([0, 0.2, 0]))
+                long = tall * rng.uniform(0.28, 0.42)
+                leaves.card(points[k] - v * long * 0.2, v, unit(rng.normal(size=3) + np.array([0, 0.8, 0])), long, long, middle, rng.uniform(0.1, 0.4))
+    return bark, leaves
+
+
 def write(name, parts, tall, wide):
     """A glb with one mesh: a surface per part, named after its material. Fitted to height and width."""
     points = np.concatenate([np.array(p.p) for _, p in parts])
@@ -313,6 +331,7 @@ if __name__ == "__main__":
     for name, tall, wide, seed, start, spread in (("tree_oak", 5.2, 3.5, 3, 0.30, 0.45), ("tree_default", 5.6, 3.0, 8, 0.32, 0.75), ("tree_detailed", 5.0, 3.6, 15, 0.28, 0.35)):
         bark, leaves = broadleaf(tall, wide, seed, start, spread)
         write(name, [("bark", bark), ("broad", leaves)], tall, wide)
+    write("bush", [("bark", (b := bush(0.42, 0.66, 11))[0]), ("broad", b[1])], 0.42, 0.66)
     for name, tall, wide, seed, start, rows in (("tree_pineTallA", 6.2, 2.5, 5, 0.12, 13), ("tree_pineTallB", 7.0, 2.6, 6, 0.10, 15), ("tree_pineRoundA", 5.4, 3.0, 7, 0.08, 11)):
         bark, needles = pine(tall, wide, seed, start, rows)
         write(name, [("bark", bark), ("needle", needles)], tall, wide)

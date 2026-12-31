@@ -6,7 +6,7 @@ Every update to the Game Room Launcher, newest first. Screenshots are renders fr
 
 ![High: the woods, and the game room](docs/changelog/better_models.jpg)
 
-- **Real trees on High:** six new trees with bark, branches and thousands of leaves that stir in the wind and let the light through, all made for this game (`tools/nature/trees.py`). Bushes, ferns and rocks are photo-scanned ones.
+- **Real trees on High:** six new trees with bark, branches and thousands of leaves that stir in the wind and let the light through, all made for this game (`tools/nature/trees.py`). Bushes to match; ferns and rocks are photo-scanned ones.
 - **Photo-scanned furniture on High:** sofa, coffee table, desk, tables, plants, benches, radio, fan, boxes and barrels (Poly Haven, CC0). The bed and drawers get real wood grain and woven cloth.
 - **The woods reach the horizon** in every graphics mode: far trees are flat pictures that turn to face you, instead of fading away.
 - **Aim assist on a controller:** powers bend towards a target you just missed (within 5 degrees, never through walls), and looking slows a little as you pass over one. Settings, General. Mouse aiming is untouched.

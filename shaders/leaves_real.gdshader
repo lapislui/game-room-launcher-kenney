@@ -7,6 +7,7 @@ uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic, repe
 uniform sampler2D relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float cut = 0.42;
+uniform float fuller = 0.25; // how much the crown is kept full far off
 
 varying vec3 tree_at;
 
@@ -24,7 +25,7 @@ void fragment() {
 	vec2 across = dFdx(UV) * 512.0;
 	vec2 down = dFdy(UV) * 512.0;
 	float level = 0.5 * log2(max(dot(across, across), dot(down, down)) + 0.0001);
-	if (leaf.a * (1.0 + max(0.0, level) * 0.25) < cut) {
+	if (leaf.a * (1.0 + max(0.0, level) * fuller) < cut) {
 		discard;
 	}
 	// No two trees quite the same green.

@@ -263,8 +263,11 @@ func mesh_for(kind: String, variant: int) -> Mesh:
 ## The lifelike meshes for a kind: trees from tools/nature/trees.py, the rest
 ## scanned (Poly Haven, CC0). Empty if they're missing.
 static func real_meshes(kind: String) -> Array:
+	if kind == "shrub":
+		var bush := real_tree("bush")
+		return [bush] if bush else []
 	if kind not in TREES:
-		var scanned := _model_mesh({"rock": "rock_07", "shrub": "shrub_03", "fern": "fern_02"}[kind])
+		var scanned := _model_mesh({"rock": "rock_07", "fern": "fern_02"}[kind])
 		return [_lighter(scanned, 2600)]
 	var out := []
 	for spec: Array in MODELS[kind]:
@@ -333,7 +336,8 @@ static func _leaves(part: String) -> ShaderMaterial:
 	mat.set_shader_parameter("picture", Realism.with_mipmaps("res://assets/textures/leaves_%s/albedo.png" % part))
 	if part == "needle":
 		mat.set_shader_parameter("tint", Color(0.74, 0.78, 0.74))
-		mat.set_shader_parameter("cut", 0.55)
+		mat.set_shader_parameter("cut", 0.5)
+		mat.set_shader_parameter("fuller", 0.07)
 	mat.set_shader_parameter("relief", Realism.with_mipmaps("res://assets/textures/leaves_%s/normal.png" % part))
 	return mat
 
