@@ -895,6 +895,7 @@ func apply_graphics() -> void:
 	if real != Realism.on:
 		Realism.on = real
 		Drawn.redo_all()
+		get_tree().call_group("two_looks", "refresh")
 	Realism.light_up(_env, get_viewport(), day_night)
 	ink_pass.visible = not real and (settings == null or settings.ink_lines)
 	var viewport := get_viewport()

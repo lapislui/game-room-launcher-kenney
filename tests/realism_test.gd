@@ -40,6 +40,7 @@ func _run() -> void:
 	_graphics("balanced")
 	await _main.planets.go(Planets.ISLAND)
 	await _frames(30)
+	_check_models(false)
 	var before := _picture_of_all()
 	_check(before.size() > 100, "the town's materials are known: %d" % before.size())
 	_check(not _main._env.sdfgi_enabled and _main.ink_pass.visible, "balanced is drawn, with ink")
@@ -65,11 +66,13 @@ func _run() -> void:
 	var ground := (_main.world.find_child("TerrainMesh", true, false) as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
 	_check(ground.shader.resource_path.contains("terrain_real") and ground.get_shader_parameter("rock_normal") != null, "so is the ground")
 	_check(_main.day_night.sky_material.shader.resource_path.contains("sky_real"), "a lifelike sky")
+	_check_models(true)
 	# Made while it's on: lifelike from the start.
 	_check(Build.material(Color.RED).diffuse_mode == BaseMaterial3D.DIFFUSE_BURLEY, "new things are lifelike too")
 
 	_graphics("balanced")
 	await _frames(5)
+	_check_models(false)
 	var after := _picture_of_all()
 	var changed := 0
 	for id: int in before:
@@ -85,6 +88,40 @@ func _run() -> void:
 		_forget(file)
 	print("REALISM TEST PASSED" if _failures == 0 else "REALISM TEST FAILED: %d" % _failures)
 	quit(0 if _failures == 0 else 1)
+
+
+## The models: scanned furniture and leafy trees on High, the drawn ones otherwise,
+## and far trees always the same ones, in the same places, as the near.
+func _check_models(real: bool) -> void:
+	var both := get_nodes_in_group("two_looks")
+	_check(both.size() > 30, "many things have two looks: %d" % both.size())
+	for node: TwoLooks in both:
+		if (node.real != null) != real or node.drawn.visible == real:
+			_check(false, "%s shows the wrong look" % node.get_path())
+			break
+		if real:
+			var shown := node.real.transform * Materials.mesh_bounds(node.real)
+			var stood_in := node.drawn.transform * Materials.mesh_bounds(node.drawn)
+			if (shown.get_center() - stood_in.get_center()).length() > 0.25 * maxf(1.0, stood_in.size.length()):
+				_check(false, "%s isn't where its drawn one is: %s, %s" % [node.get_path(), shown, stood_in])
+	var nature: Nature = _main.nature
+	var leafy := 0
+	for mm in nature._multimeshes:
+		for i in mm.multimesh.mesh.get_surface_count():
+			if mm.multimesh.mesh.surface_get_material(i) is ShaderMaterial:
+				leafy += 1
+				break
+	_check((leafy > 20) == real, "leafy trees %s, not %d" % ["on High" if real else "only on High", leafy])
+	_check(nature._far.size() > 20, "there are far trees")
+	for far in nature._far:
+		var near: MultiMeshInstance3D = far.get_meta("near")
+		if far.multimesh.instance_count != near.multimesh.instance_count or far.multimesh.visible_instance_count != near.multimesh.visible_instance_count \
+				or not far.multimesh.get_instance_transform(0).is_equal_approx(near.multimesh.get_instance_transform(0)) \
+				or not is_equal_approx(far.visibility_range_begin, near.visibility_range_end):
+			_check(false, "%s doesn't take over from its near trees" % far.name)
+			break
+	var path := ((nature._far[0].material_override as ShaderMaterial).shader).resource_path
+	_check(path.ends_with("far_tree_real.gdshader") == real, "far trees match: " + path)
 
 
 func _graphics(mode: String) -> void:

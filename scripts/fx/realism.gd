@@ -16,6 +16,7 @@ const GROUND := {"grass": "leafy_grass", "sand": "coast_sand_01", "rock": "aeria
 
 static var on := false
 static var _grain: Texture2D
+static var _smooth := {}  # path -> Texture2D
 
 
 ## The picture as film would take it. Only on Forward+ do all of these show.
@@ -109,6 +110,20 @@ static func undress(mat: BaseMaterial3D, was: Dictionary) -> void:
 
 static func _picture(kept: Variant) -> Texture2D:
 	return load(kept) as Texture2D if kept is String else kept as Texture2D
+
+
+## A picture with its smaller copies, so it doesn't shimmer far off.
+static func with_mipmaps(path: String) -> Texture2D:
+	if not _smooth.has(path):
+		var picture := load(path) as Texture2D
+		var image := picture.get_image()
+		if image and not image.has_mipmaps():
+			if image.is_compressed():
+				image.decompress()
+			image.generate_mipmaps()
+			picture = ImageTexture.create_from_image(image)
+		_smooth[path] = picture
+	return _smooth[path]
 
 
 ## Light and dark smudges, tiling.

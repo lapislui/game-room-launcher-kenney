@@ -183,7 +183,11 @@ func _plant(yard: Node3D, kind: String, at: Vector2, tall: float) -> void:
 	body.name = "Tree" if tall > 2.0 else "Plant"
 	body.position = Vector3(at.x, 0.0, at.y)
 	body.rotation.y = at.x * 1.7
-	body.add_child(plant)
+	body.add_child(TwoLooks.new(plant, func() -> Node3D:
+		var box := AABB(own.position * plant.scale.x, own.size * plant.scale.x)
+		if ResourceLoader.exists("res://assets/models/real/trees/%s.glb" % kind):
+			return Nature.tree_node(kind, box)
+		return TwoLooks.fit(Materials.poly_haven_model("shrub_03" if kind.contains("bush") else "fern_02"), box)))
 	if tall > 2.0:
 		body.add_child(Build.cylinder_shape(0.25, tall * 0.7, Vector3(0, tall * 0.35, 0)))
 	yard.add_child(body, true)

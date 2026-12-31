@@ -11,6 +11,9 @@ const VIEWS := {
 	"street": [Planets.ISLAND, Vector3(50.0, 1.9, 40.0), Vector3(57.0, 3.2, 8.0), 9.5],
 	"shore": [Planets.ISLAND, Vector3(168.0, 3.4, 44.0), Vector3(196.0, 0.0, 74.0), 16.5],
 	"house": [Planets.ISLAND, Vector3(104.0, 2.0, 66.0), Vector3(80.0, 3.0, 52.0), 17.6],
+	"woods": [Planets.ISLAND, Vector3(-6.0, 3.0, 62.0), Vector3(-40.0, 4.0, 92.0), 10.5],
+	"hills": [Planets.ISLAND, Vector3(20.0, 9.0, 50.0), Vector3(-60.0, 6.0, 110.0), 10.5],
+	"moon": [Planets.MOON, Vector3(-4.0, 2.0, 19.0), Vector3(-16.0, 2.0, 6.0), 12.0],
 	"you": [Planets.ISLAND, Vector3(141.2, 1.6, 22.6), Vector3(140.0, 1.1, 20.0), 10.0],
 }
 

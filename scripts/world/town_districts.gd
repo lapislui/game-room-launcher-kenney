@@ -370,6 +370,12 @@ func _tree(at: Vector3, variant: int, slim := false) -> StaticBody3D:
 	if model:
 		if slim and Drawn.model_path(TREE_MODELS[0]) != TREE_MODELS[0]:
 			model.scale *= Vector3(0.5, 0.82, 0.5) if variant % 2 == 0 else Vector3(0.66, 0.92, 0.66)
+		model = TwoLooks.new(model, func() -> Node3D:
+			var holder := Node3D.new()
+			holder.add_child(model.duplicate())
+			var box := Materials.mesh_bounds(holder)
+			holder.free()
+			return Nature.tree_node(["tree_oak", "tree_default", "tree_detailed"][variant % 3], box))
 		tree.add_child(model)
 		_draw_distance(model, HOUSE_DRAW_DISTANCE)
 	else:

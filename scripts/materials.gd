@@ -121,6 +121,8 @@ static func model(model_name: String, scale := 1.0) -> Node3D:
 	var node := _kenney_swap(model_name)
 	if node == null:
 		node = poly_haven_model(model_name)
+	else:  # High shows the scanned one it stands in for
+		node = TwoLooks.new(node, poly_haven_model.bind(model_name))
 	node.name = model_name.to_pascal_case()
 	node.scale = Vector3.ONE * scale
 	return node

@@ -34,10 +34,20 @@ const MODELS := {
 	"fern": [["grass_large", 0.95, "w"], ["grass_leafsLarge", 0.95, "w"], ["plant_bushSmall", 0.95, "w"]],
 }
 
+const TREES := ["broadleaf", "pine"]
+## Pictures of the six trees from four sides, drawn and lifelike.
+const FAR_PICTURE := "res://assets/textures/far_trees/%s.png"
+
+static var _tree_cache := {}  # tree -> Mesh (lifelike)
+
+var _far_materials := {}
 var _chunks := {}  # Vector2i -> Node3D
 var _multimeshes: Array[MultiMeshInstance3D] = []
 var _instance_totals := {}  # MultiMeshInstance3D -> full instance count
 var _island: Island
+var _drawn_meshes := {}  # kind -> [variant -> Mesh]
+var _real_meshes := {}  # the same for High, once it's been on
+var _far: Array[MultiMeshInstance3D] = []  # the trees far off, as flat pictures
 
 
 func build(island: Island) -> void:
@@ -51,6 +61,7 @@ func build(island: Island) -> void:
 		"shrub": _kenney_meshes("shrub", _model_mesh.bind("shrub_03")),
 		"fern": _kenney_meshes("fern", _model_mesh.bind("fern_02")),
 	}
+	_drawn_meshes = kinds
 	var spots := {}  # kind -> [variant -> {chunk: [Transform3D]}]
 	for kind in kinds:
 		spots[kind] = []
@@ -180,24 +191,148 @@ func _add_multimeshes(kind: String, variant: int, mesh: Mesh, bucket: Dictionary
 		node.multimesh = multimesh
 		node.set_meta("kind", kind)
 		_chunk(key).add_child(node)
+		node.set_meta("variant", variant)
 		_multimeshes.append(node)
 		_instance_totals[node] = list.size()
+		if kind in TREES:
+			_add_far(node, kind, variant)
+
+
+## The same trees again, flat, for beyond where the real ones stop.
+func _add_far(near: MultiMeshInstance3D, kind: String, variant: int) -> void:
+	if not ResourceLoader.exists(FAR_PICTURE % "drawn"):
+		return
+	var flat := near.multimesh.duplicate() as MultiMesh
+	flat.mesh = _far_quad()
+	var node := MultiMeshInstance3D.new()
+	node.name = "Far" + near.name
+	node.multimesh = flat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.custom_aabb = near.get_aabb().grow(1.0)
+	node.set_meta("kind", "far")
+	node.set_meta("near", near)
+	node.set_meta("look", [kind, variant])
+	near.get_parent().add_child(node)
+	_far.append(node)
+
+
+static func _far_quad() -> QuadMesh:
+	var quad := QuadMesh.new()  # the shader stands it up and turns it to you
+	quad.size = Vector2.ONE
+	return quad
+
+
+## The far picture of one tree, drawn or lifelike. Its row and size are as
+## tests/tools/bake_far_trees.gd made it.
+func _far_material(kind: String, variant: int) -> ShaderMaterial:
+	var look := "real" if Realism.on else "drawn"
+	var key := "%s %s %d" % [look, kind, variant]
+	if not _far_materials.has(key):
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/far_tree_real.gdshader" if Realism.on else "res://shaders/far_tree.gdshader")
+		mat.set_shader_parameter("picture", Realism.with_mipmaps(FAR_PICTURE % look))
+		mat.set_shader_parameter("row", float(TREES.find(kind) * 3 + variant))
+		mat.set_shader_parameter("size", far_size(mesh_for(kind, variant)))
+		_far_materials[key] = mat
+	return _far_materials[key]
+
+
+## The metres a picture of this tree covers: across (from any side) and up.
+static func far_size(mesh: Mesh) -> Vector2:
+	var box := mesh.get_aabb()
+	var half := maxf(maxf(absf(box.position.x), absf(box.end.x)), maxf(absf(box.position.z), absf(box.end.z)))
+	return Vector2(half * 2.0, box.end.y) * 1.04
+
+
+## What a kind looks like now: lifelike on High, drawn otherwise.
+func mesh_for(kind: String, variant: int) -> Mesh:
+	if not Realism.on:
+		return _drawn_meshes[kind][variant]
+	if not _real_meshes.has(kind):
+		_real_meshes[kind] = real_meshes(kind)
+	var real: Array = _real_meshes[kind]
+	return real[variant % real.size()] if not real.is_empty() else _drawn_meshes[kind][variant]
+
+
+## The lifelike meshes for a kind: trees from tools/nature/trees.py, the rest
+## scanned (Poly Haven, CC0). Empty if they're missing.
+static func real_meshes(kind: String) -> Array:
+	if kind not in TREES:
+		return [_model_mesh({"rock": "rock_07", "shrub": "shrub_03", "fern": "fern_02"}[kind])]
+	var out := []
+	for spec: Array in MODELS[kind]:
+		var mesh := real_tree(spec[0])
+		if mesh:
+			out.append(mesh)
+	return out
+
+
+## One lifelike tree, with its bark and leaves on; null if there's none by that name.
+static func real_tree(tree: String) -> Mesh:
+	var path := "res://assets/models/real/trees/%s.glb" % tree
+	if not ResourceLoader.exists(path):
+		return null
+	if not _tree_cache.has(tree):
+		var scene := (load(path) as PackedScene).instantiate()
+		var mesh := (scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.duplicate() as ArrayMesh
+		scene.free()
+		for i in mesh.get_surface_count():
+			var part := mesh.surface_get_material(i).resource_name
+			var mat: Material = _leaves(part) if part != "bark" else null
+			mesh.surface_set_material(i, mat if mat else Materials.surface("bark") as Material)
+		_tree_cache[tree] = mesh
+	return _tree_cache[tree]
+
+
+## A lifelike tree as a node, grown to fill `box`.
+static func tree_node(tree: String, box: AABB) -> Node3D:
+	var mesh := real_tree(tree)
+	if mesh == null:
+		return null
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	return TwoLooks.fit(node, box)
+
+
+static func _leaves(part: String) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/leaves_real.gdshader")
+	mat.set_shader_parameter("picture", Realism.with_mipmaps("res://assets/textures/leaves_%s/albedo.png" % part))
+	if part == "needle":
+		mat.set_shader_parameter("tint", Color(0.74, 0.78, 0.74))
+		mat.set_shader_parameter("cut", 0.55)
+	mat.set_shader_parameter("relief", Realism.with_mipmaps("res://assets/textures/leaves_%s/normal.png" % part))
+	return mat
 
 
 ## density: share of instances drawn; distance: how far chunks are drawn.
 func set_quality(mode: String) -> void:
 	var density: float = {"battery": 0.55, "balanced": 0.85, "high": 1.0}.get(mode, 0.55)
-	var distance: float = {"battery": 110.0, "balanced": 200.0, "high": 320.0}.get(mode, 110.0)
+	# Trees are real this near, and flat pictures from there to the fog.
+	var distance: float = {"battery": 90.0, "balanced": 150.0, "high": 170.0}.get(mode, 90.0)
+	var end: float = {"battery": 170.0, "balanced": 300.0, "high": 500.0}.get(mode, 170.0) + CHUNK
 	var small_distance: float = {"battery": 35.0, "balanced": 60.0, "high": 90.0}.get(mode, 35.0)
 	for node in _multimeshes:
 		var kind: String = node.get_meta("kind")
 		var small := kind in ["shrub", "fern"]
+		var mesh := mesh_for(kind, node.get_meta("variant"))
+		if node.multimesh.mesh != mesh:
+			node.multimesh.mesh = mesh
+			Drawn.draw_node(node)
 		node.multimesh.visible_instance_count = int(ceil(_instance_totals[node] * density))
 		node.visibility_range_end = small_distance if small else distance
 		node.visibility_range_end_margin = 10.0
 		node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		var shadows := mode != "battery" and not small
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for node in _far:
+		var look: Array = node.get_meta("look")
+		node.material_override = _far_material(look[0], look[1])
+		node.multimesh.visible_instance_count = (node.get_meta("near") as MultiMeshInstance3D).multimesh.visible_instance_count
+		node.visibility_range_begin = distance
+		node.visibility_range_begin_margin = 10.0
+		node.visibility_range_end = end
+		node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 
 
 func instance_count(kind: String) -> int:
@@ -354,7 +489,7 @@ static func _append(mesh: ArrayMesh, parts: Array, mat: Material) -> void:
 
 ## The first mesh inside a Poly Haven model (its materials come with it).
 static func _model_mesh(model_name: String) -> Mesh:
-	var node := Materials.model(model_name)
+	var node := Materials.poly_haven_model(model_name)
 	var found := node.find_children("*", "MeshInstance3D", true, false)
 	var mesh: Mesh = (found[0] as MeshInstance3D).mesh if not found.is_empty() else BoxMesh.new()
 	node.free()
